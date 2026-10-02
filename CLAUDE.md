@@ -1,0 +1,40 @@
+# CLAUDE.md — standing orders for every build session
+
+## Source of truth
+- `SPEC.md` (v4.3) defines every rule. If code and spec disagree, the spec wins. If the spec is unclear, contradictory or seems wrong, **STOP and ask**. Never guess a rule, and never edit SPEC.md.
+- Only `SPEC.md`, `TASKS.md`, `SETUP.md` and this file define the project. Other documents are informational only.
+- Work only on the current task in `TASKS.md`. Don't start the next one. T13 is done by the trader in the Claude app.
+
+## Merge policy
+- Tasks marked **AUTO** in TASKS.md: merge only when CI is fully green (every SPEC §20.1 gate) and the `reviewer` subagent approves.
+- Tasks marked **REVIEW**: open the PR and stop. Never merge these yourself.
+- Any change to these paths makes a PR REVIEW, whatever the task: `core/risk`, `core/allocation`, `core/execution`, `core/positions`, `adapters/alpaca_paper.py`, `worker/`, `.github/workflows/`, `config.yaml` risk or strategy-state keys.
+
+## Hard rules
+- **Paper only.** Never add a live-trading code path or a configurable broker URL. Never weaken the paper-account guard.
+- Never place, modify or cancel orders outside the approval flow and plan steps in SPEC §12.
+- Never change a strategy's lifecycle state in `config.yaml`. Only the trader does that.
+- Every threshold, window, risk and schedule setting lives in `config.yaml`. No magic numbers.
+- Money is `Decimal`. Ranges are percent. ADV excludes today. No look-ahead: a calculation for date D reads bars only up to D.
+- `core/` stays pure: no network, clock, filesystem or adapter imports.
+- Write tests **before** implementation. Meet every §20.1 gate. Never lower a gate, skip a test or mark one xfail to get green (except the T0 dry-run xfail named in TASKS.md).
+- Never edit files under `tests/golden/` or `tests/fixtures/`. Add new ones instead. If a golden seems wrong, stop and report.
+- Never commit, print or log secrets. Keys come only from environment variables or GitHub/Cloudflare secrets.
+- Keep the state, event and report schemas backward compatible; bump `schema_version` and add a migration when they must change.
+- No action executes unless its event is written first (SPEC §15).
+
+## Workflow per task
+1. Read the task and every SPEC section it cites. Post a short plan in the PR draft.
+2. Write failing tests from the "Done when" criteria and the §20.2 test types that apply.
+3. Implement until green. Run the full CI locally: tests, coverage, test ratio, mutation (money modules), ruff, mypy, import-linter.
+4. Ask the `reviewer` subagent to check the diff against SPEC.md, and confirm each new rule has boundary tests and each money-module change has property tests.
+5. PR description must include:
+   - what changed and the SPEC sections covered
+   - test counts by type
+   - every §20.1 gate number
+   - surviving mutants with justification
+   - anything you were unsure about
+6. Merge (AUTO) or stop for review (REVIEW).
+
+## Stack
+Python 3.11, uv, pandas, numpy, requests, pyyaml, pandas_market_calendars, mplfinance, pytest, hypothesis, pytest-socket, responses, mutmut, ruff, mypy, import-linter. Plain HTTPS for Telegram and Alpaca (no SDK lock-in). Worker: TypeScript on Cloudflare Workers, Vitest + Stryker, deployed with Wrangler.
