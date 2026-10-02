@@ -2,7 +2,7 @@
 
 ## Source of truth
 - `SPEC.md` (v4.3) defines every rule. If code and spec disagree, the spec wins. If the spec is unclear, contradictory or seems wrong, **STOP and ask**. Never guess a rule, and never edit SPEC.md.
-- Only `SPEC.md`, `TASKS.md`, `SETUP.md` and this file define the project. Other documents are informational only.
+- Only `SPEC.md`, `TASKS.md`, `SETUP.md` and this file define the project. `PROGRESS.md` is shared memory and never overrides them. Other documents are informational only.
 - Work only on the current task in `TASKS.md`. Don't start the next one. T13 is done by the trader in the Claude app.
 
 ## Merge policy
@@ -23,18 +23,23 @@
 - Keep the state, event and report schemas backward compatible; bump `schema_version` and add a migration when they must change.
 - No action executes unless its event is written first (SPEC §15).
 
-## Workflow per task
+## Memory
+- **Read `PROGRESS.md` at the start of every session.** It holds the project context, task status, decisions and open questions that earlier sessions produced.
+- Update `PROGRESS.md` at the end of every task: status, PR link, gate numbers, decisions, open questions.
+
+## Workflow per task (run as a loop with `/next-task`)
 1. Read the task and every SPEC section it cites. Post a short plan in the PR draft.
-2. Write failing tests from the "Done when" criteria and the §20.2 test types that apply.
+2. The **`test-author`** subagent writes failing tests from the spec only. You may not edit its tests to make them pass; if one seems wrong, record it in PROGRESS.md and stop.
 3. Implement until green. Run the full CI locally: tests, coverage, test ratio, mutation (money modules), ruff, mypy, import-linter.
-4. Ask the `reviewer` subagent to check the diff against SPEC.md, and confirm each new rule has boundary tests and each money-module change has property tests.
-5. PR description must include:
+4. For money modules and strategy rules, the **`test-auditor`** subagent attacks the tests; add every missing test it lists.
+5. The **`reviewer`** subagent checks the diff against SPEC.md and CLAUDE.md; fix until it returns APPROVE.
+6. PR description must include:
    - what changed and the SPEC sections covered
    - test counts by type
    - every §20.1 gate number
    - surviving mutants with justification
    - anything you were unsure about
-6. Merge (AUTO) or stop for review (REVIEW).
+7. Update PROGRESS.md, then merge (AUTO) or stop for review (REVIEW).
 
 ## Stack
 Python 3.11, uv, pandas, numpy, requests, pyyaml, pandas_market_calendars, mplfinance, pytest, hypothesis, pytest-socket, responses, mutmut, ruff, mypy, import-linter. Plain HTTPS for Telegram and Alpaca (no SDK lock-in). Worker: TypeScript on Cloudflare Workers, Vitest + Stryker, deployed with Wrangler.
