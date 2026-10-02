@@ -3,7 +3,7 @@
 ## Source of truth
 - `SPEC.md` (v4.3) defines every rule. If code and spec disagree, the spec wins. If the spec is unclear, contradictory or seems wrong, **STOP and ask**. Never guess a rule, and never edit SPEC.md.
 - Only `SPEC.md`, `TASKS.md`, `SETUP.md` and this file define the project. `PROGRESS.md` is shared memory and never overrides them. Other documents are informational only.
-- Work only on the current task in `TASKS.md`. Don't start the next one. T13 is done by the trader in the Claude app.
+- Work on one task at a time, in `TASKS.md` order. Move to the next task only as `.claude/commands/next-task.md` allows (after an AUTO merge, or after the trader merges a REVIEW PR). T13 is done by the trader in the Claude app.
 
 ## Merge policy
 - Tasks marked **AUTO** in TASKS.md: merge only when CI is fully green (every SPEC §20.1 gate) and the `reviewer` subagent approves.
