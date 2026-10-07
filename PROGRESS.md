@@ -100,6 +100,13 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Branching:** T2 is stacked on `t1-data-layer` while PR #5 awaits the trader's merge.
 - **Trader decision, NEGLECTED (§7.2):** with no EMA200 (fewer than 200 sessions, so SHORT EMA200 still counts), the third signal is dropped entirely and the stock is NEGLECTED only if both remaining signals are true ("2 of the remaining 2").
 
+**2026-10-07 · T3**
+- **Plugin loading is config-driven:** each `strategies:` key `<pack>.<name>` (e.g. `breakout.brk`) is the module `scanner.core.strategies.<pack>.<name>`, which exposes `PLUGIN`. The plugin's own settings are the config section at the same path (`breakout.brk`). Feeders are `scanner.core.strategies.feeders.<name>` for each `feeders:` key. Adding a strategy = its folder/module + a config entry; the loader takes the base package as a parameter, so tests prove this with a fixture package.
+- **Lifecycle at startup:** an unknown state fails at startup. `LIVE` also fails at startup ("no code path in v1", CLAUDE.md: never add a live path). `PARKED` plugins are not imported or run.
+- **Placeholders:** until T4/T5 land, the five configured strategies and two feeders exist as placeholder modules whose `detect` raises `NotImplementedError`, so the real config loads and nothing pretends to scan.
+- **Branching:** T3 is stacked on `t2-features`.
+
+
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
