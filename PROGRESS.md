@@ -89,11 +89,10 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Windows:** ADR%, Range% means and volume means include today (trader decision, T0); ADV/ADV$ exclude today. A window without enough bars gives `None`, never a partial mean.
 - **NEGLECTED volume signal:** "volume > 2× ADV" in the prior 60 sessions is checked against each session's own ADV (rolling, prior 20 excluding that day).
 - **Branching:** T2 is stacked on `t1-data-layer` while PR #5 awaits the trader's merge.
-
+- **Trader decision, NEGLECTED (§7.2):** with no EMA200 (fewer than 200 sessions, so SHORT EMA200 still counts), the third signal is dropped entirely and the stock is NEGLECTED only if both remaining signals are true ("2 of the remaining 2").
 
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
 3. **Rename the local folder** to drop the trailing space (`heman-auto-trade ` → `heman-auto-trade`). Python drops the space from the editable install, so gate scripts need `PYTHONPATH=.` locally. Close Claude Code first, rename in Finder, then reopen.
 4. **Market-cap freshness:** how old may a market cap be before the universe filter refreshes it? `data.market_cap_refresh_days` defaults to 7 days (Massive Ticker Overview, one call per eligible ticker).
-5. **NEGLECTED, third signal when EMA200 is unavailable (§7.2, raised by test-author in T2):** the SPEC says "close < EMA50, or EMA50 < EMA200 (skipped if EMA200 is unavailable; then 2 of the remaining 2)". Does "skipped" drop the **whole** third signal (so the tag needs both the return and the volume signal), or only its EMA200 half (so `close < EMA50` alone can still count as the third signal, 2 of 3)? And does "unavailable" mean fewer than 200 sessions (no EMA200 at all), or also a `SHORT EMA` EMA200 (200–599 sessions)? T2 tests cover only the cases where both readings agree (EMA200 present; or the return and volume signals both true / both false); `neglect_signals(...).below_trend` with `ema200=None` is left untested until you answer. Needed by T2 (`core/features/neglect.py`) and T5.
