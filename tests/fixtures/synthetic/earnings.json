@@ -1,0 +1,79 @@
+[
+  {
+    "symbol": "QNEG",
+    "date": "2026-09-25",
+    "hour": "bmo",
+    "epsActual": 0.62,
+    "epsEstimate": 0.45,
+    "revenueActual": 412000000,
+    "revenueEstimate": 385000000,
+    "quarter": 3,
+    "year": 2026
+  },
+  {
+    "symbol": "QDEL",
+    "date": "2026-09-14",
+    "hour": "bmo",
+    "epsActual": 0.88,
+    "epsEstimate": 0.71,
+    "revenueActual": 640000000,
+    "revenueEstimate": 602000000,
+    "quarter": 3,
+    "year": 2026
+  },
+  {
+    "symbol": "QFLD",
+    "date": "2026-09-15",
+    "hour": "bmo",
+    "epsActual": 1.41,
+    "epsEstimate": 1.22,
+    "revenueActual": 515000000,
+    "revenueEstimate": 498000000,
+    "quarter": 3,
+    "year": 2026
+  },
+  {
+    "symbol": "QERN",
+    "date": "2026-10-01",
+    "hour": "amc",
+    "epsActual": null,
+    "epsEstimate": 1.1,
+    "revenueActual": null,
+    "revenueEstimate": 905000000,
+    "quarter": 3,
+    "year": 2026
+  },
+  {
+    "symbol": "QBRK",
+    "date": "2026-11-04",
+    "hour": "amc",
+    "epsActual": null,
+    "epsEstimate": 0.54,
+    "revenueActual": null,
+    "revenueEstimate": 310000000,
+    "quarter": 3,
+    "year": 2026
+  },
+  {
+    "symbol": "QFAI",
+    "date": "2026-11-05",
+    "hour": "bmo",
+    "epsActual": null,
+    "epsEstimate": 2.05,
+    "revenueActual": null,
+    "revenueEstimate": 1450000000,
+    "quarter": 3,
+    "year": 2026
+  },
+  {
+    "symbol": "QMEG",
+    "date": "2026-10-27",
+    "hour": "amc",
+    "epsActual": null,
+    "epsEstimate": 4.8,
+    "revenueActual": null,
+    "revenueEstimate": 61000000000,
+    "quarter": 3,
+    "year": 2026
+  }
+]

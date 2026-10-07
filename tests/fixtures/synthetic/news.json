@@ -1,0 +1,50 @@
+[
+  {
+    "id": "news-qneg-20260925",
+    "tickers": [
+      "QNEG"
+    ],
+    "published_utc": "2026-09-25T11:05:00Z",
+    "title": "QNEG Data Systems beats third-quarter estimates and raises full-year outlook",
+    "description": "QNEG reported Q3 EPS of $0.62 versus $0.45 expected and raised its fiscal 2026 revenue guidance to $1.60-$1.65 billion from $1.45-$1.50 billion.",
+    "insights": [
+      {
+        "ticker": "QNEG",
+        "sentiment": "positive",
+        "sentiment_reasoning": "Earnings beat and raised guidance."
+      }
+    ]
+  },
+  {
+    "id": "news-qhot-20260925",
+    "tickers": [
+      "QHOT"
+    ],
+    "published_utc": "2026-09-25T12:10:00Z",
+    "title": "QHOT Therapeutics receives FDA approval for lead oncology drug",
+    "description": "The FDA approved QHOT-101 for second-line treatment.",
+    "insights": [
+      {
+        "ticker": "QHOT",
+        "sentiment": "positive",
+        "sentiment_reasoning": "Regulatory approval of the lead product."
+      }
+    ]
+  },
+  {
+    "id": "news-qsml-20260925",
+    "tickers": [
+      "QSML"
+    ],
+    "published_utc": "2026-09-25T11:45:00Z",
+    "title": "QSML Machinery wins $120 million multi-year equipment contract",
+    "description": "QSML was awarded a $120 million contract over three years.",
+    "insights": [
+      {
+        "ticker": "QSML",
+        "sentiment": "positive",
+        "sentiment_reasoning": "Large new contract."
+      }
+    ]
+  }
+]
