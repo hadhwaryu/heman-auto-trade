@@ -26,17 +26,17 @@ def test_implements_calendar_port(cal: XnysCalendar) -> None:
     ("d", "expected"),
     [
         (date(2026, 11, 26), False),  # Thanksgiving
-        (date(2026, 11, 27), True),   # day after Thanksgiving: early close, still a session
-        (date(2026, 12, 24), True),   # Christmas Eve: early close
+        (date(2026, 11, 27), True),  # day after Thanksgiving: early close, still a session
+        (date(2026, 12, 24), True),  # Christmas Eve: early close
         (date(2026, 12, 25), False),  # Christmas
-        (date(2026, 7, 3), False),    # Independence Day (Sat 07-04) observed Friday
-        (date(2026, 9, 7), False),    # Labor Day
-        (date(2026, 4, 3), False),    # Good Friday
-        (date(2026, 9, 26), False),   # Saturday
-        (date(2026, 9, 27), False),   # Sunday
-        (date(2026, 9, 25), True),    # ordinary Friday
-        (date(2026, 3, 9), True),     # Monday after DST start
-        (date(2026, 11, 2), True),    # Monday after DST end
+        (date(2026, 7, 3), False),  # Independence Day (Sat 07-04) observed Friday
+        (date(2026, 9, 7), False),  # Labor Day
+        (date(2026, 4, 3), False),  # Good Friday
+        (date(2026, 9, 26), False),  # Saturday
+        (date(2026, 9, 27), False),  # Sunday
+        (date(2026, 9, 25), True),  # ordinary Friday
+        (date(2026, 3, 9), True),  # Monday after DST start
+        (date(2026, 11, 2), True),  # Monday after DST end
     ],
 )
 def test_is_session(cal: XnysCalendar, d: date, expected: bool) -> None:
@@ -63,7 +63,9 @@ def test_previous_session_of_weekend_and_holiday(cal: XnysCalendar) -> None:
 
 def test_sessions_inclusive_ascending(cal: XnysCalendar) -> None:
     assert cal.sessions(date(2026, 11, 25), date(2026, 11, 30)) == [
-        date(2026, 11, 25), date(2026, 11, 27), date(2026, 11, 30),
+        date(2026, 11, 25),
+        date(2026, 11, 27),
+        date(2026, 11, 30),
     ]
 
 
@@ -80,7 +82,9 @@ def test_sessions_returns_plain_dates(cal: XnysCalendar) -> None:
 
 def test_sessions_before_hand_checked(cal: XnysCalendar) -> None:
     assert cal.sessions_before(date(2026, 9, 28), 3) == [
-        date(2026, 9, 23), date(2026, 9, 24), date(2026, 9, 25),
+        date(2026, 9, 23),
+        date(2026, 9, 24),
+        date(2026, 9, 25),
     ]
 
 

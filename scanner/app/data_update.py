@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -28,7 +29,7 @@ from scanner.adapters.market_calendar import XnysCalendar
 from scanner.adapters.massive import MassiveClient
 from scanner.adapters.system_clock import SystemClock
 from scanner.app.config import load_config
-from scanner.core.data.keys import assign_keys
+from scanner.core.data.keys import assign_keys, stamp_ciks
 from scanner.core.data.splits import adjust_for_splits
 from scanner.ports import Calendar, Clock, MarketData
 from scanner.ports.types import Split, TickerChange, TickerInfo
@@ -100,12 +101,29 @@ def bootstrap(
     latest = latest_completed_session(clock.now(), calendar, _ready_time(cfg))
     meta = cache.read_meta()
     meta["reference"] = _reference(market.list_tickers(), meta.get("reference", {}))
+    window = _window(calendar, latest, n_sessions)
+    staged = set(cache.staged_days())
     fetched = []
-    for day in _window(calendar, latest, n_sessions):
-        if cache.has_day(day):
+    for day in window:
+        if cache.has_day(day) or day in staged:
             continue
-        _fetch_day(cache, market, day, meta["reference"])
+        bars = market.grouped_daily(day)
+        if bars.empty:
+            raise RuntimeError(f"no bars returned for session {day}")
+        # Stage first: the CIK for a historical row is only known after renames are looked up.
+        cache.stage_day(day, bars)
         fetched.append(day)
+    pending = [d for d in window if not cache.has_day(d)]
+    if pending:
+        # Renames inside the window: tickers that first appear after the window starts.
+        _record_changes(meta, market, _new_tickers(cache, window))
+        changes = [_change_from_dict(c) for c in meta.get("ticker_changes", [])]
+        ciks = {t: (ref or {}).get("cik") for t, ref in meta["reference"].items()}
+        for day in pending:
+            bars = cache.read_staged(day)
+            bars["cik"] = stamp_ciks(bars, ciks, changes)
+            cache.write_day(day, bars[CACHE_COLUMNS])
+            cache.unstage(day)
     cache.write_meta(meta)
     return fetched
 
@@ -148,6 +166,26 @@ def _change_from_dict(d: Mapping[str, Any]) -> TickerChange:
     )
 
 
+def _new_tickers(cache: BarCache, days: Sequence[date]) -> list[str]:
+    """Tickers that appear on a day but not on the day before it, over consecutive days."""
+    new: set[str] = set()
+    for previous, current in pairwise(days):
+        new |= cache.day_tickers(current) - cache.day_tickers(previous)
+    return sorted(new)
+
+
+def _record_changes(meta: dict[str, Any], market: MarketData, tickers: Sequence[str]) -> None:
+    records = meta.setdefault("ticker_changes", [])
+    seen = {(c["old_ticker"], c["new_ticker"], c["date"]) for c in records}
+    for ticker in tickers:
+        for change in market.ticker_changes(ticker):
+            record = _change_to_dict(change)
+            marker = (record["old_ticker"], record["new_ticker"], record["date"])
+            if marker not in seen:
+                records.append(record)
+                seen.add(marker)
+
+
 def update(cache: BarCache, market: MarketData, calendar: Calendar, clock: Clock) -> UpdateResult:
     cfg = load_config()
     now = clock.now()
@@ -174,20 +212,9 @@ def update(cache: BarCache, market: MarketData, calendar: Calendar, clock: Clock
             known.add(split.id)
     meta["last_split_check"] = latest.isoformat()
 
-    days = cache.cached_days()
-    if len(days) >= 2 and missing:
-        newest = set(cache.read_days([days[-1]])["ticker"])
-        previous = set(cache.read_days([days[-2]])["ticker"])
-        seen = {
-            (c["old_ticker"], c["new_ticker"], c["date"]) for c in meta.get("ticker_changes", [])
-        }
-        for ticker in sorted(newest - previous):
-            for change in market.ticker_changes(ticker):
-                record = _change_to_dict(change)
-                marker = (record["old_ticker"], record["new_ticker"], record["date"])
-                if marker not in seen:
-                    meta.setdefault("ticker_changes", []).append(record)
-                    seen.add(marker)
+    if missing:
+        # Look up renames for tickers that first appear on any newly fetched day.
+        _record_changes(meta, market, _new_tickers(cache, [cached[-1], *missing]))
     cache.write_meta(meta)
     return UpdateResult(list(missing), None)
 
@@ -214,6 +241,19 @@ def refresh_market_caps(
     return calls
 
 
+def _split_owner(bars: pd.DataFrame, split: Split) -> str | None:
+    """The key that held the split's ticker on its execution date: the first row of that
+    ticker on or after the date, else the last row before it (e.g. a halt)."""
+    rows = bars[bars["ticker"] == split.ticker]
+    if rows.empty:
+        return None
+    dates = pd.to_datetime(rows["date"]).dt.date
+    on_or_after = rows[dates >= split.execution_date]
+    if not on_or_after.empty:
+        return str(on_or_after.sort_values("date").iloc[0]["key"])
+    return str(rows.sort_values("date").iloc[-1]["key"])
+
+
 def load_history(cache: BarCache, calendar: Calendar, as_of: date, n_sessions: int) -> pd.DataFrame:
     """Split-adjusted history for the n sessions ending at as_of. Never reads a later day.
     Raises FileNotFoundError if any session in the window is not cached."""
@@ -224,10 +264,10 @@ def load_history(cache: BarCache, calendar: Calendar, as_of: date, n_sessions: i
     changes = [_change_from_dict(c) for c in meta.get("ticker_changes", [])]
     splits = [_split_from_dict(s) for s in meta.get("splits", [])]
     bars["key"] = assign_keys(bars, changes)
+    owners = {s.id: _split_owner(bars, s) for s in splits}
     frames = []
-    for _, group in bars.groupby("key", sort=True):
-        tickers = set(group["ticker"])
-        own = [s for s in splits if s.ticker in tickers]
+    for key, group in bars.groupby("key", sort=True):
+        own = [s for s in splits if owners[s.id] == key]
         frames.append(adjust_for_splits(group.sort_values("date"), own, as_of))
     out = pd.concat(frames, ignore_index=True)
     return out[HISTORY_COLUMNS].reset_index(drop=True)

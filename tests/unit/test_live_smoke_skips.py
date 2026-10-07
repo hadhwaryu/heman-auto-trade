@@ -13,13 +13,30 @@ LIVE = ROOT / "tests" / "live" / "test_live_smoke.py"
 
 def test_live_smoke_is_skipped_without_keys() -> None:
     assert LIVE.exists()
-    env = {k: v for k, v in os.environ.items()
-           if k not in {"MASSIVE_API_KEY", "FINNHUB_API_KEY"} and not k.startswith("COV_CORE")}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in {"MASSIVE_API_KEY", "FINNHUB_API_KEY"} and not k.startswith("COV_CORE")
+    }
     env["PYTHONPATH"] = str(ROOT)
     proc = subprocess.run(  # noqa: S603
-        [sys.executable, "-m", "pytest", str(LIVE), "-q", "-rs", "-p", "no:cacheprovider",
-         "--no-cov"],
-        cwd=ROOT, env=env, capture_output=True, text=True, timeout=300, check=False,
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(LIVE),
+            "-q",
+            "-rs",
+            "-p",
+            "no:cacheprovider",
+            "--no-cov",
+        ],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
     )
     out = proc.stdout + proc.stderr
     assert proc.returncode == 0, out

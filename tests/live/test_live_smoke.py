@@ -35,8 +35,13 @@ def _key(name: str) -> str:
 def test_massive_grouped_daily_previous_session() -> None:
     key = _key("MASSIVE_API_KEY")
     client = MassiveClient(
-        requests.Session(), key, policy=POLICY, sleep=_time.sleep, rng=random.Random(0),
-        timeout=30, page_limit=1000,
+        requests.Session(),
+        key,
+        policy=POLICY,
+        sleep=_time.sleep,
+        rng=random.Random(0),
+        timeout=30,
+        page_limit=1000,
     )
     today = SystemClock().now().date()
     day = XnysCalendar().previous_session(today)
@@ -49,7 +54,11 @@ def test_massive_grouped_daily_previous_session() -> None:
 def test_finnhub_earnings_calendar_next_week() -> None:
     key = _key("FINNHUB_API_KEY")
     client = FinnhubClient(
-        requests.Session(), key, policy=POLICY, sleep=_time.sleep, rng=random.Random(0),
+        requests.Session(),
+        key,
+        policy=POLICY,
+        sleep=_time.sleep,
+        rng=random.Random(0),
         timeout=30,
     )
     start = SystemClock().now().date()

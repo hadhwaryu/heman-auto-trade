@@ -38,8 +38,13 @@ def _run(policy: RetryPolicy, outcomes: list[object], seed: int) -> tuple[object
         rsps.add_callback(responses.GET, URL, callback=cb)
         try:
             result: object = request_with_retry(
-                requests.Session(), "GET", URL, policy=policy, sleep=sleep,
-                rng=random.Random(seed), timeout=5,
+                requests.Session(),
+                "GET",
+                URL,
+                policy=policy,
+                sleep=sleep,
+                rng=random.Random(seed),
+                timeout=5,
             )
         except HttpError as exc:
             result = exc

@@ -69,8 +69,7 @@ def test_runs_bootstrap_module() -> None:
 def test_massive_key_via_env() -> None:
     values = _env_values(_load())
     assert any(
-        re.fullmatch(r"MASSIVE_API_KEY=\$\{\{\s*secrets\.MASSIVE_API_KEY\s*\}\}", v)
-        for v in values
+        re.fullmatch(r"MASSIVE_API_KEY=\$\{\{\s*secrets\.MASSIVE_API_KEY\s*\}\}", v) for v in values
     )
 
 

@@ -65,7 +65,12 @@ def sleep() -> SleepRecorder:
 @pytest.fixture
 def client(sleep: SleepRecorder) -> MassiveClient:
     return MassiveClient(
-        requests.Session(), KEY, policy=POLICY, sleep=sleep, rng=CapRng(), timeout=30,
+        requests.Session(),
+        KEY,
+        policy=POLICY,
+        sleep=sleep,
+        rng=CapRng(),
+        timeout=30,
         page_limit=2,
     )
 
@@ -137,16 +142,28 @@ TICKERS_URL = f"{BASE}/v3/reference/tickers"
 
 
 def test_list_tickers_paginates(rsps: responses.RequestsMock, client: MassiveClient) -> None:
-    rsps.get(TICKERS_URL, json=body("tickers_page2.json"),
-             match=[cursor("YWN0aXZlPXRydWUmZGF0ZT0yMDI2LTA5LTI1")])
-    rsps.get(TICKERS_URL, json=body("tickers_page1.json"),
-             match=[q({"market": "stocks", "active": "true", "limit": "2"})])
+    rsps.get(
+        TICKERS_URL,
+        json=body("tickers_page2.json"),
+        match=[cursor("YWN0aXZlPXRydWUmZGF0ZT0yMDI2LTA5LTI1")],
+    )
+    rsps.get(
+        TICKERS_URL,
+        json=body("tickers_page1.json"),
+        match=[q({"market": "stocks", "active": "true", "limit": "2"})],
+    )
     out = client.list_tickers()
     assert [t.ticker for t in out] == ["AAPL", "SPY", "TSM"]
     assert len(rsps.calls) == 2
     assert out[0] == TickerInfo(
-        ticker="AAPL", cik="0000320193", name="Apple Inc.", type="CS", exchange="XNAS",
-        market_cap=None, sic=None, active=True,
+        ticker="AAPL",
+        cik="0000320193",
+        name="Apple Inc.",
+        type="CS",
+        exchange="XNAS",
+        market_cap=None,
+        sic=None,
+        active=True,
     )
     assert out[1].cik is None  # ETF without cik
     assert out[1].type == "ETF"
@@ -160,8 +177,14 @@ def test_ticker_overview(rsps: responses.RequestsMock, client: MassiveClient) ->
     rsps.get(f"{TICKERS_URL}/AAPL", json=body("ticker_overview.json"))
     info = client.ticker_overview("AAPL")
     assert info == TickerInfo(
-        ticker="AAPL", cik="0000320193", name="Apple Inc.", type="CS", exchange="XNAS",
-        market_cap=Decimal("3791234567890.25"), sic="3571", active=True,
+        ticker="AAPL",
+        cik="0000320193",
+        name="Apple Inc.",
+        type="CS",
+        exchange="XNAS",
+        market_cap=Decimal("3791234567890.25"),
+        sic="3571",
+        active=True,
     )
     assert isinstance(info.market_cap, Decimal)
 
@@ -191,16 +214,34 @@ SPLITS_URL = f"{BASE}/stocks/v1/splits"
 
 def test_splits_paginates_and_maps(rsps: responses.RequestsMock, client: MassiveClient) -> None:
     rsps.get(SPLITS_URL, json=body("splits_page2.json"), match=[cursor("c3BsaXRzX3BhZ2VfMg")])
-    rsps.get(SPLITS_URL, json=body("splits_page1.json"),
-             match=[q({"execution_date.gte": "2026-09-21", "limit": "2"})])
+    rsps.get(
+        SPLITS_URL,
+        json=body("splits_page1.json"),
+        match=[q({"execution_date.gte": "2026-09-21", "limit": "2"})],
+    )
     out = client.splits(since=date(2026, 9, 21))
     assert out == [
-        Split("E36416cce743c3964c5da63e1ef1626c0aece30fb47302eea5a49c0055c04e8d0", "NVDQ",
-              date(2026, 9, 22), Decimal("1"), Decimal("2")),
-        Split("E90a77bdf742661741ed7c8fc086415f0457c2816c45899d73aaa88bdc8ff6025", "REVS",
-              date(2026, 9, 24), Decimal("10"), Decimal("1")),
-        Split("Eaaa77bdf742661741ed7c8fc086415f0457c2816c45899d73aaa88bdc8ff6026", "THRE",
-              date(2026, 9, 25), Decimal("2"), Decimal("3")),
+        Split(
+            "E36416cce743c3964c5da63e1ef1626c0aece30fb47302eea5a49c0055c04e8d0",
+            "NVDQ",
+            date(2026, 9, 22),
+            Decimal("1"),
+            Decimal("2"),
+        ),
+        Split(
+            "E90a77bdf742661741ed7c8fc086415f0457c2816c45899d73aaa88bdc8ff6025",
+            "REVS",
+            date(2026, 9, 24),
+            Decimal("10"),
+            Decimal("1"),
+        ),
+        Split(
+            "Eaaa77bdf742661741ed7c8fc086415f0457c2816c45899d73aaa88bdc8ff6026",
+            "THRE",
+            date(2026, 9, 25),
+            Decimal("2"),
+            Decimal("3"),
+        ),
     ]
     assert out[0].ratio == Decimal("2")
     assert out[1].ratio == Decimal("0.1")
@@ -213,8 +254,11 @@ def test_splits_paginates_and_maps(rsps: responses.RequestsMock, client: Massive
 def test_ticker_changes_pairs_sorted_events(
     rsps: responses.RequestsMock, client: MassiveClient
 ) -> None:
-    rsps.get(f"{BASE}/vX/reference/tickers/META/events", json=body("ticker_events.json"),
-             match=[q({"types": "ticker_change"})])
+    rsps.get(
+        f"{BASE}/vX/reference/tickers/META/events",
+        json=body("ticker_events.json"),
+        match=[q({"types": "ticker_change"})],
+    )
     # Events arrive newest first; sorted: FB (2012-05-18), META (2022-06-09).
     assert client.ticker_changes("META") == [
         TickerChange(cik="0001326801", old_ticker="FB", new_ticker="META", date=date(2022, 6, 9)),
@@ -250,10 +294,21 @@ NEWS_URL = f"{BASE}/v2/reference/news"
 
 def test_news_paginates_and_maps(rsps: responses.RequestsMock, client: MassiveClient) -> None:
     rsps.get(NEWS_URL, json=body("news_page2.json"), match=[cursor("bmV3c19wYWdlXzI")])
-    rsps.get(NEWS_URL, json=body("news_page1.json"), match=[q({
-        "ticker": "UBER", "published_utc.gte": "2026-09-24T06:00:00Z", "order": "asc",
-        "sort": "published_utc", "limit": "2",
-    })])
+    rsps.get(
+        NEWS_URL,
+        json=body("news_page1.json"),
+        match=[
+            q(
+                {
+                    "ticker": "UBER",
+                    "published_utc.gte": "2026-09-24T06:00:00Z",
+                    "order": "asc",
+                    "sort": "published_utc",
+                    "limit": "2",
+                }
+            )
+        ],
+    )
     out = client.news("UBER", since=datetime(2026, 9, 24, 6, 0, tzinfo=UTC))
     assert len(out) == 2
     first = out[0]
@@ -285,17 +340,34 @@ def test_filings_8k_text_paginates_and_maps(
     rsps: responses.RequestsMock, client: MassiveClient
 ) -> None:
     rsps.get(TEXT_URL, json=body("filings_8k_text_page2.json"), match=[cursor("OGtfdGV4dF8y")])
-    rsps.get(TEXT_URL, json=body("filings_8k_text_page1.json"), match=[q({
-        "ticker": "AAPL", "filing_date.gte": "2026-07-01", "limit": "100",
-    })])
+    rsps.get(
+        TEXT_URL,
+        json=body("filings_8k_text_page1.json"),
+        match=[
+            q(
+                {
+                    "ticker": "AAPL",
+                    "filing_date.gte": "2026-07-01",
+                    "limit": "100",
+                }
+            )
+        ],
+    )
     out = client.filings_8k_text("AAPL", since=date(2026, 7, 1))
     assert out[0] == Text8K(
-        accession_number="0000320193-26-000091", cik="0000320193", ticker="AAPL",
-        filing_date=date(2026, 7, 31), form_type="8-K",
-        items_text=("Item 2.02 Results of Operations and Financial Condition. On July 31, 2026, "
-                    "Apple Inc. issued a press release regarding its financial results."),
-        url=("https://www.sec.gov/Archives/edgar/data/320193/000032019326000091/"
-             "0000320193-26-000091-index.htm"),
+        accession_number="0000320193-26-000091",
+        cik="0000320193",
+        ticker="AAPL",
+        filing_date=date(2026, 7, 31),
+        form_type="8-K",
+        items_text=(
+            "Item 2.02 Results of Operations and Financial Condition. On July 31, 2026, "
+            "Apple Inc. issued a press release regarding its financial results."
+        ),
+        url=(
+            "https://www.sec.gov/Archives/edgar/data/320193/000032019326000091/"
+            "0000320193-26-000091-index.htm"
+        ),
     )
     assert out[1].form_type == "8-K/A"
     assert out[1].filing_date == date(2026, 9, 9)
@@ -306,18 +378,36 @@ def test_disclosures_8k_paginates_and_maps(
     rsps: responses.RequestsMock, client: MassiveClient
 ) -> None:
     rsps.get(DISC_URL, json=body("disclosures_8k_page2.json"), match=[cursor("ZGlzY2xfMg")])
-    rsps.get(DISC_URL, json=body("disclosures_8k_page1.json"), match=[q({
-        "tickers": "AAPL", "filing_date.gte": "2026-07-01", "limit": "2",
-    })])
+    rsps.get(
+        DISC_URL,
+        json=body("disclosures_8k_page1.json"),
+        match=[
+            q(
+                {
+                    "tickers": "AAPL",
+                    "filing_date.gte": "2026-07-01",
+                    "limit": "2",
+                }
+            )
+        ],
+    )
     out = client.disclosures_8k("AAPL", since=date(2026, 7, 1))
     assert out[0] == Disclosure8K(
-        accession_number="0000320193-26-000091", cik="0000320193", tickers=("AAPL",),
-        filing_date=date(2026, 7, 31), primary_category="Financial Results",
-        secondary_category="Quarterly Earnings", tertiary_category="Earnings Release",
-        supporting_text=("Apple Inc. issued a press release regarding its financial results "
-                         "for its fiscal third quarter."),
-        url=("https://www.sec.gov/Archives/edgar/data/320193/000032019326000091/"
-             "0000320193-26-000091-index.htm"),
+        accession_number="0000320193-26-000091",
+        cik="0000320193",
+        tickers=("AAPL",),
+        filing_date=date(2026, 7, 31),
+        primary_category="Financial Results",
+        secondary_category="Quarterly Earnings",
+        tertiary_category="Earnings Release",
+        supporting_text=(
+            "Apple Inc. issued a press release regarding its financial results "
+            "for its fiscal third quarter."
+        ),
+        url=(
+            "https://www.sec.gov/Archives/edgar/data/320193/000032019326000091/"
+            "0000320193-26-000091-index.htm"
+        ),
     )
     assert out[1].tickers == ("AAPL", "AAPL.WS")
     assert out[1].primary_category == "Corporate Governance"
@@ -329,7 +419,9 @@ def test_disclosures_8k_paginates_and_maps(
 def test_float_info(rsps: responses.RequestsMock, client: MassiveClient) -> None:
     rsps.get(f"{BASE}/stocks/vX/float", json=body("float.json"), match=[q({"ticker": "AAPL"})])
     assert client.float_info("AAPL") == FloatInfo(
-        ticker="AAPL", free_float=14781212345, free_float_percent=Decimal("99.6"),
+        ticker="AAPL",
+        free_float=14781212345,
+        free_float_percent=Decimal("99.6"),
         effective_date=date(2026, 8, 14),
     )
 
@@ -347,7 +439,8 @@ def test_snapshot(rsps: responses.RequestsMock, client: MassiveClient) -> None:
     snap = client.snapshot("AAPL")
     # updated 1605195918306274000 ns = 1605195918 s + 306274000 ns = 2020-11-12 15:45:18.306274Z
     assert snap == Snapshot(
-        ticker="AAPL", last_price=Decimal("160.3"),
+        ticker="AAPL",
+        last_price=Decimal("160.3"),
         updated=datetime(2020, 11, 12, 15, 45, 18, 306274, tzinfo=UTC),
     )
     assert snap is not None and snap.updated is not None
@@ -373,8 +466,11 @@ def test_snapshot_404_is_none(rsps: responses.RequestsMock, client: MassiveClien
 
 @pytest.mark.parametrize(("status", "fixture"), [(401, "error_401.json"), (403, "error_403.json")])
 def test_auth_errors_raise_without_retry(
-    rsps: responses.RequestsMock, client: MassiveClient, sleep: SleepRecorder,
-    status: int, fixture: str,
+    rsps: responses.RequestsMock,
+    client: MassiveClient,
+    sleep: SleepRecorder,
+    status: int,
+    fixture: str,
 ) -> None:
     rsps.get(GROUPED_URL, json=body(fixture), status=status)
     with pytest.raises(HttpError) as ei:
@@ -414,11 +510,19 @@ def test_429_on_second_page_is_retried(
     rsps: responses.RequestsMock, client: MassiveClient, sleep: SleepRecorder
 ) -> None:
     page2 = cursor("YWN0aXZlPXRydWUmZGF0ZT0yMDI2LTA5LTI1")
-    rsps.get(TICKERS_URL, json=body("error_429.json"), status=429,
-             headers={"Retry-After": "1"}, match=[page2])
+    rsps.get(
+        TICKERS_URL,
+        json=body("error_429.json"),
+        status=429,
+        headers={"Retry-After": "1"},
+        match=[page2],
+    )
     rsps.get(TICKERS_URL, json=body("tickers_page2.json"), match=[page2])
-    rsps.get(TICKERS_URL, json=body("tickers_page1.json"),
-             match=[q({"market": "stocks", "active": "true", "limit": "2"})])
+    rsps.get(
+        TICKERS_URL,
+        json=body("tickers_page1.json"),
+        match=[q({"market": "stocks", "active": "true", "limit": "2"})],
+    )
     out = client.list_tickers()
     assert [t.ticker for t in out] == ["AAPL", "SPY", "TSM"]
     assert sleep.delays == [1]
@@ -439,8 +543,11 @@ def test_error_body_never_leaks_the_key(
     rsps: responses.RequestsMock, client: MassiveClient
 ) -> None:
     # A hostile/echoing error body that contains the key must not reach the exception text.
-    rsps.get(f"{TICKERS_URL}/AAPL", status=400,
-             json={"status": "ERROR", "error": f"bad request for apiKey={KEY}"})
+    rsps.get(
+        f"{TICKERS_URL}/AAPL",
+        status=400,
+        json={"status": "ERROR", "error": f"bad request for apiKey={KEY}"},
+    )
     with pytest.raises(HttpError) as ei:
         client.ticker_overview("AAPL")
     assert KEY not in str(ei.value)

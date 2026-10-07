@@ -37,8 +37,13 @@ def rsps() -> Iterator[responses.RequestsMock]:
 
 def make(worksheet: str = "all", sleep: SleepRecorder | None = None) -> UptrendCsv:
     return UptrendCsv(
-        requests.Session(), url=URL, worksheet=worksheet, policy=POLICY,
-        sleep=sleep if sleep is not None else SleepRecorder(), rng=CapRng(), timeout=30,
+        requests.Session(),
+        url=URL,
+        worksheet=worksheet,
+        policy=POLICY,
+        sleep=sleep if sleep is not None else SleepRecorder(),
+        rng=CapRng(),
+        timeout=30,
     )
 
 
@@ -51,12 +56,12 @@ def test_config_url_is_the_tradermonty_csv() -> None:
 @pytest.mark.parametrize(
     ("as_of", "expected"),
     [
-        (date(2026, 9, 23), Decimal("28.8")),    # row 2026-09-23 ratio 0.288 -> 28.8%
-        (date(2026, 9, 24), Decimal("30")),      # row 2026-09-24 ratio 0.3 -> 30%
-        (date(2026, 9, 25), Decimal("30")),      # no 09-25 row: latest <= as_of is 09-24
-        (date(2026, 9, 27), Decimal("30")),      # 09-28 row is after as_of: ignored
-        (date(2026, 9, 28), Decimal("34.15")),   # 0.3415 -> 34.15%
-        (date(2026, 9, 21), Decimal("26.83")),   # first 'all' row
+        (date(2026, 9, 23), Decimal("28.8")),  # row 2026-09-23 ratio 0.288 -> 28.8%
+        (date(2026, 9, 24), Decimal("30")),  # row 2026-09-24 ratio 0.3 -> 30%
+        (date(2026, 9, 25), Decimal("30")),  # no 09-25 row: latest <= as_of is 09-24
+        (date(2026, 9, 27), Decimal("30")),  # 09-28 row is after as_of: ignored
+        (date(2026, 9, 28), Decimal("34.15")),  # 0.3415 -> 34.15%
+        (date(2026, 9, 21), Decimal("26.83")),  # first 'all' row
     ],
 )
 def test_latest_row_on_or_before_as_of(
@@ -96,8 +101,13 @@ def test_missing_ratio_column_is_none(rsps: responses.RequestsMock) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["", "<html><body>404: Not Found</body></html>", "\x00\x01garbage\n,,,\n",
-     "worksheet,date,ratio\nall,not-a-date,0.3\n", "worksheet,date,ratio\nall,2026-09-23,abc\n"],
+    [
+        "",
+        "<html><body>404: Not Found</body></html>",
+        "\x00\x01garbage\n,,,\n",
+        "worksheet,date,ratio\nall,not-a-date,0.3\n",
+        "worksheet,date,ratio\nall,2026-09-23,abc\n",
+    ],
 )
 def test_unparsable_csv_is_none(rsps: responses.RequestsMock, text: str) -> None:
     rsps.get(URL, body=text)
