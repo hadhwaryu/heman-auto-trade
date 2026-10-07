@@ -87,7 +87,7 @@ source_paths = [
     "scanner/adapters/alpaca_paper.py",
 ]
 pytest_add_cli_args_test_selection = ["tests/"]
-also_copy = ["scanner/", "scripts/", "pyproject.toml"]
+also_copy = ["scanner/", "scripts/", "pyproject.toml", ".github/"]
 
 # ---------------------------------------------------------------- lint / types
 [tool.ruff]
