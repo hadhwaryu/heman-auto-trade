@@ -1,7 +1,8 @@
-"""BRK strategy (§8.1). Placeholder until T4/T5: every method raises."""
+"""BRK: momentum breakout (SPEC §8.1)."""
 
 from __future__ import annotations
 
-from scanner.core.strategies.placeholder import PlaceholderStrategy
+from scanner.core.strategies.breakout.plugin_base import BreakoutPlugin
+from scanner.core.strategies.breakout.rules import evaluate_brk
 
-PLUGIN = PlaceholderStrategy(key="breakout.brk", code="BRK", pack="Base Breakout")
+PLUGIN = BreakoutPlugin("breakout.brk", "BRK", evaluate_brk)
