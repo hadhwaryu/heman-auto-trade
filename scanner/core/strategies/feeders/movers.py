@@ -3,6 +3,8 @@ an EP today. Ranked by RS; all are returned (the message shows the first 5)."""
 
 from __future__ import annotations
 
+from typing import Any
+
 import pandas as pd
 
 from scanner.core.strategies.base import Candidate, Context
@@ -21,7 +23,7 @@ class MoversFeeder:
             ticker = str(row["ticker"])
             if not is_member(row) or ticker in ep_today:
                 continue
-            raw = [row.get(k) for k in ("prior_close", "close", "adv", "rs_rank")]
+            raw: list[Any] = [row.get(k) for k in ("prior_close", "close", "adv", "rs_rank")]
             if any(v is None or pd.isna(v) for v in raw):
                 continue
             prior, close, adv, rs = (float(v) for v in raw)
