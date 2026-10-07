@@ -120,6 +120,7 @@ features:
 market:
   breadth_full: 50                # breadth50 > 50% -> FULL
   breadth_half: 30                # 30-50% -> HALF; < 30% -> DEFENSIVE
+  breadth_unavailable_level: DEFENSIVE   # trader decision 2026-10-07: no breadth50 -> fail closed
   level_multiplier:
     FULL: "1.0"
     HALF: "0.5"

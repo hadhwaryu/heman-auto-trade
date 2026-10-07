@@ -140,7 +140,9 @@ def build_features(
     table = pd.DataFrame(rows)
     if table.empty:
         return table
-    return table.astype({"rs_rank": "object"}).reset_index(drop=True)
+    # Keep ranks as int 1-99 (pandas would turn a column with missing values into floats).
+    table["rs_rank"] = pd.Series([r["rs_rank"] for r in rows], dtype="object")
+    return table.reset_index(drop=True)
 
 
 def build_market_row(
@@ -163,7 +165,14 @@ def build_market_row(
         for _, r in members.iterrows()
     ]
     breadth = breadth50(breadth_rows, int(f["breadth_min_history_sessions"]))
-    level, multiplier = exposure_level(breadth if breadth is not None else 0.0, market)
+    if breadth is None:
+        # Trader decision (T2): no breadth -> fail closed at the configured level.
+        level = str(market["breadth_unavailable_level"])
+        multiplier = Decimal(str(market["level_multiplier"][level]))
+        flag: str | None = "breadth n/a"
+    else:
+        level, multiplier = exposure_level(breadth, market)
+        flag = breadth_flag(level, uptrend, market)
 
     upto = _upto(history, as_of)
     index_closes = upto[upto["ticker"] == f["index_ticker"]]["close"].astype(float).tolist()
@@ -186,6 +195,6 @@ def build_market_row(
         "multiplier": multiplier,
         "index_trend": trend,
         "uptrend": uptrend,
-        "breadth_flag": breadth_flag(level, uptrend, market),
+        "breadth_flag": flag,
         "sector_thirds": sector_thirds(medians),
     }
