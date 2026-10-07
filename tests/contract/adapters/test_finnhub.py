@@ -64,13 +64,22 @@ def test_earnings_calendar_maps_rows(rsps: responses.RequestsMock, client: Finnh
     rsps.get(CAL_URL, json=body("earnings_calendar.json"), match=[CAL_Q])
     out = client.earnings_calendar(date(2026, 10, 26), date(2026, 10, 30))
     assert out == [
-        EarningsEvent("AAPL", date(2026, 10, 29), "amc", None, Decimal("1.62"), None,
-                      Decimal("101234000000")),
-        EarningsEvent("QERN", date(2026, 10, 27), "bmo", Decimal("2.15"), Decimal("1.9"),
-                      Decimal("512300000.5"), Decimal("498000000")),
+        EarningsEvent(
+            "AAPL", date(2026, 10, 29), "amc", None, Decimal("1.62"), None, Decimal("101234000000")
+        ),
+        EarningsEvent(
+            "QERN",
+            date(2026, 10, 27),
+            "bmo",
+            Decimal("2.15"),
+            Decimal("1.9"),
+            Decimal("512300000.5"),
+            Decimal("498000000"),
+        ),
         EarningsEvent("NOEST", date(2026, 10, 28), "", Decimal("-0.12"), None, None, None),
-        EarningsEvent("MIDD", date(2026, 10, 30), "dmh", None, Decimal("0.4"), None,
-                      Decimal("2000000")),
+        EarningsEvent(
+            "MIDD", date(2026, 10, 30), "dmh", None, Decimal("0.4"), None, Decimal("2000000")
+        ),
     ]
     for ev in out:
         for v in (ev.eps_actual, ev.eps_estimate, ev.revenue_actual, ev.revenue_estimate):
@@ -92,8 +101,11 @@ def test_earnings_calendar_empty(rsps: responses.RequestsMock, client: FinnhubCl
 
 
 def test_growth(rsps: responses.RequestsMock, client: FinnhubClient) -> None:
-    rsps.get(METRIC_URL, json=body("metric.json"),
-             match=[matchers.query_param_matcher({"symbol": "AAPL", "metric": "all"})])
+    rsps.get(
+        METRIC_URL,
+        json=body("metric.json"),
+        match=[matchers.query_param_matcher({"symbol": "AAPL", "metric": "all"})],
+    )
     assert client.growth("AAPL") == Growth(
         eps_yoy_pct=Decimal("12.47"), revenue_yoy_pct=Decimal("6.07")
     )
@@ -143,9 +155,7 @@ def test_429_with_retry_after(
     assert sleep.delays == [5]
 
 
-def test_429_every_attempt_raises(
-    rsps: responses.RequestsMock, client: FinnhubClient
-) -> None:
+def test_429_every_attempt_raises(rsps: responses.RequestsMock, client: FinnhubClient) -> None:
     rsps.get(METRIC_URL, json=body("error_429.json"), status=429)
     with pytest.raises(HttpError) as ei:
         client.growth("AAPL")

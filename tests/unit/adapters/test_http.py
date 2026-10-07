@@ -36,9 +36,14 @@ def _call(
     **kwargs: object,
 ) -> requests.Response:
     return request_with_retry(
-        requests.Session(), "GET", URL, policy=policy,
+        requests.Session(),
+        "GET",
+        URL,
+        policy=policy,
         sleep=sleep if sleep is not None else SleepRecorder(),
-        rng=rng if rng is not None else CapRng(), timeout=7, **kwargs,
+        rng=rng if rng is not None else CapRng(),
+        timeout=7,
+        **kwargs,
     )
 
 
@@ -52,8 +57,9 @@ def test_policy_from_config_reads_reliability_keys() -> None:
 
 
 def test_policy_from_config_uses_given_values() -> None:
-    cfg = {"reliability": {"retry_max_attempts": 3, "retry_base_seconds": 0.5,
-                           "retry_max_seconds": 4}}
+    cfg = {
+        "reliability": {"retry_max_attempts": 3, "retry_base_seconds": 0.5, "retry_max_seconds": 4}
+    }
     assert RetryPolicy.from_config(cfg) == RetryPolicy(3, 0.5, 4.0)
 
 

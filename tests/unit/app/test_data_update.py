@@ -57,24 +57,24 @@ def as_date(x: Any) -> date:
     ("now", "expected"),
     [
         # Ordinary Friday 2026-09-25 (EDT, UTC-4): 17:00 ET = 21:00 UTC
-        (utc(2026, 9, 25, 21, 0), D5),               # exactly 17:00 ET -> today
-        (utc(2026, 9, 25, 20, 59), D4),              # 16:59 ET -> previous session
+        (utc(2026, 9, 25, 21, 0), D5),  # exactly 17:00 ET -> today
+        (utc(2026, 9, 25, 20, 59), D4),  # 16:59 ET -> previous session
         (utc(2026, 9, 25, 22, 0), D5),
-        (utc(2026, 9, 26, 3, 30), D5),               # Fri 23:30 ET (UTC already Saturday)
+        (utc(2026, 9, 26, 3, 30), D5),  # Fri 23:30 ET (UTC already Saturday)
         # DST start: Monday 2026-03-09 is EDT (UTC-4)
         (utc(2026, 3, 9, 21, 0), date(2026, 3, 9)),  # 17:00 EDT
         (utc(2026, 3, 9, 20, 59), date(2026, 3, 6)),  # 16:59 EDT -> Friday
         # DST end: Monday 2026-11-02 is EST (UTC-5): 17:00 ET = 22:00 UTC
         (utc(2026, 11, 2, 22, 0), date(2026, 11, 2)),
         (utc(2026, 11, 2, 21, 59), date(2026, 10, 30)),  # 16:59 EST -> Friday
-        (utc(2026, 11, 2, 21, 0), date(2026, 10, 30)),   # 16:00 EST (would be 17:00 EDT)
+        (utc(2026, 11, 2, 21, 0), date(2026, 10, 30)),  # 16:00 EST (would be 17:00 EDT)
         # Weekend and holidays -> the previous session whatever the time
-        (utc(2026, 9, 26, 22, 0), D5),               # Saturday
-        (utc(2026, 9, 27, 23, 0), D5),               # Sunday
+        (utc(2026, 9, 26, 22, 0), D5),  # Saturday
+        (utc(2026, 9, 27, 23, 0), D5),  # Sunday
         (utc(2026, 11, 26, 23, 0), date(2026, 11, 25)),  # Thanksgiving 18:00 EST
         (utc(2026, 11, 27, 22, 0), date(2026, 11, 27)),  # early-close day, 17:00 EST
         (utc(2026, 11, 27, 21, 59), date(2026, 11, 25)),  # 16:59 EST, skips Thanksgiving
-        (utc(2026, 9, 28, 13, 0), D5),               # Monday 09:00 ET -> Friday
+        (utc(2026, 9, 28, 13, 0), D5),  # Monday 09:00 ET -> Friday
     ],
 )
 def test_latest_completed_session(now: datetime, expected: date) -> None:
@@ -141,8 +141,9 @@ def test_bootstrap_sets_cik_from_reference_tickers(tmp_path: Path) -> None:
 
 def test_bootstrap_writes_reference_meta(tmp_path: Path) -> None:
     cache = BarCache(tmp_path)
-    market = FakeMarket(tickers=[info("AAA", "0000000001"), info("TSM", "0001046179", "ADRC",
-                                                                 "XNYS")])
+    market = FakeMarket(
+        tickers=[info("AAA", "0000000001"), info("TSM", "0001046179", "ADRC", "XNYS")]
+    )
     bootstrap(cache, market, CAL, FrozenClock(utc(2026, 9, 25, 22, 0)), 1)
     ref = cache.read_meta()["reference"]
     assert "AAA" in ref
@@ -158,9 +159,9 @@ def test_bootstrap_writes_reference_meta(tmp_path: Path) -> None:
     [
         utc(2026, 11, 26, 23, 0),  # Thanksgiving
         utc(2026, 12, 25, 23, 0),  # Christmas
-        utc(2026, 9, 7, 22, 0),    # Labor Day
-        utc(2026, 9, 26, 22, 0),   # Saturday
-        utc(2026, 9, 27, 22, 0),   # Sunday
+        utc(2026, 9, 7, 22, 0),  # Labor Day
+        utc(2026, 9, 26, 22, 0),  # Saturday
+        utc(2026, 9, 27, 22, 0),  # Sunday
     ],
 )
 def test_update_on_non_session_makes_no_market_call(tmp_path: Path, now: datetime) -> None:

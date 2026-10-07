@@ -24,16 +24,19 @@ from scanner.ports.types import (
 
 def _split(split_from: str, split_to: str) -> Split:
     return Split(
-        id="E1", ticker="ABC", execution_date=date(2026, 9, 24),
-        split_from=Decimal(split_from), split_to=Decimal(split_to),
+        id="E1",
+        ticker="ABC",
+        execution_date=date(2026, 9, 24),
+        split_from=Decimal(split_from),
+        split_to=Decimal(split_to),
     )
 
 
 @pytest.mark.parametrize(
     ("split_from", "split_to", "ratio"),
     [
-        ("1", "2", Decimal("2")),     # 2-for-1: 2 / 1 = 2
-        ("2", "3", Decimal("1.5")),   # 3-for-2: 3 / 2 = 1.5
+        ("1", "2", Decimal("2")),  # 2-for-1: 2 / 1 = 2
+        ("2", "3", Decimal("1.5")),  # 3-for-2: 3 / 2 = 1.5
         ("10", "1", Decimal("0.1")),  # 1-for-10 reverse: 1 / 10 = 0.1
         ("1", "1", Decimal("1")),
     ],
@@ -46,20 +49,52 @@ def test_split_ratio_is_to_over_from(split_from: str, split_to: str, ratio: Deci
 
 def _instances() -> list[object]:
     return [
-        TickerInfo("AAPL", "0000320193", "Apple Inc.", "CS", "XNAS",
-                   Decimal("3791234567890.25"), "3571", True),
+        TickerInfo(
+            "AAPL",
+            "0000320193",
+            "Apple Inc.",
+            "CS",
+            "XNAS",
+            Decimal("3791234567890.25"),
+            "3571",
+            True,
+        ),
         _split("1", "2"),
         TickerChange("0001326801", "FB", "META", date(2022, 6, 9)),
-        EarningsEvent("AAPL", date(2026, 10, 29), "amc", None, Decimal("1.62"), None,
-                      Decimal("101234000000")),
+        EarningsEvent(
+            "AAPL", date(2026, 10, 29), "amc", None, Decimal("1.62"), None, Decimal("101234000000")
+        ),
         Growth(Decimal("12.47"), None),
-        NewsItem("id1", ("UBER",), datetime(2026, 9, 24, 18, 33, 53, tzinfo=UTC), "t", "d",
-                 "https://x.invalid", "Investing.com", {"UBER": "positive"}),
-        Text8K("0000320193-26-000091", "0000320193", "AAPL", date(2026, 7, 31), "8-K",
-               "Item 2.02", "https://sec.invalid"),
-        Disclosure8K("0000320193-26-000091", "0000320193", ("AAPL",), date(2026, 7, 31),
-                     "Financial Results", "Quarterly Earnings", "Earnings Release", "txt",
-                     "https://sec.invalid"),
+        NewsItem(
+            "id1",
+            ("UBER",),
+            datetime(2026, 9, 24, 18, 33, 53, tzinfo=UTC),
+            "t",
+            "d",
+            "https://x.invalid",
+            "Investing.com",
+            {"UBER": "positive"},
+        ),
+        Text8K(
+            "0000320193-26-000091",
+            "0000320193",
+            "AAPL",
+            date(2026, 7, 31),
+            "8-K",
+            "Item 2.02",
+            "https://sec.invalid",
+        ),
+        Disclosure8K(
+            "0000320193-26-000091",
+            "0000320193",
+            ("AAPL",),
+            date(2026, 7, 31),
+            "Financial Results",
+            "Quarterly Earnings",
+            "Earnings Release",
+            "txt",
+            "https://sec.invalid",
+        ),
         FloatInfo("AAPL", 14781212345, Decimal("99.6"), date(2026, 8, 14)),
         Snapshot("AAPL", Decimal("160.3"), datetime(2020, 11, 12, 15, 45, 18, tzinfo=UTC)),
     ]

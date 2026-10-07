@@ -104,7 +104,10 @@ def test_write_empty_day(tmp_path: Path) -> None:
 
 def test_meta_default_when_absent(tmp_path: Path) -> None:
     assert BarCache(tmp_path).read_meta() == {
-        "schema_version": 1, "splits": [], "ticker_changes": [], "reference": {},
+        "schema_version": 1,
+        "splits": [],
+        "ticker_changes": [],
+        "reference": {},
         "last_split_check": None,
     }
 
@@ -113,10 +116,18 @@ def test_meta_round_trip(tmp_path: Path) -> None:
     cache = BarCache(tmp_path)
     meta = {
         "schema_version": 1,
-        "splits": [{"id": "S1", "ticker": "ABC", "execution_date": "2026-09-24",
-                    "split_from": "1", "split_to": "2"}],
-        "ticker_changes": [{"cik": "0000123456", "old_ticker": "ABC", "new_ticker": "XYZ",
-                            "date": "2026-09-23"}],
+        "splits": [
+            {
+                "id": "S1",
+                "ticker": "ABC",
+                "execution_date": "2026-09-24",
+                "split_from": "1",
+                "split_to": "2",
+            }
+        ],
+        "ticker_changes": [
+            {"cik": "0000123456", "old_ticker": "ABC", "new_ticker": "XYZ", "date": "2026-09-23"}
+        ],
         "reference": {"AAPL": {"cik": "0000320193", "type": "CS"}},
         "last_split_check": "2026-09-25",
     }
@@ -138,15 +149,22 @@ def test_meta_decimal_stored_as_string(tmp_path: Path) -> None:
 
 def test_meta_json_is_stable_and_sorted(tmp_path: Path) -> None:
     cache = BarCache(tmp_path)
-    meta = {"schema_version": 1, "splits": [], "ticker_changes": [],
-            "reference": {"ZZZ": {"b": 1, "a": 2}, "AAA": {"y": 1, "x": 2}},
-            "last_split_check": None}
+    meta = {
+        "schema_version": 1,
+        "splits": [],
+        "ticker_changes": [],
+        "reference": {"ZZZ": {"b": 1, "a": 2}, "AAA": {"y": 1, "x": 2}},
+        "last_split_check": None,
+    }
     cache.write_meta(meta)
     first = (tmp_path / "cache" / "meta.json").read_bytes()
     text = first.decode("utf-8")
     assert text.index('"AAA"') < text.index('"ZZZ"')
-    assert text.index('"last_split_check"') < text.index('"reference"') < text.index(
-        '"schema_version"')
+    assert (
+        text.index('"last_split_check"')
+        < text.index('"reference"')
+        < text.index('"schema_version"')
+    )
     cache.write_meta(dict(reversed(list(meta.items()))))
     assert (tmp_path / "cache" / "meta.json").read_bytes() == first
 

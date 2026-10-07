@@ -56,8 +56,14 @@ def test_good_row_is_member() -> None:
 
 @pytest.mark.parametrize(
     ("close", "ok"),
-    [("10.00", True), ("10", True), ("10.01", True), ("9.99", False), ("9.9999", False),
-     ("0.5", False)],
+    [
+        ("10.00", True),
+        ("10", True),
+        ("10.01", True),
+        ("9.99", False),
+        ("9.9999", False),
+        ("0.5", False),
+    ],
 )
 def test_price_boundary(close: str, ok: bool) -> None:
     assert reasons(row(prior_close=close)) == (() if ok else ("price",))
@@ -68,8 +74,14 @@ def test_price_boundary(close: str, ok: bool) -> None:
 
 @pytest.mark.parametrize(
     ("adv", "ok"),
-    [("20000000", True), ("20000000.00", True), ("20000000.01", True),
-     ("19999999.99", False), ("19999999", False), ("0", False)],
+    [
+        ("20000000", True),
+        ("20000000.00", True),
+        ("20000000.01", True),
+        ("19999999.99", False),
+        ("19999999", False),
+        ("0", False),
+    ],
 )
 def test_adv_dollars_boundary(adv: str, ok: bool) -> None:
     assert reasons(row(adv_dollars=adv)) == (() if ok else ("adv_dollars",))
@@ -85,8 +97,7 @@ def test_adv_dollars_missing_is_rejected() -> None:
 
 @pytest.mark.parametrize(
     ("cap", "ok"),
-    [("300000000", True), ("300000000.01", True), ("299999999.99", False),
-     ("299999999", False)],
+    [("300000000", True), ("300000000.01", True), ("299999999.99", False), ("299999999", False)],
 )
 def test_market_cap_boundary(cap: str, ok: bool) -> None:
     assert reasons(row(market_cap=cap)) == (() if ok else ("market_cap",))
@@ -106,8 +117,26 @@ def test_included_types(type_: str) -> None:
 
 @pytest.mark.parametrize(
     "type_",
-    ["ETF", "ETN", "ETS", "ETV", "FUND", "OTC", "WARRANT", "UNIT", "RIGHT", "PFD", "SP",
-     "ADRP", "ADRW", "ADRR", "BOND", "OTHER", "cs", ""],
+    [
+        "ETF",
+        "ETN",
+        "ETS",
+        "ETV",
+        "FUND",
+        "OTC",
+        "WARRANT",
+        "UNIT",
+        "RIGHT",
+        "PFD",
+        "SP",
+        "ADRP",
+        "ADRW",
+        "ADRR",
+        "BOND",
+        "OTHER",
+        "cs",
+        "",
+    ],
 )
 def test_excluded_types(type_: str) -> None:
     assert reasons(row(type_=type_)) == ("type",)
@@ -134,8 +163,14 @@ def test_missing_exchange_is_rejected() -> None:
 
 
 def test_all_reasons_in_order() -> None:
-    bad = row(ticker="BAD", prior_close="9.99", adv_dollars="1", market_cap="1",
-              type_="ETF", exchange="ARCX")
+    bad = row(
+        ticker="BAD",
+        prior_close="9.99",
+        adv_dollars="1",
+        market_cap="1",
+        type_="ETF",
+        exchange="ARCX",
+    )
     assert reasons(bad) == ("type", "exchange", "price", "adv_dollars", "market_cap")
 
 
@@ -162,11 +197,17 @@ def test_empty_input() -> None:
 
 
 def test_rules_from_custom_config() -> None:
-    cfg = {"universe": {
-        "min_price": "5", "min_adv_dollars": "1000000", "min_market_cap": "100000000",
-        "include_types": ["CS"], "exchange_mics": {"XNYS": "NYSE"},
-        "exchanges": ["NYSE"], "exclude_types": ["ETF"],
-    }}
+    cfg = {
+        "universe": {
+            "min_price": "5",
+            "min_adv_dollars": "1000000",
+            "min_market_cap": "100000000",
+            "include_types": ["CS"],
+            "exchange_mics": {"XNYS": "NYSE"},
+            "exchanges": ["NYSE"],
+            "exclude_types": ["ETF"],
+        }
+    }
     rules = UniverseRules.from_config(cfg)
 
     def nyse(**kw: str | None) -> UniverseRow:

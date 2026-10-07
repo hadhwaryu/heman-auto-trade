@@ -14,8 +14,16 @@ from scanner.core.data.splits import adjust_for_splits
 from scanner.ports.types import Split
 
 START = date(2026, 1, 5)
-RATIOS = [("1", "2"), ("1", "3"), ("2", "3"), ("1", "4"), ("10", "1"), ("5", "1"), ("1", "10"),
-          ("4", "5")]
+RATIOS = [
+    ("1", "2"),
+    ("1", "3"),
+    ("2", "3"),
+    ("1", "4"),
+    ("10", "1"),
+    ("5", "1"),
+    ("1", "10"),
+    ("4", "5"),
+]
 
 
 @st.composite
@@ -24,11 +32,16 @@ def histories(draw: st.DrawFn) -> tuple[pd.DataFrame, list[Split], date]:
     dates = [START + timedelta(days=i) for i in range(n)]
     closes = draw(st.lists(st.floats(1.0, 5000.0), min_size=n, max_size=n))
     vols = draw(st.lists(st.integers(0, 50_000_000), min_size=n, max_size=n))
-    df = pd.DataFrame({
-        "date": dates,
-        "open": closes, "high": [c * 1.01 for c in closes], "low": [c * 0.99 for c in closes],
-        "close": closes, "volume": vols,
-    })
+    df = pd.DataFrame(
+        {
+            "date": dates,
+            "open": closes,
+            "high": [c * 1.01 for c in closes],
+            "low": [c * 0.99 for c in closes],
+            "close": closes,
+            "volume": vols,
+        }
+    )
     k = draw(st.integers(0, 3))
     splits = []
     for i in range(k):
@@ -77,8 +90,9 @@ def test_matches_cumulative_factor(h: tuple[pd.DataFrame, list[Split], date]) ->
         f = _factor(splits, df["date"].iloc[i], as_of)
         for col in ("open", "high", "low", "close"):
             assert float(out[col].iloc[i]) == pytest.approx(float(df[col].iloc[i]) / float(f))
-        expected_vol = int((Decimal(int(df["volume"].iloc[i])) * f).to_integral_value(
-            rounding="ROUND_HALF_EVEN"))
+        expected_vol = int(
+            (Decimal(int(df["volume"].iloc[i])) * f).to_integral_value(rounding="ROUND_HALF_EVEN")
+        )
         assert int(out["volume"].iloc[i]) == expected_vol
 
 
@@ -91,8 +105,7 @@ def test_rows_on_or_after_last_applied_split_unchanged(
     applied = [s.execution_date for s in splits if s.execution_date <= as_of]
     cutoff = max(applied) if applied else date.min
     mask = df["date"] >= cutoff
-    pd.testing.assert_series_equal(out.loc[mask, "close"], df.loc[mask, "close"],
-                                   check_dtype=False)
+    pd.testing.assert_series_equal(out.loc[mask, "close"], df.loc[mask, "close"], check_dtype=False)
 
 
 @given(histories())

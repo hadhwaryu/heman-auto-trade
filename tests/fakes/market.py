@@ -42,14 +42,28 @@ def bar(day: date, ticker: str, close: float, volume: int = 1_000_000) -> dict[s
 
 def frame(rows: Sequence[Mapping[str, Any]]) -> pd.DataFrame:
     df = pd.DataFrame(list(rows), columns=GROUPED_COLUMNS)
-    return df.astype({"open": "float64", "high": "float64", "low": "float64",
-                      "close": "float64", "volume": "int64", "vwap": "float64"})
+    return df.astype(
+        {
+            "open": "float64",
+            "high": "float64",
+            "low": "float64",
+            "close": "float64",
+            "volume": "int64",
+            "vwap": "float64",
+        }
+    )
 
 
 def info(ticker: str, cik: str | None, type_: str = "CS", exchange: str = "XNAS") -> TickerInfo:
     return TickerInfo(
-        ticker=ticker, cik=cik, name=f"{ticker} Inc.", type=type_, exchange=exchange,
-        market_cap=None, sic=None, active=True,
+        ticker=ticker,
+        cik=cik,
+        name=f"{ticker} Inc.",
+        type=type_,
+        exchange=exchange,
+        market_cap=None,
+        sic=None,
+        active=True,
     )
 
 

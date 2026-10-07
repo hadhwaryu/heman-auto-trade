@@ -34,12 +34,14 @@ def frame(rows: list[tuple[date, str, object]]) -> pd.DataFrame:
 
 def test_rename_keeps_history_continuous() -> None:
     # ABC renamed to XYZ on D3 (=R). Pre-R rows carry no cik (ABC no longer listed).
-    bars = frame([
-        (D1, "ABC", None),
-        (D2, "ABC", np.nan),
-        (D3, "XYZ", CIK),
-        (D4, "XYZ", CIK),
-    ])
+    bars = frame(
+        [
+            (D1, "ABC", None),
+            (D2, "ABC", np.nan),
+            (D3, "XYZ", CIK),
+            (D4, "XYZ", CIK),
+        ]
+    )
     changes = [TickerChange(cik=CIK, old_ticker="ABC", new_ticker="XYZ", date=D3)]
     keys = assign_keys(bars, changes)
     assert keys.tolist() == [CIK, CIK, CIK, CIK]
@@ -48,12 +50,14 @@ def test_rename_keeps_history_continuous() -> None:
 
 def test_new_company_reusing_old_ticker_does_not_inherit() -> None:
     # On/after R a different company trades as ABC: it must not join XYZ's history.
-    bars = frame([
-        (D1, "ABC", None),        # old ABC (pre-R) -> CIK via the change
-        (D3, "ABC", None),        # new ABC on R, unknown cik -> its own ticker key
-        (D4, "ABC", OTHER),       # new ABC with its own cik
-        (D3, "XYZ", CIK),
-    ])
+    bars = frame(
+        [
+            (D1, "ABC", None),  # old ABC (pre-R) -> CIK via the change
+            (D3, "ABC", None),  # new ABC on R, unknown cik -> its own ticker key
+            (D4, "ABC", OTHER),  # new ABC with its own cik
+            (D3, "XYZ", CIK),
+        ]
+    )
     changes = [TickerChange(CIK, "ABC", "XYZ", D3)]
     keys = assign_keys(bars, changes).tolist()
     assert keys == [CIK, "T:ABC", OTHER, CIK]

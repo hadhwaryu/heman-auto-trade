@@ -33,6 +33,7 @@ class BarCache:
         self.root = root
         self._bars = root / "cache" / "bars"
         self._meta = root / "cache" / "meta.json"
+        self._staging = root / "cache" / "staging"
 
     def day_path(self, d: date) -> Path:
         return self._bars / f"{d:%Y}" / f"{d:%m}" / f"{d:%d}.parquet"
@@ -57,6 +58,32 @@ class BarCache:
         if not frames:
             return pd.DataFrame()
         return pd.concat(frames, ignore_index=True)
+
+    # Staging: bootstrap's fetched-but-not-yet-stamped days. Unlike the cache, it is
+    # mutable and is cleared once the days are committed.
+    def staging_path(self, d: date) -> Path:
+        return self._staging / f"{d.isoformat()}.parquet"
+
+    def stage_day(self, d: date, df: pd.DataFrame) -> None:
+        path = self.staging_path(d)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        df.reset_index(drop=True).to_parquet(path, index=False)
+
+    def staged_days(self) -> list[date]:
+        if not self._staging.exists():
+            return []
+        return sorted(date.fromisoformat(p.stem) for p in self._staging.glob("*.parquet"))
+
+    def read_staged(self, d: date) -> pd.DataFrame:
+        return pd.read_parquet(self.staging_path(d))
+
+    def unstage(self, d: date) -> None:
+        self.staging_path(d).unlink()
+
+    def day_tickers(self, d: date) -> set[str]:
+        """Tickers present on a cached day (reads only the ticker column)."""
+        path = self.day_path(d) if self.has_day(d) else self.staging_path(d)
+        return set(pd.read_parquet(path, columns=["ticker"])["ticker"])
 
     def cached_days(self) -> list[date]:
         if not self._bars.exists():

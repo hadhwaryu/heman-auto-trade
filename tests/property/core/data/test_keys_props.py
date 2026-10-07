@@ -29,8 +29,9 @@ changes = st.lists(
 
 
 @given(rows, changes)
-def test_rows_with_cik_are_keyed_by_cik(r: list[tuple[date, str, str | None]],
-                                        c: list[TickerChange]) -> None:
+def test_rows_with_cik_are_keyed_by_cik(
+    r: list[tuple[date, str, str | None]], c: list[TickerChange]
+) -> None:
     bars = pd.DataFrame(r, columns=["date", "ticker", "cik"])
     keys = assign_keys(bars, c)
     assert len(keys) == len(bars)

@@ -13,13 +13,13 @@ from scanner.core.data.universe import UniverseRow, UniverseRules, filter_univer
 RULES = UniverseRules.from_config(load_config())
 ORDER = ["type", "exchange", "price", "adv_dollars", "market_cap"]
 
-money = st.decimals(min_value=0, max_value=10**12, places=2, allow_nan=False,
-                    allow_infinity=False)
+money = st.decimals(min_value=0, max_value=10**12, places=2, allow_nan=False, allow_infinity=False)
 rows = st.builds(
     UniverseRow,
     ticker=st.just("X"),
-    prior_close=st.decimals(min_value=0, max_value=1000, places=2, allow_nan=False,
-                            allow_infinity=False),
+    prior_close=st.decimals(
+        min_value=0, max_value=1000, places=2, allow_nan=False, allow_infinity=False
+    ),
     adv_dollars=st.one_of(st.none(), money),
     market_cap=st.one_of(st.none(), money),
     type=st.sampled_from(["CS", "ADRC", "ETF", "PFD", "WARRANT", "UNIT", "RIGHT", "ETN"]),
@@ -44,8 +44,10 @@ def expected_reasons(r: UniverseRow) -> list[str]:
 
 @given(st.lists(rows, max_size=30))
 def test_member_iff_no_reasons_and_partition(rs: list[UniverseRow]) -> None:
-    rs = [UniverseRow(f"T{i}", r.prior_close, r.adv_dollars, r.market_cap, r.type, r.exchange)
-          for i, r in enumerate(rs)]
+    rs = [
+        UniverseRow(f"T{i}", r.prior_close, r.adv_dollars, r.market_cap, r.type, r.exchange)
+        for i, r in enumerate(rs)
+    ]
     res = filter_universe(rs, RULES)
     members = set(res.members)
     assert members.isdisjoint(res.rejected)
@@ -61,8 +63,10 @@ def test_member_iff_no_reasons_and_partition(rs: list[UniverseRow]) -> None:
 
 @given(st.lists(rows, max_size=30))
 def test_members_keep_input_order(rs: list[UniverseRow]) -> None:
-    rs = [UniverseRow(f"T{i}", r.prior_close, r.adv_dollars, r.market_cap, r.type, r.exchange)
-          for i, r in enumerate(rs)]
+    rs = [
+        UniverseRow(f"T{i}", r.prior_close, r.adv_dollars, r.market_cap, r.type, r.exchange)
+        for i, r in enumerate(rs)
+    ]
     res = filter_universe(rs, RULES)
     order = [r.ticker for r in rs if r.ticker in set(res.members)]
     assert list(res.members) == order
