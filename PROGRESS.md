@@ -60,12 +60,13 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Local dev note:** the clone's folder name ends with a space (`heman-auto-trade `). Python drops it from the editable-install `.pth`, so locally run gate scripts with `PYTHONPATH=.` (CI is unaffected).
 
 **2026-10-07 · Trader decisions on the T0 open questions** (SPEC.md unchanged; the trader may fold these into a SPEC revision)
-- **§9 surprise_score:** EPS surprise% = (actual − estimate)/|estimate| × 100, bucketed ≤ 0% → 1, (0, 10] → 2, (10, 25] → 3, (25, 50] → 4, > 50% → 5 (`scoring.ep_surprise_score_*`). NEWS EPs score 3. An earnings EP with a missing or zero estimate also scores 3 (agent's choice, same neutral default).
+- **§9 surprise_score:** EPS surprise% = (actual − estimate)/|estimate| × 100, bucketed ≤ 0% → 1, (0, 10] → 2, (10, 25] → 3, (25, 50] → 4, > 50% → 5 (`scoring.ep_surprise_score_*`). NEWS EPs score 3. (The missing/zero-estimate case is open question 1, not decided.)
 - **SYMPATHY / UNEXPLAINED (§7.2 vs §10):** shown as Watch-only rows with their tag and gap stats; no EP2 ticket, no DEP tracking; journaled so the digest can measure them.
 - **"Over N sessions" windows (§5, §8):** ADR%, Range% contraction (5/20), dry-up (5/50) and the 60-session move window **include today's bar**. Only ADV/ADV$ exclude today (§5).
 - **verify_apis probe share:** kept. The sell-back retries once a second within `setup.verify_fill_wait_seconds`, because Alpaca cancels OCO legs asynchronously.
 - **Values the SPEC doesn't give** are accepted as defaults: `reliability.retry_*` (5 attempts, 1–60 s) and `setup.verify_*` (SPY, AAPL, 2×, 30 s). `account.account_size` stays "100000" until the trader sets it to the paper equity.
 
 ## Open questions for the trader
-1. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
-2. **Rename the local folder** to drop the trailing space (`heman-auto-trade ` → `heman-auto-trade`). Python drops the space from the editable install, so gate scripts need `PYTHONPATH=.` locally. Close Claude Code first, rename in Finder, then reopen.
+1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
+2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
+3. **Rename the local folder** to drop the trailing space (`heman-auto-trade ` → `heman-auto-trade`). Python drops the space from the editable install, so gate scripts need `PYTHONPATH=.` locally. Close Claude Code first, rename in Finder, then reopen.

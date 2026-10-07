@@ -191,7 +191,7 @@ scoring:
     - {max_pct: 50, score: 4}
   ep_surprise_score_above: 5
   ep_surprise_score_news: 3       # NEWS EPs (no earnings report)
-  ep_surprise_score_no_estimate: 3    # earnings EP without a usable (missing or zero) EPS estimate
+  ep_surprise_score_no_estimate: 3    # PLACEHOLDER pending trader answer (PROGRESS open question 1)
   ep_guidance_raised_points: 5
   ep_big_growth_points: 5
   breakout_news_points:
