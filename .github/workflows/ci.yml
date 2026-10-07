@@ -1,0 +1,67 @@
+# Every SPEC §20.1 gate. The PR fails if any gate fails.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install locked dependencies
+        run: uv sync --frozen
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Types (mypy; --strict on core and ports)
+        run: uv run mypy
+
+      - name: Import rules (import-linter)
+        run: uv run lint-imports
+
+      - name: Tests with line and branch coverage
+        run: uv run pytest --cov --cov-branch --cov-report=json:coverage.json --cov-report=term
+
+      - name: Coverage gate (overall 95/90, money 100/100)
+        run: uv run python scripts/coverage_gate.py --coverage coverage.json
+
+      - name: Test ratio gate (overall 2.0, money 3.0)
+        run: uv run python scripts/test_ratio.py
+
+      - name: Mutation testing (money modules)
+        run: |
+          money_files=$(find scanner/core/risk scanner/core/allocation scanner/core/execution \
+            scanner/core/positions scanner/adapters/alpaca_paper.py \
+            -name '*.py' -size +0c 2>/dev/null || true)
+          if [ -n "$money_files" ]; then
+            uv run mutmut run
+            uv run mutmut export-cicd-stats
+            uv run mutmut results
+          else
+            echo "No money-module code yet; nothing to mutate."
+          fi
+
+      - name: Mutation gate (money >= 90%)
+        run: uv run python scripts/mutation_gate.py --allow-missing
+
+      - name: Worker mutation testing (Stryker)
+        run: |
+          if [ -f worker/package.json ]; then
+            cd worker && npm ci && npx stryker run
+          else
+            echo "No worker/ yet (arrives in T8)."
+          fi

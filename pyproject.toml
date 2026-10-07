@@ -33,7 +33,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["scanner"]
+packages = ["scanner", "scripts"]
 
 # ---------------------------------------------------------------- SPEC §20.1 gates
 # CI build gates (not trading settings, so they live here rather than in config.yaml).
