@@ -26,7 +26,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 ## Task status
 | Task | Status | Merge | PR | Gates (ratio / cov / branch / mutation) | Notes |
 |---|---|---|---|---|---|
-| T0 Foundation | PR open, awaiting trader review | REVIEW | #1 | 3.35 / 97.8% / 93.8% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
+| T0 Foundation | PR open, awaiting trader review | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
 | T1 Data layer | not started | AUTO | | | |
 | T2 Features | not started | AUTO | | | |
 | T3 Plugin framework | not started | REVIEW | | | |
@@ -63,9 +63,9 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 1. **§9 `surprise_score (1–5)`** (EP confidence) has no definition or config key. How is it computed from actual vs estimate? Needed before T5/T6.
 2. **SYMPATHY / UNEXPLAINED EPs:** §7.2 says "listed, not tracked", §10 step 2 lists them as blocking tags (Watch only). Should they produce a blocked EP2 row in Watch only, or only a listing? Not asserted by the T0 fixtures; needed by T5/T6.
 3. **Windows "over N sessions"** (ADR%, Range% contraction, dry-up, BRK move window): SPEC says ADV excludes today but doesn't say whether the other windows include today. The fixtures pass under both readings; T2 needs one answer.
+4. **Rename the local folder** to drop the trailing space (e.g. `heman-auto-trade`) when convenient; it breaks Python's editable install locally.
 5. **verify_apis probe share:** §25 asks to test "OCO on an existing position". To have a position, verify_apis buys 1 share of SPY at market (only during market hours, only if no position exists) and sells it back at the end; every other probe order is far from the market and cancelled. Is that acceptable, or should the OCO/PATCH checks only SKIP unless you hold a position? (Run setup-verify-apis outside market hours to avoid any buy.)
 6. **Values not given by the SPEC** that I had to set in `config.yaml` — please confirm or change:
    - `account.account_size: "100000"` (§26 open item: your paper starting equity)
    - `reliability.retry_max_attempts: 5`, `retry_base_seconds: 1`, `retry_max_seconds: 60` (§21 says "retries with backoff" but no numbers)
    - `setup.verify_probe_symbol: SPY`, `verify_reference_ticker: AAPL`, `verify_far_mult: "2"`, `verify_fill_wait_seconds: 30`
-4. **Rename the local folder** to drop the trailing space (e.g. `heman-auto-trade`) when convenient; it breaks Python's editable install locally.
