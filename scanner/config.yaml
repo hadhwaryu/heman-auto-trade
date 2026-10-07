@@ -295,5 +295,6 @@ reliability:
 # ---------------------------------------------------------------- setup (§25)
 setup:
   verify_probe_symbol: SPY
+  verify_reference_ticker: AAPL
   verify_far_mult: "2"            # probe buy-stops sit at 2x the last price
   verify_fill_wait_seconds: 30
