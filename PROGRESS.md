@@ -66,6 +66,14 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **verify_apis probe share:** kept. The sell-back retries once a second within `setup.verify_fill_wait_seconds`, because Alpaca cancels OCO legs asynchronously.
 - **Values the SPEC doesn't give** are accepted as defaults: `reliability.retry_*` (5 attempts, 1–60 s) and `setup.verify_*` (SPY, AAPL, 2×, 30 s). `account.account_size` stays "100000" until the trader sets it to the paper equity.
 
+**2026-10-07 · T1**
+- **Bar prices are float64** in the cache and feature frames (Massive returns floats). Money becomes `Decimal` at the risk/order boundary (§11: "no float may reach core/risk or an order payload"). Reference money (market cap, Finnhub values) is `Decimal`.
+- **Split back-adjustment is applied when reading:** the raw daily files `cache/bars/YYYY/MM/DD.parquet` are written once and never edited. Splits are stored in `cache/meta.json` and applied on load, ignoring any split after `as_of`. The effect is the same as §5's nightly back-adjustment, and each night's commit stays small.
+- **Ticker + CIK keying:** key = CIK, or `T:<ticker>` when the CIK is unknown. Older rows under a previous ticker are linked to the CIK through Massive ticker-change events.
+- **Exchanges:** Massive MIC codes map to the config names via `universe.exchange_mics` (XNYS, XNAS, XASE).
+- **Bootstrap timing:** a session's bars are fetched only after `data.session_data_ready_et` (17:00 ET).
+- **Trader decisions (2026-10-07):** "prior close" (§4) is the close of the session *before* the scan date. A security with fewer than 20 prior sessions has no ADV$, so it is excluded from the universe (reason `adv_dollars`) until a full 20-session ADV exists.
+
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
