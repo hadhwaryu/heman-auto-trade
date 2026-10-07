@@ -23,28 +23,36 @@ def rs_score(
     return sum(float(weights[n]) * r for n, r in available.items()) / total
 
 
-def percentile_ranks(scores: Mapping[str, float]) -> dict[str, int]:
-    """IBD-style 1-99: rank r of n ascending (ties share the lowest rank);
-    pct = 1 + floor(98 x (r - 1) / (n - 1)); a single score gets 99."""
+def percentile_ranks(scores: Mapping[str, float], lo: int = 1, hi: int = 99) -> dict[str, int]:
+    """IBD-style percentile in [lo, hi] (SPEC §5: 1-99, config features.rs_rank_min/max):
+    rank r of n ascending (ties share the lowest rank);
+    pct = lo + floor((hi - lo) x (r - 1) / (n - 1)); a single score gets hi."""
     n = len(scores)
     if n == 0:
         return {}
     if n == 1:
-        return dict.fromkeys(scores, 99)
+        return dict.fromkeys(scores, hi)
     ordered = sorted(scores.values())
     first_index: dict[float, int] = {}
     for i, value in enumerate(ordered):
         first_index.setdefault(value, i)
-    return {key: 1 + math.floor(98 * first_index[value] / (n - 1)) for key, value in scores.items()}
+    return {
+        key: lo + math.floor((hi - lo) * first_index[value] / (n - 1))
+        for key, value in scores.items()
+    }
 
 
 def leader_tags(
-    returns: Mapping[int, Mapping[str, float]], labels: Mapping[int, str], min_pct: int
+    returns: Mapping[int, Mapping[str, float]],
+    labels: Mapping[int, str],
+    min_pct: int,
+    lo: int = 1,
+    hi: int = 99,
 ) -> dict[str, str]:
     """LEADER = percentile >= min_pct on any window; the tag lists the qualifying windows."""
     qualifying: dict[str, list[str]] = {}
     for window in sorted(returns):
-        for key, pct in percentile_ranks(returns[window]).items():
+        for key, pct in percentile_ranks(returns[window], lo, hi).items():
             if pct >= min_pct:
                 qualifying.setdefault(key, []).append(labels[window])
     return {key: "LEADER " + "·".join(windows) for key, windows in qualifying.items()}

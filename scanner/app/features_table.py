@@ -20,6 +20,8 @@ from scanner.core.features.indicators import (
     adv_dollars,
     ema,
     ema_status,
+    mean_range_pct,
+    mean_volume,
     pct_return,
     prior_close,
     rising,
@@ -67,6 +69,11 @@ def _ticker_row(
         "adv": adv(volumes, int(f["adv_sessions"])),
         "adv_dollars": adv_dollars(closes, volumes, int(f["adv_sessions"])),
     }
+    brk = cfg["breakout"]["brk"]
+    row["mean_range_short"] = mean_range_pct(highs, lows, int(brk["contraction_short_sessions"]))
+    row["mean_range_long"] = mean_range_pct(highs, lows, int(brk["contraction_long_sessions"]))
+    row["mean_volume_short"] = mean_volume(volumes, int(brk["dryup_short_sessions"]))
+    row["mean_volume_long"] = mean_volume(volumes, int(brk["dryup_long_sessions"]))
     flags = []
     for period in f["ema_periods"]:
         status = ema_status(n_bars, int(period), int(f["ema_valid_mult"]))
@@ -104,6 +111,17 @@ def _ticker_row(
     return row
 
 
+def _check_rs_config(f: Mapping[str, Any]) -> None:
+    """features.rs_full_history_sessions documents the longest RS window (§5: 252); the
+    score itself is driven by rs_weights, so the two must agree."""
+    longest = max(int(w) for w in f["rs_weights"])
+    if longest != int(f["rs_full_history_sessions"]):
+        raise ValueError(
+            f"rs_full_history_sessions ({f['rs_full_history_sessions']}) must equal the "
+            f"longest rs_weights window ({longest})"
+        )
+
+
 def build_features(
     history: pd.DataFrame,
     as_of: date,
@@ -111,6 +129,7 @@ def build_features(
     cfg: Mapping[str, Any],
 ) -> pd.DataFrame:
     f = cfg["features"]
+    _check_rs_config(f)
     rows = [
         _ticker_row(str(key), bars, reference, cfg)
         for key, bars in _upto(history, as_of).groupby("key", sort=True)
@@ -119,7 +138,8 @@ def build_features(
     members = [r for r in rows if r["in_universe"]]
 
     scores = {r["key"]: r["rs_score"] for r in members if r["rs_score"] is not None}
-    ranks = percentile_ranks(scores)
+    lo, hi = int(f["rs_rank_min"]), int(f["rs_rank_max"])
+    ranks = percentile_ranks(scores, lo, hi)
     windows = {
         int(w): {
             r["key"]: r["_returns"][int(w)] for r in members if r["_returns"][int(w)] is not None
@@ -127,9 +147,12 @@ def build_features(
         for w in f["leader_windows"]
     }
     leaders = leader_tags(
-        windows, {int(w): str(lbl) for w, lbl in f["leader_windows"].items()},
+        windows,
+        {int(w): str(lbl) for w, lbl in f["leader_windows"].items()},
         int(f["leader_pct_rank"]),
-    )  # fmt: skip
+        lo,
+        hi,
+    )
     thirds = sector_thirds(sector_medians(scores, {r["key"]: r["sector"] for r in members}))
 
     for r in rows:
