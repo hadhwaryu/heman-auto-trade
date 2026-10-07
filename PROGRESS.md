@@ -30,7 +30,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T1 Data layer | PR ready, awaiting trader review (reviewer APPROVE) | AUTO → REVIEW (adds bootstrap.yml) | #5 | 3.25 / 98.6% / 94.8% / n/a (no money code) | Trader: add secrets to this repo, then bootstrap |
 | T2 Features | reviewer APPROVE; waits for #5 to merge first | AUTO (stacked on #5) | #6 | 3.39 / 98.8% / 95.6% / n/a (no money code) | |
 | T3 Plugin framework | not started | REVIEW | | | |
-| T4 Breakout plugins | not started | AUTO | | | |
+| T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
 | T5 Catalyst plugins | not started | AUTO | | | |
 | T6 Scoring + allocation | not started | REVIEW | | | |
 | T7 Execution core | not started | REVIEW | | | |
