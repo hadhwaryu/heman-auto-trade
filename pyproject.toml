@@ -57,7 +57,8 @@ money_modules = [
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers --disable-socket --allow-unix-socket"
+addopts = "-ra --strict-markers --disable-socket --allow-unix-socket --import-mode=importlib"
+pythonpath = ["."]
 xfail_strict = true
 markers = [
     "live: needs real API keys; skipped when they are absent",
