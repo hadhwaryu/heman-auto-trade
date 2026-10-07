@@ -1,0 +1,45 @@
+[
+  {
+    "accession_number": "0001900001-26-000101",
+    "cik": "0001529506",
+    "tickers": [
+      "QNEG"
+    ],
+    "filing_date": "2026-09-25",
+    "items": [
+      "2.02",
+      "7.01",
+      "9.01"
+    ],
+    "primary_category": "Results of Operations and Financial Condition",
+    "supporting_text": "QNEG Data Systems reported third-quarter revenue of $412 million and diluted EPS of $0.62. The company raises its fiscal 2026 revenue guidance to $1.60-$1.65 billion from $1.45-$1.50 billion."
+  },
+  {
+    "accession_number": "0001900002-26-000057",
+    "cik": "0008241788",
+    "tickers": [
+      "QDEL"
+    ],
+    "filing_date": "2026-09-14",
+    "items": [
+      "2.02",
+      "9.01"
+    ],
+    "primary_category": "Results of Operations and Financial Condition",
+    "supporting_text": "QDEL Consumer Brands reported third-quarter revenue of $640 million and diluted EPS of $0.88. Full-year outlook is reaffirmed."
+  },
+  {
+    "accession_number": "0001900003-26-000088",
+    "cik": "0007019561",
+    "tickers": [
+      "QFLD"
+    ],
+    "filing_date": "2026-09-15",
+    "items": [
+      "2.02",
+      "9.01"
+    ],
+    "primary_category": "Results of Operations and Financial Condition",
+    "supporting_text": "QFLD Financial reported third-quarter revenue of $515 million and diluted EPS of $1.41. Full-year outlook is reaffirmed."
+  }
+]

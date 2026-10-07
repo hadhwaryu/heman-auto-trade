@@ -1,0 +1,29 @@
+# SPEC §25 item 2. Prints the chat IDs of the groups the bot was added to.
+# Run before setup-set-webhook: getUpdates stops working once a webhook is set.
+name: setup-telegram-discover
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: List chats
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: uv run python -m scanner.app.setup.telegram_discover

@@ -1,0 +1,313 @@
+# config.yaml: every threshold, window, risk, schedule and strategy-state setting (SPEC v4.3).
+# Conventions:
+#   *_pct      percent values (8 means 8%), never fractions
+#   *_mult     plain multipliers (0.7 means 0.7x)
+#   *_sessions trading sessions
+#   money      written as strings and parsed as Decimal
+schema_version: 1
+
+# ---------------------------------------------------------------- account (§26)
+account:
+  account_size: "100000"          # paper account starting equity; the trader sets this (§26)
+
+# ---------------------------------------------------------------- strategy lifecycle (§6.2)
+# Only the trader changes these states.
+strategies:
+  catalyst.ep2:  {state: PAPER}
+  catalyst.dep:  {state: PAPER}
+  breakout.brk:  {state: PAPER}
+  breakout.vcp:  {state: SHADOW}
+  breakout.lbo:  {state: SHADOW}
+
+# ---------------------------------------------------------------- universe (§4)
+universe:
+  min_price: "10"                 # prior close >= $10
+  min_adv_dollars: "20000000"     # ADV$ >= $20M
+  min_market_cap: "300000000"     # market cap >= $300M
+  exchanges: [NYSE, NASDAQ, NYSE_AMERICAN]
+  include_types: [CS, ADRC]       # common stock, ADRs
+  exclude_types: [ETF, ETN, ETS, OTC, WARRANT, UNIT, RIGHT, PFD]
+
+# ---------------------------------------------------------------- definitions (§5)
+features:
+  adv_sessions: 20                # ADV / ADV$: prior 20 sessions, excluding today
+  adr_sessions: 20                # ADR% = mean Range% over 20 sessions
+  ema_periods: [9, 21, 50, 150, 200]
+  ema_valid_mult: 3               # EMA valid after 3 x n sessions
+  rising_lookback_sessions: 5     # Rising = today > value 5 sessions ago
+  rs_weights:                     # RS score = 0.4 r63 + 0.2 r126 + 0.2 r189 + 0.2 r252
+    63: 0.4
+    126: 0.2
+    189: 0.2
+    252: 0.2
+  rs_full_history_sessions: 252
+  rs_min_history_sessions: 63     # under 63: no RS rank
+  rs_rank_min: 1
+  rs_rank_max: 99
+  leader_pct_rank: 98             # LEADER: percentile rank >= 98
+  leader_windows:                 # sessions -> tag label
+    21: 1M
+    63: 3M
+    126: 6M
+  week52_sessions: 252            # 52-week high/low window (§8.2, §8.3)
+  breadth_min_history_sessions: 50
+  breadth_ema_period: 50
+  sector_rs_buckets: 3            # sector RS ranked into thirds
+  cap_small_max: "2000000000"     # SMALL < $2B
+  cap_large_min: "10000000000"    # LARGE > $10B
+  index_ticker: QQQ
+  index_trend_fast_ema: 9
+  index_trend_slow_ema: 21
+
+market:
+  breadth_full: 50                # breadth50 > 50% -> FULL
+  breadth_half: 30                # 30-50% -> HALF; < 30% -> DEFENSIVE
+  level_multiplier:
+    FULL: "1.0"
+    HALF: "0.5"
+    DEFENSIVE: "0.25"
+  uptrend_low: 15                 # BREADTH DISAGREE if FULL and uptrend < 15%
+  uptrend_high: 35                # BREADTH DISAGREE if DEFENSIVE and uptrend > 35%
+
+# ---------------------------------------------------------------- catalyst strategies (§7)
+catalyst:
+  ep:
+    min_gap_pct: 8                # open / prev_close - 1 >= 8%
+    hold_close_vs_prev_mult: "1.05"   # close >= prev_close x 1.05
+    hold_close_in_range_min: 0.5  # (close - low)/(high - low) >= 0.5
+    min_volume_shares: 9000000    # >= 9M shares (tag 9M) ...
+    min_volume_adv_mult: 3        # ... or >= 3 x ADV
+  matching:
+    earnings_amc_offset_sessions: 1   # AMC report on T-1
+    fallback_8k_item: "2.02"          # Results of Operations
+    news_lookback_hours: 18
+    classifier_labels: [guidance, fda, contract, m_and_a, analyst, other]
+    classifier_temperature: 0
+    news_summary_max_words: 12
+  tags:
+    big_growth_eps_yoy_pct: 100   # EPS YoY >= 100% ...
+    big_growth_revenue_yoy_pct: 25    # ... or revenue YoY >= 25%
+    neglected_min_signals: 2      # >= 2 of 3
+    neglected_return_sessions: 126
+    neglected_return_min_pct: -30
+    neglected_return_max_pct: 20
+    neglected_volume_lookback_sessions: 60
+    neglected_volume_adv_mult: 2
+    neglected_ema_fast: 50
+    neglected_ema_slow: 200
+    extended_return_sessions: 63
+    extended_return_pct: 50       # > +50%
+  ep2:
+    wide_stop_pct: 10             # WIDE STOP if distance > 10%
+    valid_sessions: 1
+    renewable: false
+  dep:
+    track_sessions: 15
+    min_sessions_since_day1: 3
+    max_base_depth_pct: 15
+    contraction_sessions: 3
+    contraction_mult: 0.7
+    renewable: true
+
+# ---------------------------------------------------------------- base breakout strategies (§8)
+breakout:
+  brk:
+    move_lookback_sessions: 60
+    min_move_pct: 30
+    base_min_sessions: 5
+    base_max_sessions: 30
+    max_depth_pct: 20
+    contraction_short_sessions: 5
+    contraction_long_sessions: 20
+    contraction_mult: 0.7
+    trend_emas: [9, 21]
+    trend_rising_ema: 21
+    dryup_short_sessions: 5
+    dryup_long_sessions: 50
+    min_adr_pct: 4
+    min_rs_rank: 70
+    near_pivot_adr_mult: 1.5
+    max_ext_adr: 2                # close / EMA9 - 1 <= 2 x ADR%
+    earnings_soon_sessions: 10
+    renewable: true
+  lbo:
+    base_min_sessions: 31
+    base_max_sessions: 65
+    high_lookback_sessions: 65
+    max_depth_pct: 30
+    near_52w_high_mult: 0.85
+    prior_return_sessions: 126
+    min_prior_return_pct: 30
+    renewable: true
+  vcp:
+    ema_stack: [50, 150, 200]
+    ema200_rising_lookback_sessions: 20
+    min_above_52w_low_mult: 1.30
+    min_vs_52w_high_mult: 0.75
+    min_rs_rank: 70
+    min_adr_pct: 3
+    base_min_sessions: 15
+    base_max_sessions: 65
+    zigzag_min_swing_pct: 3       # min swing = max(3%, 1 x ADR%)
+    zigzag_adr_mult: 1
+    min_contractions: 2
+    max_contractions: 4
+    contraction_ratio_max: 0.75
+    first_contraction_max_pct: 35
+    final_contraction_max_pct: 10
+    final_volume_mult: 0.6
+    final_volume_long_sessions: 50
+    stop_cap_pct: 8
+    t2_low_lookback_sessions: 126
+    renewable: true
+
+feeders:
+  forming:
+    min_missing: 1
+    max_missing: 2
+    max_shown: 5
+    mover_lookback_sessions: 20
+  movers:
+    min_day_change_pct: 4
+    min_volume_adv_mult: 2
+    min_rs_rank: 70
+    max_shown: 5
+
+# ---------------------------------------------------------------- checklist and confidence (§9)
+scoring:
+  warn_margin_pct: 10             # ⚠️ = passed within 10% of the threshold
+  news_lookback_days: 7
+  setup_max_points: 40
+  setup_pass_value: 1
+  setup_warn_value: 0.5
+  catalyst_max_points: 30
+  ep_surprise_points_per_unit: 4
+  # surprise_score (1-5), trader decision 2026-10-07: EPS surprise% = (actual - estimate) / |estimate| x 100.
+  # Each bucket's max_pct is inclusive: <= 0% -> 1, (0, 10] -> 2, (10, 25] -> 3, (25, 50] -> 4, > 50% -> 5.
+  ep_surprise_score_buckets:
+    - {max_pct: 0, score: 1}
+    - {max_pct: 10, score: 2}
+    - {max_pct: 25, score: 3}
+    - {max_pct: 50, score: 4}
+  ep_surprise_score_above: 5
+  ep_surprise_score_news: 3       # NEWS EPs (no earnings report)
+  ep_surprise_score_no_estimate: 3    # PLACEHOLDER pending trader answer (PROGRESS open question 1)
+  ep_guidance_raised_points: 5
+  ep_big_growth_points: 5
+  breakout_news_points:
+    positive: 20
+    neutral: 15
+    none: 15
+    negative: 5
+  earnings_soon_penalty: 10
+  index_up_points: 10
+  index_down_points: 0
+  sector_third_points:
+    top: 10
+    middle: 5
+    bottom: 0
+  risk_points:                    # stop distance (%) -> points
+    - {max_pct: 5, points: 10}
+    - {max_pct: 8, points: 5}
+  risk_points_else: 0
+  leader_bonus: 10
+  dep_decay_after_session: 5
+  dep_decay_per_session: 2
+  max_confidence: 100
+  label_high_min: 75
+  label_medium_min: 55
+  history_min_alerts: 30
+  history_target_r: 2
+
+# ---------------------------------------------------------------- allocation (§10)
+allocation:
+  max_positions_per_sector: 2
+  max_open_risk_pct: "4"
+  sleeve_min: "0.15"
+  sleeve_max: "0.50"
+  sleeve_borrow: false
+  sleeve_min_alerts: 30
+  strategy_rank_min_alerts: 30
+  max_new_entries: 2
+  max_new_entries_per_sector: 1
+  max_tickets_shown: 4
+
+# ---------------------------------------------------------------- execution math (§11)
+risk:
+  base_risk_pct: "0.5"
+  min_risk_pct: "0.125"
+  position_cap_pct: "20"
+  exposure_cap_pct: "100"
+  limit_adr_mult: "0.5"           # open item §26: 0.5 (default) or 0.25
+  price_tick: "0.01"
+  t1_r_mult: "2"
+  t2_range_mult: "0.5"
+  brake_multiplier: "0.5"
+  brake_losing_streak: 3
+  brake_mtd_pnl_pct: "-5"
+
+# ---------------------------------------------------------------- execution (§12)
+execution:
+  expiry_time_et: "09:25"
+  renew_max_sessions: 3
+  client_order_id_prefix: "ms-"
+  client_order_id_hash_chars: 24
+
+# ---------------------------------------------------------------- position management (§13)
+positions:
+  stop_offset: "0.01"
+  sell_half_close_number: 3
+  trail_adr_split: 6              # EMA9 if ADR% >= 6, else EMA21
+  trail_fast_ema: 9
+  trail_slow_ema: 21
+  exit_before_earnings_sessions: 2
+
+# ---------------------------------------------------------------- telegram (§16)
+telegram:
+  max_message_chars: 4096
+  table_max_width: 36
+  focus_ep_max: 3
+  focus_breakout_max: 4
+  forming_max: 5
+  followup_sessions: 5
+  followup_max: 5
+  notify_fills: true
+
+# ---------------------------------------------------------------- journal (§18)
+journal:
+  slippage_bps: 10
+
+# ---------------------------------------------------------------- weekly export (§27)
+weekly_export:
+  leaders_min_rs_rank: 90         # LEADERS section: RS >= 90
+
+# ---------------------------------------------------------------- validation (§19)
+validation:
+  min_alerts: 30
+  out_of_sample_strategy_count: 10
+  out_of_sample_alerts: 20
+  confidence_check_alerts: 60
+  l2_check_verdicts: 30
+
+# ---------------------------------------------------------------- schedule (§3), ET unless noted
+schedule:
+  timezone: America/New_York
+  reconcile_et: "16:30"
+  nightly_et: "18:00"
+  preopen_et: ["08:30", "09:00"]
+  weekly_et: "Sat 10:00"
+  deadman_et: "19:00"
+  bootstrap_sessions: 600
+
+# ---------------------------------------------------------------- reliability (§21)
+reliability:
+  retry_max_attempts: 5
+  retry_base_seconds: 1
+  retry_max_seconds: 60
+
+# ---------------------------------------------------------------- setup (§25)
+setup:
+  verify_probe_symbol: SPY
+  verify_reference_ticker: AAPL
+  verify_far_mult: "2"            # probe buy-stops sit at 2x the last price
+  verify_fill_wait_seconds: 30

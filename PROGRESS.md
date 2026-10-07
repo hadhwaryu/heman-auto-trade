@@ -10,7 +10,7 @@ Agents don't remember earlier sessions. This file does. **Read it at the start o
 - The trader asked for heavy testing: ≥ 2× test code overall and ≥ 3× on money code, plus mutation testing (SPEC §20).
 - Strategies are independent plugins. New ideas start in SHADOW and must earn promotion with data (SPEC §6, §19).
 - The trading system runs entirely in the cloud: GitHub Actions, Cloudflare Worker, Telegram. The **build** happens in Claude Code in the trader's terminal (Ghostty on macOS), in a local clone of the repo.
-- Repo: `hadhwaryu/heman_scan_auto` (private). Secrets are already set in GitHub Actions (SETUP.md Step 5). Chat IDs are added after T0.
+- Repo: `hadhwaryu/heman-auto-trade` (private; renamed from `heman_scan_auto` on 2026-10-06, old URLs redirect). Secrets are already set in GitHub Actions (SETUP.md Step 5). Chat IDs are added after T0.
 - The earlier `dry_run.py` is not available. T0 builds the synthetic fixture suite from the table in TASKS.md instead.
 
 ## Agent team
@@ -26,7 +26,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 ## Task status
 | Task | Status | Merge | PR | Gates (ratio / cov / branch / mutation) | Notes |
 |---|---|---|---|---|---|
-| T0 Foundation | not started | REVIEW | | | |
+| T0 Foundation | PR open, awaiting trader review | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
 | T1 Data layer | not started | AUTO | | | |
 | T2 Features | not started | AUTO | | | |
 | T3 Plugin framework | not started | REVIEW | | | |
@@ -44,5 +44,29 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 ## Decisions log
 Record any implementation decision not spelled out in SPEC.md (with date and task). Decisions here never override SPEC.md.
 
+**2026-10-07 · T0**
+- **Layout:** package `scanner/` per §2.2; `scanner/config.yaml`. Paths in CLAUDE.md (`core/risk`, …) are relative to `scanner/`.
+- **Config conventions:** `*_pct` keys hold percents (8 = 8%), `*_mult` plain multipliers, money as YAML strings (parsed as Decimal). Thresholds the SPEC states without a name were given names in `config.yaml`; retry/backoff numbers (§21 gives none) are `reliability.retry_*` defaults.
+- **Gate values** live in `pyproject.toml` `[tool.gates]` (CI build settings, not trading settings).
+- **LOC** for the ratio gate = non-blank, non-comment-only lines (docstrings count). Source = `scanner/`, `scripts/`, `worker/src` (non-test .ts). Tests = `tests/` excluding `tests/fixtures/`, plus Worker .ts tests.
+- **Money tests** are identified by path: a test mirrors its module under its type dir (e.g. `tests/unit/core/risk/…`, `tests/contract/adapters/test_alpaca_paper*.py`). Every later task must follow this layout or the money ratio won't count its tests.
+- **Mutation score** = (killed + timeout + segfault) / (total − skipped); `no_tests` and `suspicious` count as survivors. CI skips mutmut while money modules have no code (`--allow-missing`), and runs it as soon as any money file is non-empty.
+- **mutmut 3.8** config keys are `source_paths` / `pytest_add_cli_args_test_selection`; `also_copy` must include `.github/` (workflow-lint tests run inside `mutants/`).
+- **Import rules:** layers app > adapters > core > ports; core and ports may not import network, filesystem, clock or YAML libraries.
+- **verify_apis** lives in `scanner/app/setup/` with its own minimal paper-only HTTP calls (the Alpaca adapter is T8). Paper guard = `account_number` starts with `PA` and status `ACTIVE`; any other answer stops before any order. Probe orders are 1 share at 2× / ½ the last price; every probe order is tracked and cancelled in a `finally`, and a failed cancel or sell-back is reported as `alpaca:cleanup` FAIL. A pre-existing position is used for the OCO probe only if it has free shares (`qty_available ≥ 1`) and is never sold. (The probe buy/sell itself is open question 5.)
+- **CI fail-closed:** once any money file is non-empty, the mutation gate runs with `--require-mutants` (missing stats or zero mutants = FAIL). The Worker step fails if `worker/src` exists until T8 wires Vitest coverage + Stryker into ci.yml.
+- **Config:** the 52-week window is one shared key `features.week52_sessions`; the §9 news window is `scoring.news_lookback_days` only; §27 LEADERS threshold is `weekly_export.leaders_min_rs_rank`.
+- **Synthetic fixtures:** 320 XNYS sessions ending 2026-09-25; 15 named stocks + 64 fillers + QQQ. Dry-run contract: `scanner.app.dry_run.run_dry_run(fixture_dir) -> dict` (see `tests/regression/test_dry_run.py`); T4/T5 must implement it to that shape.
+- **Local dev note:** the clone's folder name ends with a space (`heman-auto-trade `). Python drops it from the editable-install `.pth`, so locally run gate scripts with `PYTHONPATH=.` (CI is unaffected).
+
+**2026-10-07 · Trader decisions on the T0 open questions** (SPEC.md unchanged; the trader may fold these into a SPEC revision)
+- **§9 surprise_score:** EPS surprise% = (actual − estimate)/|estimate| × 100, bucketed ≤ 0% → 1, (0, 10] → 2, (10, 25] → 3, (25, 50] → 4, > 50% → 5 (`scoring.ep_surprise_score_*`). NEWS EPs score 3. (The missing/zero-estimate case is open question 1, not decided.)
+- **SYMPATHY / UNEXPLAINED (§7.2 vs §10):** shown as Watch-only rows with their tag and gap stats; no EP2 ticket, no DEP tracking; journaled so the digest can measure them.
+- **"Over N sessions" windows (§5, §8):** ADR%, Range% contraction (5/20), dry-up (5/50) and the 60-session move window **include today's bar**. Only ADV/ADV$ exclude today (§5).
+- **verify_apis probe share:** kept. The sell-back retries once a second within `setup.verify_fill_wait_seconds`, because Alpaca cancels OCO legs asynchronously.
+- **Values the SPEC doesn't give** are accepted as defaults: `reliability.retry_*` (5 attempts, 1–60 s) and `setup.verify_*` (SPY, AAPL, 2×, 30 s). `account.account_size` stays "100000" until the trader sets it to the paper equity.
+
 ## Open questions for the trader
-(none yet)
+1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
+2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
+3. **Rename the local folder** to drop the trailing space (`heman-auto-trade ` → `heman-auto-trade`). Python drops the space from the editable install, so gate scripts need `PYTHONPATH=.` locally. Close Claude Code first, rename in Finder, then reopen.
