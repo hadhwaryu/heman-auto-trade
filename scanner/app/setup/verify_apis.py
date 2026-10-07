@@ -399,6 +399,8 @@ class _Probe:
     api: _Alpaca
     symbol: str
     prefix: str
+    sleep: Callable[[float], None]
+    wait_seconds: int
     open_orders: list[str] = field(default_factory=list)
     bought: bool = False
 
@@ -415,10 +417,14 @@ class _Probe:
             return True
         return False
 
-    def cleanup(self) -> list[Check]:
-        problems = [oid for oid in list(self.open_orders) if not self.cancel(oid)]
-        if self.bought:
-            sell = self.api.request(
+    def _sell_back(self) -> int:
+        """Sell the probe share. Alpaca cancels OCO legs asynchronously, so the shares can
+        still be held for a moment: retry once a second within the wait budget."""
+        status = 0
+        for attempt in range(max(self.wait_seconds, 1)):
+            if attempt:
+                self.sleep(1)
+            status = self.api.request(
                 "POST",
                 "/v2/orders",
                 json_body={
@@ -429,9 +435,17 @@ class _Probe:
                     "time_in_force": "day",
                     "client_order_id": f"{self.prefix}-sell",
                 },
-            )
-            if sell.status_code != 200:
-                problems.append(f"probe share not sold (HTTP {sell.status_code})")
+            ).status_code
+            if status == 200:
+                break
+        return status
+
+    def cleanup(self) -> list[Check]:
+        problems = [oid for oid in list(self.open_orders) if not self.cancel(oid)]
+        if self.bought:
+            status = self._sell_back()
+            if status != 200:
+                problems.append(f"probe share not sold (HTTP {status})")
         if problems:
             return [
                 Check(
@@ -486,7 +500,7 @@ def check_alpaca(
         return checks, answers
     checks.append(Check("alpaca:paper_account", "PASS", "active paper account"))
 
-    probe = _Probe(api, symbol, f"ms-verify-{run_id}")
+    probe = _Probe(api, symbol, f"ms-verify-{run_id}", sleep, fill_wait_seconds)
     try:
         _run_probes(probe, far_mult, sleep, fill_wait_seconds, checks, answers)
     except Exception as exc:

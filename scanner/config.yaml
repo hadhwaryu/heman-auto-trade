@@ -182,6 +182,16 @@ scoring:
   setup_warn_value: 0.5
   catalyst_max_points: 30
   ep_surprise_points_per_unit: 4
+  # surprise_score (1-5), trader decision 2026-10-07: EPS surprise% = (actual - estimate) / |estimate| x 100.
+  # Each bucket's max_pct is inclusive: <= 0% -> 1, (0, 10] -> 2, (10, 25] -> 3, (25, 50] -> 4, > 50% -> 5.
+  ep_surprise_score_buckets:
+    - {max_pct: 0, score: 1}
+    - {max_pct: 10, score: 2}
+    - {max_pct: 25, score: 3}
+    - {max_pct: 50, score: 4}
+  ep_surprise_score_above: 5
+  ep_surprise_score_news: 3       # NEWS EPs (no earnings report)
+  ep_surprise_score_no_estimate: 3    # earnings EP without a usable (missing or zero) EPS estimate
   ep_guidance_raised_points: 5
   ep_big_growth_points: 5
   breakout_news_points:

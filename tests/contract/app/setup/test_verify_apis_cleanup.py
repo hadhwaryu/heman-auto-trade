@@ -180,3 +180,46 @@ def test_position_with_one_free_share_is_used(rsps: responses.RequestsMock) -> N
     assert answers["oco_on_position"] is True
     assert len(fake.posts("-oco")) == 1
     assert fake.posts("-sell") == []
+
+
+class FlakySellAlpaca(TweakedAlpaca):
+    """The first `held_polls` sell-backs fail as if the OCO legs still held the share."""
+
+    def __init__(self, held_polls: int, **kw: Any) -> None:
+        self.held_polls = held_polls
+        self.sell_tries = 0
+        super().__init__(**kw)
+
+    def _trading(self, method: str, path: str, body: Any) -> tuple[int, dict[str, str], str]:
+        if (
+            method == "POST"
+            and path == "/v2/orders"
+            and str(body.get("client_order_id", "")).endswith("-sell")
+        ):
+            self.sell_tries += 1
+            if self.sell_tries <= self.held_polls:
+                return self._json(403, {"code": 40310000, "message": "insufficient qty"})
+        return super()._trading(method, path, body)
+
+
+def test_sell_back_retries_while_oco_cancel_settles(rsps: responses.RequestsMock) -> None:
+    # Two rejected sells (shares still held by the cancelling OCO), then success on try 3.
+    fake = FlakySellAlpaca(held_polls=2, is_open=True, position_qty=None)
+    sleeps: list[float] = []
+    fake.register(rsps)
+    checks, _ = check_alpaca(
+        requests.Session(), "PKKEY", "SECRETVALUE", "SPY", Decimal("2"), RUN,
+        FrozenClock(datetime(2026, 10, 3, 14, 0, tzinfo=UTC)), sleeps.append, 5,
+    )  # fmt: skip
+    assert "alpaca:cleanup" not in {c.name for c in checks}
+    assert fake.sell_tries == 3
+    assert len(fake.posts("-sell")) == 3
+    assert sleeps.count(1) >= 2
+
+
+def test_sell_back_gives_up_after_the_wait_budget(rsps: responses.RequestsMock) -> None:
+    fake = FlakySellAlpaca(held_polls=99, is_open=True, position_qty=None)
+    by, _ = _run(rsps, fake)  # wait budget 5
+    assert fake.sell_tries == 5
+    assert by["alpaca:cleanup"].status == "FAIL"
+    assert "probe share not sold (HTTP 403)" in by["alpaca:cleanup"].detail
