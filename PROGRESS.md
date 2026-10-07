@@ -26,8 +26,8 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 ## Task status
 | Task | Status | Merge | PR | Gates (ratio / cov / branch / mutation) | Notes |
 |---|---|---|---|---|---|
-| T0 Foundation | PR open, awaiting trader review | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
-| T1 Data layer | not started | AUTO | | | |
+| T0 Foundation | **done** (merged 2026-10-07 on the trader's explicit approval in chat) | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
+| T1 Data layer | in progress | AUTO → REVIEW (adds bootstrap.yml, a REVIEW path) | | | |
 | T2 Features | not started | AUTO | | | |
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | not started | AUTO | | | |
