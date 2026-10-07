@@ -7,6 +7,7 @@ from typing import Any
 
 import pandas as pd
 
+from scanner.core.features.compare import at_least
 from scanner.core.strategies.base import Candidate, Context
 from scanner.core.strategies.breakout.plugin_base import is_member, key_bars
 
@@ -17,6 +18,7 @@ class MoversFeeder:
 
     def detect(self, features: pd.DataFrame, context: Context) -> list[Candidate]:
         m = context.extra["config"]["feeders"]["movers"]
+        tol = float(context.extra["config"]["features"]["compare_rel_tol"])
         ep_today = context.extra.get("ep_today", frozenset())
         found: list[tuple[float, str, Candidate]] = []
         for _, row in features.iterrows():
@@ -29,14 +31,14 @@ class MoversFeeder:
             prior, close, adv, rs = (float(v) for v in raw)
             if not prior or not adv:
                 continue
-            bars = key_bars(context.history, str(row["key"]))
+            bars = key_bars(context.history, str(row["key"]), context.as_of)
             if bars.empty:
                 continue
             volume = float(bars["volume"].iloc[-1])
             change = (close / prior - 1) * 100
             if (
-                change >= float(m["min_day_change_pct"])
-                and volume >= float(m["min_volume_adv_mult"]) * adv
+                at_least(change, float(m["min_day_change_pct"]), tol)
+                and at_least(volume, float(m["min_volume_adv_mult"]) * adv, tol)
                 and rs >= float(m["min_rs_rank"])
             ):
                 data = {"day_change_pct": change, "volume_vs_adv": volume / adv}

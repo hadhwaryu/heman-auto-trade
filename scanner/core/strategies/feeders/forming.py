@@ -1,8 +1,9 @@
 """FORMING feeder list (SPEC §8.4). Display only; no tickets, no state.
 
-A universe member that passes the run-up and base-length rules of BRK (move, base), LBO
-(base, prior_return) or VCP (stage2_trend, stage2_range, base) and fails one or two of
-{contraction, dry_up, near_pivot} (agent reading, PROGRESS 2026-10-07 · T4).
+A universe member that is not a full BRK/LBO/VCP setup and, for at least one of them, passes
+its run-up and base-length rules (BRK move+base, LBO base+prior_return, VCP stage2 trend +
+range + base) while failing one or two of {contraction, dry_up, near_pivot} (agent reading,
+PROGRESS 2026-10-07 · T4).
 """
 
 from __future__ import annotations
@@ -66,20 +67,22 @@ class FormingFeeder:
         for _, row in features.iterrows():
             if not is_member(row):
                 continue
-            bars = key_bars(context.history, str(row["key"]))
+            bars = key_bars(context.history, str(row["key"]), context.as_of)
             if bars.empty:
                 continue
+            evals = (evaluate_brk(row, bars, cfg), evaluate_lbo(row, bars, cfg),
+                     evaluate_vcp(row, bars, cfg))  # fmt: skip
+            if any(e.passed for e in evals):
+                continue  # a full setup is an alert, not FORMING
             routes = []
-            for ev in (evaluate_brk(row, bars, cfg), evaluate_lbo(row, bars, cfg),
-                       evaluate_vcp(row, bars, cfg)):  # fmt: skip
-                missing = _route(ev, row, cfg)
-                if missing is not None:
-                    routes.append((ev, missing))
-            if not routes or any(not m for _, m in routes):
-                continue  # no run-up, or already a full setup on these rules
-            ev, missing = min(routes, key=lambda t: len(t[1]))
-            if len(missing) > 2:
+            for candidate_ev in evals:
+                missing_rules = _route(candidate_ev, row, cfg)
+                if missing_rules is not None and 1 <= len(missing_rules) <= 2:
+                    routes.append((candidate_ev, missing_rules))
+            if not routes:
                 continue
+            # Fewest missing; ties keep route order BRK, LBO, VCP.
+            ev, missing = min(routes, key=lambda t: len(t[1]))
             common = {r.code: r for r in evaluate_common(row, None if ev.pivot is None else
                                                          float(ev.pivot), cfg)}  # fmt: skip
             tight = common["contraction"].actual
