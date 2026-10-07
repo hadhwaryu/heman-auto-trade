@@ -28,7 +28,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 |---|---|---|---|---|---|
 | T0 Foundation | **done** (merged 2026-10-07 on the trader's explicit approval in chat) | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
 | T1 Data layer | PR ready, awaiting trader review (reviewer APPROVE) | AUTO → REVIEW (adds bootstrap.yml) | #5 | 3.25 / 98.6% / 94.8% / n/a (no money code) | Trader: add secrets to this repo, then bootstrap |
-| T2 Features | in review | AUTO (stacked on #5) | #6 | | |
+| T2 Features | reviewer APPROVE; waits for #5 to merge first | AUTO (stacked on #5) | #6 | 3.39 / 98.8% / 95.6% / n/a (no money code) | |
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | not started | AUTO | | | |
 | T5 Catalyst plugins | not started | AUTO | | | |
@@ -94,7 +94,7 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
   - The 60-session L window includes today.
   - Ties: L takes the earliest lowest low; H takes the earliest highest high after L.
   - Base length = bars after H's bar. base_low = lowest low after H's bar; when H is today, H's own low.
-  - The H tie and base_low rules are open question 6.
+  - The H tie and base_low rules are open question 5.
 - **Features table scope:** the table carries the contraction and dry-up window means (`mean_range_short/long`, `mean_volume_short/long`, sized by `breakout.brk`). Base geometry (lookback differs per strategy: BRK 60, LBO 65, VCP) and NEGLECTED (measured on the session before a gap) stay as on-demand core helpers for T4/T5, not table columns.
 - **Config:** RS rank range comes from `features.rs_rank_min/max`. `features.rs_full_history_sessions` must equal the longest `rs_weights` window (checked at build time). `sector_rs_buckets` was removed, because thirds are fixed by §5 and the 4/4/3 decision.
 - **Branching:** T2 is stacked on `t1-data-layer` while PR #5 awaits the trader's merge.
