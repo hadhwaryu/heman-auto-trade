@@ -290,6 +290,8 @@ allocation:
   max_new_entries: 2
   max_new_entries_per_sector: 1
   max_tickets_shown: 4
+  # Trader decision 2026-10-07 (T3): on an equal strategy rank, the earlier pack wins.
+  tie_break_pack_order: [Catalyst, Base Breakout]
 
 # ---------------------------------------------------------------- execution math (§11)
 risk:

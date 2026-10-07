@@ -104,6 +104,8 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Plugin loading is config-driven:** each `strategies:` key `<pack>.<name>` (e.g. `breakout.brk`) is the module `scanner.core.strategies.<pack>.<name>`, which exposes `PLUGIN`. The plugin's own settings are the config section at the same path (`breakout.brk`). Feeders are `scanner.core.strategies.feeders.<name>` for each `feeders:` key. Adding a strategy = its folder/module + a config entry; the loader takes the base package as a parameter, so tests prove this with a fixture package.
 - **Lifecycle at startup:** an unknown state fails at startup. `LIVE` also fails at startup ("no code path in v1", CLAUDE.md: never add a live path). `PARKED` plugins are not imported or run.
 - **Placeholders:** until T4/T5 land, the five configured strategies and two feeders exist as placeholder modules whose `detect` raises `NotImplementedError`, so the real config loads and nothing pretends to scan.
+- **Trader decision, rank ties (§10 step 1):** on an equal strategy rank, Catalyst beats Base Breakout (`allocation.tie_break_pack_order`). `resolve_conflicts` keeps a generic deterministic fallback (strategy key order, as the test-author's tests require). T6 must build its rank as `(strategy rank, pack_priority)` so a catalyst/breakout tie never reaches that fallback.
+- **Startup:** nothing calls `load_registry` yet. "Fail at startup" takes effect once the scan entrypoint (T4 onward, nightly in T12) loads the registry first.
 - **Branching:** T3 is stacked on `t2-features`.
 
 

@@ -110,3 +110,20 @@ def resolve_conflicts(
         if others:
             losers[ticker] = others
     return winners, losers
+
+
+def pack_priority(packs: Mapping[str, str], order: Sequence[str]) -> Callable[[Candidate], int]:
+    """Rank component for equal strategy ranks (trader decision, T3): a pack earlier in
+    `order` scores higher. `packs` maps strategy key -> pack label. T6's strategy rank is
+    (rank, pack_priority) so a catalyst/breakout tie never falls back to key order."""
+    positions = {pack: len(order) - i for i, pack in enumerate(order)}
+
+    def priority(candidate: Candidate) -> int:
+        pack = packs.get(candidate.strategy)
+        if pack not in positions:
+            raise StrategyConfigError(
+                f"strategy {candidate.strategy}: pack {pack!r} is not in tie_break_pack_order"
+            )
+        return positions[pack]
+
+    return priority
