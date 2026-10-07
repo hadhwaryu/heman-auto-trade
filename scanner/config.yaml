@@ -151,6 +151,7 @@ catalyst:
     neglected_return_max_pct: 20
     neglected_volume_lookback_sessions: 60
     neglected_volume_adv_mult: 2
+    neglected_adv_sessions: 20     # each session's own ADV (prior 20, excl. itself), as §5
     neglected_ema_fast: 50
     neglected_ema_slow: 200
     extended_return_sessions: 63
