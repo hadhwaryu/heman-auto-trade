@@ -27,13 +27,12 @@ def assign_keys(bars: pd.DataFrame, changes: Sequence[TickerChange]) -> pd.Serie
         if _present(cik):
             keys.append(str(cik))
             continue
-        linked = next(
-            (
-                c.cik
-                for c in changes
-                if c.old_ticker == ticker and row_date < c.date and _present(c.cik)
-            ),
-            None,
+        # A reused ticker belongs to whichever company renamed away from it first after
+        # this row's date.
+        later = sorted(
+            (c for c in changes if c.old_ticker == ticker and row_date < c.date),
+            key=lambda c: c.date,
         )
+        linked = later[0].cik if later and _present(later[0].cik) else None
         keys.append(str(linked) if linked else f"T:{ticker}")
     return pd.Series(keys, index=bars.index, dtype="object")

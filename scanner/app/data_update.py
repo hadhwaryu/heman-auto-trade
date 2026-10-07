@@ -35,6 +35,7 @@ from scanner.ports.types import Split, TickerChange, TickerInfo
 
 ET = ZoneInfo("America/New_York")
 HISTORY_COLUMNS = ["date", "key", "ticker", "open", "high", "low", "close", "volume"]
+CACHE_COLUMNS = ["date", "ticker", "cik", "open", "high", "low", "close", "volume", "vwap"]
 
 
 @dataclass(frozen=True)
@@ -75,7 +76,7 @@ def _reference(tickers: Sequence[TickerInfo], previous: Mapping[str, Any]) -> di
 def _with_cik(bars: pd.DataFrame, reference: Mapping[str, Any]) -> pd.DataFrame:
     out = bars.copy()
     out["cik"] = [(reference.get(t) or {}).get("cik") for t in out["ticker"]]
-    return out
+    return out[CACHE_COLUMNS]
 
 
 def _fetch_day(
@@ -214,12 +215,11 @@ def refresh_market_caps(
 
 
 def load_history(cache: BarCache, calendar: Calendar, as_of: date, n_sessions: int) -> pd.DataFrame:
-    """Split-adjusted history for the n sessions ending at as_of. Never reads a later day."""
-    wanted = set(_window(calendar, as_of, n_sessions))
-    days = [d for d in cache.cached_days() if d in wanted and d <= as_of]
-    if not days:
-        return pd.DataFrame(columns=HISTORY_COLUMNS)
+    """Split-adjusted history for the n sessions ending at as_of. Never reads a later day.
+    Raises FileNotFoundError if any session in the window is not cached."""
+    days = _window(calendar, as_of, n_sessions)
     meta = cache.read_meta()
+    # Fail closed: a missing session is a hole in the data, not a shorter history.
     bars = cache.read_days(days)
     changes = [_change_from_dict(c) for c in meta.get("ticker_changes", [])]
     splits = [_split_from_dict(s) for s in meta.get("splits", [])]
