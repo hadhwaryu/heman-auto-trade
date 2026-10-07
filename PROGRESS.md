@@ -80,6 +80,17 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **load_history fails closed:** a missing session inside the requested window raises `FileNotFoundError` rather than returning a shorter history.
 - **Trader decisions (2026-10-07):** "prior close" (§4) is the close of the session *before* the scan date. A security with fewer than 20 prior sessions has no ADV$, so it is excluded from the universe (reason `adv_dollars`) until a full 20-session ADV exists.
 
+**2026-10-07 · T2**
+- **Trader decisions:**
+  - RS rank and the LEADER percentile are IBD-style: sort ascending, rank r of n (1 = weakest), pct = 1 + floor(98 × (r−1)/(n−1)). Ties share the lowest rank; n = 1 gives 99.
+  - Sector comes from `features.sic_sectors` (11 GICS-style sectors; inclusive SIC ranges; first match wins; it reproduces every fixture sector).
+  - Sector RS thirds: top = best ceil(n/3), bottom = worst floor(n/3), middle = the rest (4/4/3 with 11 sectors).
+- **Session counting (agent's reading):** an N-session return is close_t / close_(t−N) − 1, so it needs N+1 bars. "Sessions of history" in §5's short-history rule means the number of such returns (bars − 1). Under 63 → no RS rank; 63–251 → available terms reweighted; 252 or more → full RS.
+- **Windows:** ADR%, Range% means and volume means include today (trader decision, T0); ADV/ADV$ exclude today. A window without enough bars gives `None`, never a partial mean.
+- **NEGLECTED volume signal:** "volume > 2× ADV" in the prior 60 sessions is checked against each session's own ADV (rolling, prior 20 excluding that day).
+- **Branching:** T2 is stacked on `t1-data-layer` while PR #5 awaits the trader's merge.
+
+
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
