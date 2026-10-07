@@ -37,6 +37,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="pass when no stats file exists (no money-module code to mutate yet)",
     )
+    parser.add_argument(
+        "--require-mutants",
+        action="store_true",
+        help="fail when the run produced no testable mutants (money code exists)",
+    )
     args = parser.parse_args(argv)
     gates = load_gates(args.pyproject)
     if not args.stats.exists():
@@ -47,6 +52,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     stats = json.loads(args.stats.read_text(encoding="utf-8"))
     result = evaluate(stats, gates.mutation_score_money)
+    if result.value is None and args.require_mutants:
+        print("mutation_money: no testable mutants although money code exists: FAIL")
+        return 1
     verdict = "PASS" if result.passed else "FAIL"
     print(
         f"mutation_money: {format_value(result.value)}% "
