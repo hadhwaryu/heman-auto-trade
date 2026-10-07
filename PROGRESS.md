@@ -108,6 +108,20 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Startup:** nothing calls `load_registry` yet. "Fail at startup" takes effect once the scan entrypoint (T4 onward, nightly in T12) loads the registry first.
 - **Branching:** T3 is stacked on `t2-features`.
 
+**2026-10-07 · T4**
+- **Trader decisions:**
+  - LBO rule 4: close on H's day ÷ close 126 sessions before it − 1 ≥ 30%.
+  - ⚠️ checklist mark: |actual − threshold| ≤ 10% × |threshold|; range rules check the nearer bound.
+  - VCP: H = highest high in the last 65 sessions; the base runs from H to today (15–65 sessions). Zigzag uses min swing max(3%, 1 × ADR%). Each swing-high → next swing-low is a contraction, depth = (high − low)/high. The final contraction may still be forming (latest swing high → lowest low since).
+- **Agent's readings (§8):**
+  - FORMING = universe member that passes the run-up and base-length rules of a breakout strategy and fails 1–2 of {contraction, dry-up, near-pivot}. Other rules (depth, trend, ADR, RS, not-extended) are not required, since QLSE fails depth yet is expected FORMING. VCP's run-up = Stage-2 rules 1–2.
+  - LBO's L for T2 = lowest low in the 126 sessions before H.
+  - EARNINGS SOON = the earnings date is among today plus the next 10 sessions (today = 0 … 10 in, 11 out).
+  - Breakout levels are exact Decimals; §11.1 directional rounding happens in core/risk (T6/T7).
+  - Expiry = the next session's date (09:25 ET applied in T7).
+- **Golden candidates (T4 Done-when):** proposing ≥ 3 positive and 3 negative historical goldens per strategy needs real replay data. That's blocked until the Actions secrets exist and bootstrap runs, so it's deferred to a follow-up.
+- **Branching:** T4 is stacked on `t3-plugins` (PRs #5→#6→#7 await the trader's merge).
+
 
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
