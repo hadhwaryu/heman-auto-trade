@@ -6,7 +6,26 @@ One PR per task. Each task cites SPEC sections. **"Done" = the task's criteria p
 - **AUTO:** the agent merges once CI is fully green and the reviewer subagent approves.
 - **REVIEW:** the agent opens the PR and stops; the trader reviews and merges.
 
-**Fixtures:** the 14 synthetic dry-run stocks from the earlier `dry_run.py` (QBRK, QFAI, QERN, QLSE, QVOL, QMEG, QTHN, QEXT, QNEG, QHOT, QSYM, QUNX, QSML, QDEL, QFLD) are the regression baseline. New fixtures may be ADDED. Existing fixtures and goldens are never edited. If a v4.3 rule flips an expected result, stop and report.
+**Fixtures:** 15 named synthetic stocks are the regression baseline. The earlier `dry_run.py` is **not available**, so T0 builds them from scratch in `tests/fixtures/synthetic/` as deterministic daily-bar series, each designed to hit exactly one case:
+
+| Stock | Designed case | Expected result |
+|---|---|---|
+| QBRK, QFAI | Clean breakouts | BRK alert |
+| QERN | Clean breakout, earnings in 4 sessions | BRK alert, EARNINGS SOON, sorted last |
+| QLSE | Loose, ~25%-deep base | Rejected (depth) → FORMING |
+| QVOL | Tight base, volume above 50d average | Rejected (dry-up) |
+| QMEG | Mega cap, ADR < 2% | Rejected (ADR) |
+| QTHN | Perfect shape, $6 price | Rejected (universe) |
+| QEXT | Base valid but close > 2×ADR above EMA9 | Rejected (not extended) |
+| QNEG | Neglected stock, earnings gap +14%, 11× volume, beat + guidance raise | EP confirmed: NEGLECTED, BIG GROWTH, 9M |
+| QHOT | Extended stock gaps but closes in bottom 25% of range | Tagged EXTENDED, fails hold |
+| QSYM | No news, same-sector peer is an EP | SYMPATHY |
+| QUNX | No news, no peer | UNEXPLAINED |
+| QSML | 6% gap | Rejected (gap) |
+| QDEL | Earnings EP, then tight 3%-deep base | DEP BASE READY |
+| QFLD | Earnings EP, then closes below day-1 low | DEP FAILED |
+
+Plus ≥ 60 random filler stocks that must produce **zero** alerts. Each fixture file documents its intended case and the hand-computed expected values. Once committed, fixtures and goldens are never edited; new ones may be ADDED. If a v4.3 rule flips an expected result, stop and report.
 
 ---
 
@@ -14,7 +33,7 @@ One PR per task. Each task cites SPEC sections. **"Done" = the task's criteria p
 SPEC §2, §3, §20, §25
 - Repo layout per §2.2: `pyproject.toml` (Python 3.11, uv), `config.yaml` with every threshold and setting named in the SPEC (incl. `strategies:` block per §6.2), ruff, mypy, pytest, hypothesis, pytest-socket, mutmut, import-linter.
 - `ci.yml` enforcing **every** §20.1 gate, including a `scripts/test_ratio.py` that computes test LOC ÷ source LOC overall and for money modules.
-- Port `dry_run.py` into `tests/regression/test_dry_run.py` (xfail until T4/T5).
+- Build the synthetic fixtures above and `tests/regression/test_dry_run.py` asserting every expected result (xfail until T4/T5).
 - `verify_apis.py` with every check in §25 item 1, run from `setup-verify-apis.yml`; results go to `state/verify_report.json` and the test chat.
 - `setup-telegram-discover.yml`.
 - Skeletons for `ports/` and the `Clock` port; event schema stub (§15).
@@ -79,14 +98,14 @@ SPEC §7
 SPEC §9, §10, §11.2–§11.4
 - Checklist ✅/⚠️, confidence, labels, history line; allocation steps 1–8; risk budget; sleeves; tiers; sizing; brake; targets.
 - **Done when:**
-  - QBRK ticket exactly: buy stop 58.18, limit 59.52, stop-loss 55.52, 125 shares at $100k / 0.5% FULL, T1 63.50, T2 69.75, R:R 4.3
+  - sizing reference ticket (pure math, independent of fixtures): pivot 58.18, stop-loss 55.52, limit 59.52, H − L = 23.14, $100k, 0.5% FULL → 125 shares, T1 63.50, T2 69.75, R:R 4.3
   - HALF halves and DEFENSIVE quarters risk; brake halves again with the 0.125% floor
   - every §11.4 invariant is property-tested
   - allocation never exceeds the risk budget or any sleeve (property test over random candidate sets)
   - one-ticket-per-ticker by strategy rank (both before and after 30 alerts)
   - sector cap; `max_new_entries` with 1 per sector; `max_tickets_shown`
   - every Watch-only reason tag reachable and tested
-  - confidence values: QNEG = 90 High, QFAI = 75 High, QBRK = 80 but Tier 2 by the sector rule, QDEL = 69 Medium after aging (index UP)
+  - confidence values hand-computed from the synthetic fixtures (documented in each fixture), incl. at least one High EP, one High breakout blocked to Tier 2 by the sector rule, and a DEP aged into Medium
 
 ## T7 · Execution core · REVIEW
 SPEC §11.1, §12 (pure parts)
@@ -137,7 +156,7 @@ SPEC §13, §16
 SPEC §18, §19
 - Simulation matching §18.1 exactly, slippage haircut, actual-trade results, point-in-time replay, weekly digest, promotion and kill verdicts incl. the ≥ 10-strategy out-of-sample rule, TradingView export, events.csv/trades.csv.
 - **Done when:**
-  - the simulation reproduces the dry-run results (QBRK, QFAI) within rounding
+  - the simulation matches hand-computed trade results for QBRK and QFAI fixtures within rounding
   - the worst-case same-bar rule is tested
   - simulation and the execution plan agree on a scenario suite (same trades → same fills before haircut)
   - verdicts are tested on synthetic journals (keep / FULL only / park / promote / out-of-sample hold)
