@@ -356,3 +356,44 @@ def test_forming_qualifies_via_another_route_when_brk_fails_elsewhere() -> None:
         features([feature_row("G0")]), context("feeders.forming", history(shape))
     )
     assert found == []
+
+
+# ---------------------------------------------------------------- review fixes (config-driven)
+
+
+def test_t1_multiple_comes_from_config() -> None:
+    import copy
+
+    cfg = copy.deepcopy(CFG)
+    cfg["risk"]["t1_r_mult"] = "3"
+    found = brk.PLUGIN.detect(
+        features([feature_row("AAA")]),
+        context("breakout.brk", history(brk_bars("AAA")), config=cfg),
+    )
+    # pivot 80, stop 75.6: T1 = 80 + 3 x 4.4 = 93.2
+    assert brk.PLUGIN.levels(found[0]).t1 == Decimal("93.2")
+
+
+def test_forming_missing_bounds_come_from_config() -> None:
+    import copy
+
+    cfg = copy.deepcopy(CFG)
+    cfg["feeders"]["forming"]["max_missing"] = 1
+    row = feature_row(
+        "B1", mean_range_short=4.95, mean_range_long=5.5, mean_volume_short=1_200_000.0
+    )  # 2 missing
+    found = forming.PLUGIN.detect(features([row]), context(
+        "feeders.forming", history(brk_bars("B1")), config=cfg))  # fmt: skip
+    assert found == []
+
+
+def test_no_bar_today_means_no_alert_and_no_mover() -> None:
+    frame = brk_bars("AAA").iloc[:-1]  # last bar is yesterday
+    assert (
+        brk.PLUGIN.detect(features([feature_row("AAA")]), context("breakout.brk", history(frame)))
+        == []
+    )
+    row = feature_row("MMM", close=60.0, prior_close=50.0, adv=1_000_000.0, rs_rank=90)
+    old = bars("MMM", [50.0, 60.0], volumes=[1_000_000.0, 3_000_000.0],
+               as_of=AS_OF - timedelta(days=1))  # fmt: skip
+    assert movers.PLUGIN.detect(features([row]), context("feeders.movers", history(old))) == []

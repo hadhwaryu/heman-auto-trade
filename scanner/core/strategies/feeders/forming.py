@@ -14,7 +14,7 @@ from typing import Any
 import pandas as pd
 
 from scanner.core.strategies.base import Candidate, Context
-from scanner.core.strategies.breakout.plugin_base import is_member, key_bars
+from scanner.core.strategies.breakout.plugin_base import has_bar_on, is_member, key_bars
 from scanner.core.strategies.breakout.rules import (
     Evaluation,
     RuleResult,
@@ -63,12 +63,14 @@ class FormingFeeder:
     def detect(self, features: pd.DataFrame, context: Context) -> list[Candidate]:
         cfg = context.extra["config"]
         recent = context.extra.get("recent_movers", frozenset())
+        f = cfg["feeders"]["forming"]
+        lo_n, hi_n = int(f["min_missing"]), int(f["max_missing"])
         ranked: list[tuple[int, float, str, Candidate]] = []
         for _, row in features.iterrows():
             if not is_member(row):
                 continue
             bars = key_bars(context.history, str(row["key"]), context.as_of)
-            if bars.empty:
+            if not has_bar_on(bars, context.as_of):
                 continue
             evals = (evaluate_brk(row, bars, cfg), evaluate_lbo(row, bars, cfg),
                      evaluate_vcp(row, bars, cfg))  # fmt: skip
@@ -77,7 +79,7 @@ class FormingFeeder:
             routes = []
             for candidate_ev in evals:
                 missing_rules = _route(candidate_ev, row, cfg)
-                if missing_rules is not None and 1 <= len(missing_rules) <= 2:
+                if missing_rules is not None and lo_n <= len(missing_rules) <= hi_n:
                     routes.append((candidate_ev, missing_rules))
             if not routes:
                 continue
