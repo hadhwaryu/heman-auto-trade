@@ -653,14 +653,14 @@ All verdicts are recommendations. The trader applies them in `config.yaml`.
 ### 20.2 Required test types
 | Type | Tooling | Required for |
 |---|---|---|
-| Hand-computed examples | pytest | Every formula in §5, §7–§13 (e.g. the QBRK ticket: buy stop 58.18, limit 59.52, stop-loss 55.52, 125 shares at $100k / 0.5% FULL, T1 63.50, T2 69.75, R:R 4.3) |
+| Hand-computed examples | pytest | Every formula in §5, §7–§13 (e.g. the reference ticket: pivot 58.18, limit 59.52, stop-loss 55.52, H − L 23.14 → 125 shares at $100k / 0.5% FULL, T1 63.50, T2 69.75, R:R 4.3) |
 | Property-based | hypothesis | Every §11.4 invariant; rounding directions; EMA vs reference; idempotency keys; allocation never exceeds budget or sleeves |
 | Boundary | pytest parametrize | Every threshold at exactly-equal, just-inside, just-outside |
 | Stateful | hypothesis.stateful | Approval lifecycle, position lifecycle incl. split protection, reconcile; random sequences never break invariants |
 | Scenario | pytest + fake adapters | Full trades: approve → fill → split → T1 → breakeven → trail exit; gap through stop; partial fill; OTO fallback; renewal ×3; halt mid-trade |
 | Failure paths | pytest + fakes | Duplicate tap, expired approval, wrong chat, bad HMAC, broker 4xx/5xx/429, timeouts, failure after cancel (protection restored), event-write failure aborts the action, reconcile mismatch blocks entries |
 | Contract | recorded fixtures (`responses`) | Every Massive, Finnhub, Alpaca, Telegram and GitHub-dispatch call, incl. error bodies |
-| Golden | pytest | ≥ 3 historical positives + 3 negatives **per PAPER strategy**, plus the 14-stock synthetic dry run |
+| Golden | pytest | ≥ 3 historical positives + 3 negatives **per PAPER strategy**, plus the synthetic fixture suite (TASKS.md) |
 | Regression snapshots | pytest | Message render, report JSON schema, order payloads, event schema |
 | Paper smoke | `smoke.yml` | Places and cancels a 1-share far-from-market order; asserts the paper account |
 

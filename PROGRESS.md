@@ -9,9 +9,9 @@ Agents don't remember earlier sessions. This file does. **Read it at the start o
 - AI is used only for judgment (catalyst text, digests), never for arithmetic or order decisions.
 - The trader asked for heavy testing: ≥ 2× test code overall and ≥ 3× on money code, plus mutation testing (SPEC §20).
 - Strategies are independent plugins. New ideas start in SHADOW and must earn promotion with data (SPEC §6, §19).
-- Everything runs in the cloud: GitHub Actions, Cloudflare Worker, Telegram. Nothing runs on the trader's laptop.
+- The trading system runs entirely in the cloud: GitHub Actions, Cloudflare Worker, Telegram. The **build** happens in Claude Code in the trader's terminal (Ghostty on macOS), in a local clone of the repo.
 - Repo: `hadhwaryu/heman_scan_auto` (private). Secrets are already set in GitHub Actions (SETUP.md Step 5). Chat IDs are added after T0.
-- The 14-stock synthetic `dry_run.py` comes from the trader's earlier planning work. If it's not in the repo yet, ask the trader to upload it; don't recreate it.
+- The earlier `dry_run.py` is not available. T0 builds the synthetic fixture suite from the table in TASKS.md instead.
 
 ## Agent team
 | Agent | Role |

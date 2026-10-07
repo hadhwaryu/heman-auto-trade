@@ -58,15 +58,29 @@ GH_DISPATCH_TOKEN
 
 The Worker's secrets are copied from these by the deploy workflow, so you enter each key only once.
 
-## Step 6 · Add the handoff documents
-Repo → **Add file → Upload files** → upload `SPEC.md`, `TASKS.md`, `CLAUDE.md`, `SETUP.md` (and `dry_run.py` from the Trading Strategies Project) → Commit to `main`.
+## Step 6 · Put the project folder on your Mac
+In Ghostty:
+```bash
+brew install gh            # GitHub CLI (install Homebrew from brew.sh first if needed)
+gh auth login              # GitHub.com → HTTPS → Login with a web browser
+mkdir -p ~/code && cd ~/code
+gh repo clone hadhwaryu/heman_scan_auto
+cd heman_scan_auto
+```
+If you received this folder as a zip instead, unzip it into `~/code/heman_scan_auto`, then inside it run:
+`git init -b main && git remote add origin https://github.com/hadhwaryu/heman_scan_auto && git fetch origin && git reset --soft origin/main` (keeps your files, links them to the repo).
 
-## Step 7 · Start the agent
-Open **Claude Code on the web** → connect GitHub → select `heman_scan_auto` → first message:
+## Step 7 · Start Claude Code
+```bash
+curl -fsSL https://claude.ai/install.sh | bash   # once; then open a new Ghostty tab
+cd ~/code/heman_scan_auto
+claude
+```
+First message:
 
-> Read CLAUDE.md, SPEC.md and TASKS.md. Start T0. Follow CLAUDE.md exactly, including the merge policy and test gates. Stop and ask if anything in the spec is unclear.
+> Read README.md, CLAUDE.md and PROGRESS.md. Make sure this Mac has git, Python 3.11, uv and Node 22 (install anything missing with Homebrew). Then run /next-task.
 
-The agent works one task per PR. You'll get GitHub notifications for each REVIEW PR.
+The agent works one task per PR, pushes branches to GitHub, and stops at each REVIEW task. You'll get GitHub notifications for those.
 
 ## Step 8 · After T0 merges: run the setup workflows
 Repo → **Actions** tab → pick the workflow → **Run workflow**:
