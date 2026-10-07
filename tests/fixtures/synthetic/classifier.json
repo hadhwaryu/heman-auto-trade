@@ -1,0 +1,50 @@
+{
+  "news-qneg-20260925": {
+    "label": "guidance",
+    "guidance": "raised",
+    "numbers": {
+      "eps_actual": 0.62,
+      "eps_estimate": 0.45,
+      "fy_revenue_guidance_low": 1600000000,
+      "fy_revenue_guidance_high": 1650000000
+    }
+  },
+  "0001900001-26-000101": {
+    "label": "guidance",
+    "guidance": "raised",
+    "numbers": {
+      "revenue": 412000000,
+      "eps": 0.62,
+      "fy_revenue_guidance_low": 1600000000,
+      "fy_revenue_guidance_high": 1650000000
+    }
+  },
+  "news-qhot-20260925": {
+    "label": "fda",
+    "guidance": null,
+    "numbers": {}
+  },
+  "news-qsml-20260925": {
+    "label": "contract",
+    "guidance": null,
+    "numbers": {
+      "contract_value": 120000000
+    }
+  },
+  "0001900002-26-000057": {
+    "label": "guidance",
+    "guidance": "maintained",
+    "numbers": {
+      "revenue": 640000000,
+      "eps": 0.88
+    }
+  },
+  "0001900003-26-000088": {
+    "label": "guidance",
+    "guidance": "maintained",
+    "numbers": {
+      "revenue": 515000000,
+      "eps": 1.41
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "QNEG": {
+    "epsGrowthQuarterlyYoy": 150.0,
+    "revenueGrowthQuarterlyYoy": 40.0
+  },
+  "QDEL": {
+    "epsGrowthQuarterlyYoy": 45.0,
+    "revenueGrowthQuarterlyYoy": 18.0
+  },
+  "QFLD": {
+    "epsGrowthQuarterlyYoy": 12.0,
+    "revenueGrowthQuarterlyYoy": 8.0
+  },
+  "QHOT": {
+    "epsGrowthQuarterlyYoy": 20.0,
+    "revenueGrowthQuarterlyYoy": 10.0
+  },
+  "QSYM": {
+    "epsGrowthQuarterlyYoy": 5.0,
+    "revenueGrowthQuarterlyYoy": 3.0
+  },
+  "QUNX": {
+    "epsGrowthQuarterlyYoy": 4.0,
+    "revenueGrowthQuarterlyYoy": 2.0
+  },
+  "QSML": {
+    "epsGrowthQuarterlyYoy": 8.0,
+    "revenueGrowthQuarterlyYoy": 6.0
+  }
+}

@@ -79,13 +79,14 @@ exclude_also = [
 
 # ---------------------------------------------------------------- mutmut (money modules)
 [tool.mutmut]
-paths_to_mutate = [
+source_paths = [
     "scanner/core/risk/",
     "scanner/core/allocation/",
     "scanner/core/execution/",
     "scanner/core/positions/",
+    "scanner/adapters/alpaca_paper.py",
 ]
-tests_dir = ["tests/"]
+pytest_add_cli_args_test_selection = ["tests/"]
 also_copy = ["scanner/", "scripts/", "pyproject.toml"]
 
 # ---------------------------------------------------------------- lint / types
@@ -131,3 +132,6 @@ forbidden_modules = [
     "pandas_market_calendars", "mplfinance",
 ]
 allow_indirect_imports = true
+
+[tool.ruff.lint.isort]
+known-first-party = ["scanner", "scripts", "tests"]
