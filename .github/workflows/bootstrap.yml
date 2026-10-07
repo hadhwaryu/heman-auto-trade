@@ -1,0 +1,56 @@
+# SPEC §3: bootstrap ~600 sessions of history (EMA200 warm-up). Manual; resumable.
+name: bootstrap
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: state-writer
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Check out the state branch
+        run: |
+          set -euo pipefail
+          wt="$RUNNER_TEMP/state-wt"
+          if git ls-remote --exit-code --heads origin state >/dev/null; then
+            git fetch --depth 1 origin state
+            git worktree add -B state "$wt" FETCH_HEAD
+          else
+            git worktree add --detach "$wt"
+            git -C "$wt" checkout --orphan state
+            git -C "$wt" rm -rfq .
+          fi
+
+      - name: Bootstrap history
+        env:
+          MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+        run: uv run python -m scanner.app.data_update bootstrap --root "$RUNNER_TEMP/state-wt"
+
+      - name: Commit the cache to the state branch
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/state-wt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cache
+          git commit -m "bootstrap: daily bar cache" || echo "nothing new"
+          git push origin state
