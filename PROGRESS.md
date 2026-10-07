@@ -120,6 +120,8 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
   - Breakout levels are exact Decimals; §11.1 directional rounding happens in core/risk (T6/T7).
   - Expiry = the next session's date (09:25 ET applied in T7).
 - **Golden candidates (T4 Done-when):** proposing ≥ 3 positive and 3 negative historical goldens per strategy needs real replay data. That's blocked until the Actions secrets exist and bootstrap runs, so it's deferred to a follow-up.
+- **Trader-approved test change:** T3's placeholder tests in `tests/unit/app/test_strategy_loader.py` asserted that BRK/LBO/VCP/FORMING/MOVERS raise `NotImplementedError`. T4 replaced them by design. With the trader's OK, the "detect raises" case now covers only the catalyst placeholders (until T5), and the feeder test keeps its key/code checks without the raise. No assertion about existing behaviour was weakened.
+- **Plugins are stateless:** each candidate carries its evaluation and the full config in `Candidate.data`, so `levels`/`checklist`/`score_inputs` need no plugin state.
 - **Branching:** T4 is stacked on `t3-plugins` (PRs #5→#6→#7 await the trader's merge).
 
 

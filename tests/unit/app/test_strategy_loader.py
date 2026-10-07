@@ -216,6 +216,9 @@ STRATEGY_PLACEHOLDERS = [
     ("breakout.lbo", "LBO", "Base Breakout"),
 ]
 FEEDER_PLACEHOLDERS = [("feeders.forming", "FORMING"), ("feeders.movers", "MOVERS")]
+# Trader-approved change (2026-10-07, T4): BRK/LBO/VCP and the feeders became real in T4, so
+# only the catalyst strategies are still placeholders that must raise (until T5).
+STILL_PLACEHOLDERS = [p for p in STRATEGY_PLACEHOLDERS if p[0].startswith("catalyst.")]
 
 
 def test_real_config_loads_with_spec_states() -> None:
@@ -243,7 +246,7 @@ def test_strategy_placeholder_metadata(key: str, code: str, pack: str) -> None:
     assert isinstance(plugin.version, str) and plugin.version
 
 
-@pytest.mark.parametrize(("key", "code", "pack"), STRATEGY_PLACEHOLDERS)
+@pytest.mark.parametrize(("key", "code", "pack"), STILL_PLACEHOLDERS)
 def test_strategy_placeholder_detect_not_implemented(key: str, code: str, pack: str) -> None:
     cfg = load_config()
     plugin = load_registry(cfg).plugins[key]
@@ -256,8 +259,6 @@ def test_feeder_placeholder(key: str, code: str) -> None:
     cfg = load_config()
     feeder = next(f for f in load_registry(cfg).feeders.values() if f.key == key)
     assert feeder.code == code
-    with pytest.raises(NotImplementedError):
-        feeder.detect(FEATURES, _ctx_for(cfg)(key))
 
 
 def test_real_registry_does_not_silently_scan() -> None:
