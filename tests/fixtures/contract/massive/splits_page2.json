@@ -1,0 +1,8 @@
+{
+  "request_id": "1a1b2c3d4e5f60718293a4b5c6d7e8f9",
+  "results": [
+    {"adjustment_type": "reverse_split", "execution_date": "2026-09-24", "historical_adjustment_factor": 10, "id": "E90a77bdf742661741ed7c8fc086415f0457c2816c45899d73aaa88bdc8ff6025", "split_from": 10, "split_to": 1, "ticker": "REVS"},
+    {"adjustment_type": "forward_split", "execution_date": "2026-09-25", "historical_adjustment_factor": 0.666667, "id": "Eaaa77bdf742661741ed7c8fc086415f0457c2816c45899d73aaa88bdc8ff6026", "split_from": 2, "split_to": 3, "ticker": "THRE"}
+  ],
+  "status": "OK"
+}

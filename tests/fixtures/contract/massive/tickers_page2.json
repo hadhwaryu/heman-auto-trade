@@ -1,0 +1,8 @@
+{
+  "count": 1,
+  "request_id": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "results": [
+    {"active": true, "cik": "0001046179", "composite_figi": "BBG000BD8PN9", "currency_name": "usd", "last_updated_utc": "2026-09-25T00:00:00Z", "locale": "us", "market": "stocks", "name": "Taiwan Semiconductor Manufacturing Co., Ltd.", "primary_exchange": "XNYS", "share_class_figi": "BBG001S5TZJ6", "ticker": "TSM", "type": "ADRC"}
+  ],
+  "status": "OK"
+}

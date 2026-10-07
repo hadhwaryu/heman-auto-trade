@@ -1,0 +1,13 @@
+{
+  "metric": {
+    "10DayAverageTradingVolume": 54.12,
+    "52WeekHigh": 260.1,
+    "epsGrowthQuarterlyYoy": 12.47,
+    "epsGrowthTTMYoy": 9.8,
+    "revenueGrowthQuarterlyYoy": 6.07,
+    "revenueGrowthTTMYoy": 4.2
+  },
+  "metricType": "all",
+  "series": {"annual": {}, "quarterly": {}},
+  "symbol": "AAPL"
+}

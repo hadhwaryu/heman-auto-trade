@@ -1,0 +1,17 @@
+{
+  "count": 1,
+  "request_id": "931afdb0b8078549fed053476984947a",
+  "results": [
+    {
+      "article_url": "https://www.example.invalid/uber-guidance",
+      "author": "Staff",
+      "description": "Uber raises full-year guidance.",
+      "id": "9ec638777ca03b553ae516761c2a22ba2fdd2f37befae3ab6fdab74e9e5193ec",
+      "published_utc": "2026-09-25T12:00:00Z",
+      "publisher": {"homepage_url": "https://www.example.invalid/", "name": "Example Wire"},
+      "tickers": ["UBER"],
+      "title": "Uber raises guidance"
+    }
+  ],
+  "status": "OK"
+}
