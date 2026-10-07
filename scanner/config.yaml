@@ -66,7 +66,6 @@ features:
   week52_sessions: 252            # 52-week high/low window (§8.2, §8.3)
   breadth_min_history_sessions: 50
   breadth_ema_period: 50
-  sector_rs_buckets: 3            # sector RS ranked into thirds
   cap_small_max: "2000000000"     # SMALL < $2B
   cap_large_min: "10000000000"    # LARGE > $10B
   index_ticker: QQQ
