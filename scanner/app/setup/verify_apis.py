@@ -134,9 +134,7 @@ def check_secrets(env: Mapping[str, str]) -> list[Check]:
         if not value:
             checks.append(Check(f"secret:{name}", "FAIL", "missing or empty"))
         elif name in _RANDOM_SECRETS and not _RANDOM_SECRET_RE.fullmatch(value):
-            checks.append(
-                Check(f"secret:{name}", "FAIL", "must be exactly 64 letters and digits")
-            )
+            checks.append(Check(f"secret:{name}", "FAIL", "must be exactly 64 letters and digits"))
         else:
             checks.append(Check(f"secret:{name}", "PASS", "present"))
     return checks
@@ -393,8 +391,56 @@ class _Alpaca:
             raise RuntimeError(f"latest trade: HTTP {response.status_code}")
         return Decimal(str(response.json()["trade"]["p"]))
 
-    def cancel(self, order_id: str) -> None:
-        self.request("DELETE", f"/v2/orders/{order_id}")
+
+@dataclass
+class _Probe:
+    """What the probes left at the broker; cleanup undoes all of it, even after an error."""
+
+    api: _Alpaca
+    symbol: str
+    prefix: str
+    open_orders: list[str] = field(default_factory=list)
+    bought: bool = False
+
+    def place(self, body: Mapping[str, Any]) -> requests.Response:
+        response = self.api.request("POST", "/v2/orders", json_body=dict(body))
+        if response.status_code == 200:
+            self.open_orders.append(str(response.json()["id"]))
+        return response
+
+    def cancel(self, order_id: str) -> bool:
+        response = self.api.request("DELETE", f"/v2/orders/{order_id}")
+        if response.status_code in (200, 204):
+            self.open_orders.remove(order_id)
+            return True
+        return False
+
+    def cleanup(self) -> list[Check]:
+        problems = [oid for oid in list(self.open_orders) if not self.cancel(oid)]
+        if self.bought:
+            sell = self.api.request(
+                "POST",
+                "/v2/orders",
+                json_body={
+                    "symbol": self.symbol,
+                    "qty": "1",
+                    "side": "sell",
+                    "type": "market",
+                    "time_in_force": "day",
+                    "client_order_id": f"{self.prefix}-sell",
+                },
+            )
+            if sell.status_code != 200:
+                problems.append(f"probe share not sold (HTTP {sell.status_code})")
+        if problems:
+            return [
+                Check(
+                    "alpaca:cleanup",
+                    "FAIL",
+                    "probe leftovers need manual cleanup: " + ", ".join(problems),
+                )
+            ]
+        return []
 
 
 def _message(response: requests.Response) -> str:
@@ -440,19 +486,38 @@ def check_alpaca(
         return checks, answers
     checks.append(Check("alpaca:paper_account", "PASS", "active paper account"))
 
+    probe = _Probe(api, symbol, f"ms-verify-{run_id}")
+    try:
+        _run_probes(probe, far_mult, sleep, fill_wait_seconds, checks, answers)
+    except Exception as exc:
+        checks.append(Check("alpaca:error", "FAIL", f"{type(exc).__name__}: {exc}"))
+    finally:
+        checks.extend(probe.cleanup())
+    return checks, answers
+
+
+def _run_probes(
+    probe: _Probe,
+    far_mult: Decimal,
+    sleep: Callable[[float], None],
+    fill_wait_seconds: int,
+    checks: list[Check],
+    answers: dict[str, Any],
+) -> None:
+    api, symbol, prefix = probe.api, probe.symbol, probe.prefix
+
     # 2-3. Broker clock and a price to stay far from.
-    clock_body = api.request("GET", "/v2/clock").json()
-    is_open = bool(clock_body.get("is_open"))
+    clock_response = api.request("GET", "/v2/clock")
+    if clock_response.status_code != 200:
+        raise RuntimeError(f"broker clock: HTTP {clock_response.status_code}")
+    is_open = bool(clock_response.json().get("is_open"))
     price = api.last_price(symbol)
     far_up = _ceil_cent(price * far_mult)
     far_down = _floor_cent(price / far_mult)
-    prefix = f"ms-verify-{run_id}"
 
     # 4. Is a stop_limit entry accepted inside order_class=oto? (§12.3 a vs a′)
-    oto = api.request(
-        "POST",
-        "/v2/orders",
-        json_body={
+    oto = probe.place(
+        {
             "symbol": symbol,
             "qty": "1",
             "side": "buy",
@@ -463,12 +528,12 @@ def check_alpaca(
             "order_class": "oto",
             "stop_loss": {"stop_price": str(far_down)},
             "client_order_id": f"{prefix}-oto",
-        },
+        }
     )
     if oto.status_code == 200:
         answers["oto_stop_limit"] = True
         checks.append(Check("alpaca:oto_stop_limit", "PASS", "accepted: use plan step a"))
-        api.cancel(oto.json()["id"])
+        probe.cancel(oto.json()["id"])
     elif oto.status_code == 422:
         answers["oto_stop_limit"] = False
         checks.append(
@@ -491,19 +556,18 @@ def check_alpaca(
         "limit_price": str(far_down),
         "client_order_id": f"{prefix}-dup",
     }
-    first = api.request("POST", "/v2/orders", json_body=dup_body)
+    first = probe.place(dup_body)
     if first.status_code != 200:
         raise RuntimeError(f"probe limit order: HTTP {first.status_code}")
     order_a = first.json()
     second = api.request("POST", "/v2/orders", json_body=dup_body)
-    to_cancel = [order_a["id"]]
     if second.status_code == 422:
         answers["duplicate_client_order_id"] = "rejected_422"
     elif second.status_code == 200 and second.json().get("id") == order_a["id"]:
         answers["duplicate_client_order_id"] = "returned_existing"
     elif second.status_code == 200:
         answers["duplicate_client_order_id"] = "created_duplicate"
-        to_cancel.append(second.json()["id"])
+        probe.open_orders.append(str(second.json()["id"]))
     if answers["duplicate_client_order_id"] is None:
         checks.append(
             Check("alpaca:duplicate_client_order_id", "FAIL", f"HTTP {second.status_code}")
@@ -527,51 +591,54 @@ def check_alpaca(
         status = str(order_a.get("status"))
         answers["after_hours_day_queue"] = status in _QUEUED_STATUSES
         checks.append(Check("alpaca:after_hours_queue", "PASS", f"order status {status}"))
-    for order_id in to_cancel:
-        api.cancel(order_id)
+    for order_id in list(probe.open_orders):
+        probe.cancel(order_id)
 
     # 7-10. OCO on a position, then PATCH its stop leg.
-    checks.extend(_probe_oco(api, symbol, far_up, far_down, prefix, is_open, sleep,
-                             fill_wait_seconds, answers))  # fmt: skip
-    return checks, answers
+    checks.extend(_probe_oco(probe, far_up, far_down, is_open, sleep, fill_wait_seconds, answers))
 
 
 def _probe_oco(
-    api: _Alpaca,
-    symbol: str,
+    probe: _Probe,
     far_up: Decimal,
     far_down: Decimal,
-    prefix: str,
     is_open: bool,
     sleep: Callable[[float], None],
     fill_wait_seconds: int,
     answers: dict[str, Any],
 ) -> list[Check]:
-    bought = False
+    api, symbol, prefix = probe.api, probe.symbol, probe.prefix
     position = api.request("GET", f"/v2/positions/{symbol}")
-    has_position = position.status_code == 200 and Decimal(str(position.json()["qty"])) >= 1
-    if not has_position:
-        if not is_open:
-            detail = "needs an open market to hold a position"
+    if position.status_code == 200:
+        free = Decimal(str(position.json().get("qty_available", "0")))
+        if free < 1:
+            # Every existing share is held by working orders; an OCO would be rejected for
+            # quantity, which says nothing about OCO support.
+            detail = "existing position has no free shares (held by working orders)"
             return [
                 Check("alpaca:oco_on_position", "SKIP", detail),
                 Check("alpaca:patch_oco_stop_leg", "SKIP", detail),
             ]
-        buy = api.request(
-            "POST",
-            "/v2/orders",
-            json_body={
+    elif not is_open:
+        detail = "needs an open market to hold a position"
+        return [
+            Check("alpaca:oco_on_position", "SKIP", detail),
+            Check("alpaca:patch_oco_stop_leg", "SKIP", detail),
+        ]
+    else:
+        buy = probe.place(
+            {
                 "symbol": symbol,
                 "qty": "1",
                 "side": "buy",
                 "type": "market",
                 "time_in_force": "day",
                 "client_order_id": f"{prefix}-buy",
-            },
+            }
         )
         if buy.status_code != 200:
             raise RuntimeError(f"probe buy: HTTP {buy.status_code}")
-        buy_id = buy.json()["id"]
+        buy_id = str(buy.json()["id"])
         filled = False
         for attempt in range(fill_wait_seconds):
             if attempt:
@@ -580,19 +647,18 @@ def _probe_oco(
                 filled = True
                 break
         if not filled:
-            api.cancel(buy_id)
+            probe.cancel(buy_id)
             detail = "probe buy did not fill"
             return [
                 Check("alpaca:oco_on_position", "FAIL", detail),
                 Check("alpaca:patch_oco_stop_leg", "FAIL", detail),
             ]
-        bought = True
+        probe.open_orders.remove(buy_id)
+        probe.bought = True
 
     checks: list[Check] = []
-    oco = api.request(
-        "POST",
-        "/v2/orders",
-        json_body={
+    oco = probe.place(
+        {
             "symbol": symbol,
             "qty": "1",
             "side": "sell",
@@ -602,11 +668,11 @@ def _probe_oco(
             "take_profit": {"limit_price": str(far_up)},
             "stop_loss": {"stop_price": str(far_down)},
             "client_order_id": f"{prefix}-oco",
-        },
+        }
     )
     oco_id: str | None = None
     if oco.status_code == 200:
-        oco_id = oco.json()["id"]
+        oco_id = str(oco.json()["id"])
         answers["oco_on_position"] = True
         checks.append(Check("alpaca:oco_on_position", "PASS", "accepted"))
     elif oco.status_code == 422:
@@ -617,12 +683,15 @@ def _probe_oco(
 
     if oco_id is None:
         checks.append(Check("alpaca:patch_oco_stop_leg", "SKIP", "no OCO to patch"))
+        return checks
+    nested = api.request("GET", f"/v2/orders/{oco_id}", params={"nested": "true"}).json()
+    stop_legs = [leg for leg in nested.get("legs") or [] if leg.get("type") == "stop"]
+    if not stop_legs:
+        checks.append(Check("alpaca:patch_oco_stop_leg", "FAIL", "OCO has no stop leg"))
     else:
-        nested = api.request("GET", f"/v2/orders/{oco_id}", params={"nested": "true"}).json()
-        stop_leg = next(leg for leg in nested.get("legs") or [] if leg.get("type") == "stop")
         patch = api.request(
             "PATCH",
-            f"/v2/orders/{stop_leg['id']}",
+            f"/v2/orders/{stop_legs[0]['id']}",
             json_body={"stop_price": str(far_down + _CENT)},
         )
         if patch.status_code == 200:
@@ -634,24 +703,8 @@ def _probe_oco(
                 Check("alpaca:patch_oco_stop_leg", "PASS", f"rejected ({_message(patch)})")
             )
         else:
-            checks.append(
-                Check("alpaca:patch_oco_stop_leg", "FAIL", f"HTTP {patch.status_code}")
-            )
-        api.cancel(oco_id)
-
-    if bought:
-        api.request(
-            "POST",
-            "/v2/orders",
-            json_body={
-                "symbol": symbol,
-                "qty": "1",
-                "side": "sell",
-                "type": "market",
-                "time_in_force": "day",
-                "client_order_id": f"{prefix}-sell",
-            },
-        )
+            checks.append(Check("alpaca:patch_oco_stop_leg", "FAIL", f"HTTP {patch.status_code}"))
+    probe.cancel(oco_id)
     return checks
 
 

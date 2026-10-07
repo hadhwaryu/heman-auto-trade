@@ -49,6 +49,7 @@ features:
     21: 1M
     63: 3M
     126: 6M
+  week52_sessions: 252            # 52-week high/low window (§8.2, §8.3)
   breadth_min_history_sessions: 50
   breadth_ema_period: 50
   sector_rs_buckets: 3            # sector RS ranked into thirds
@@ -80,7 +81,6 @@ catalyst:
     earnings_amc_offset_sessions: 1   # AMC report on T-1
     fallback_8k_item: "2.02"          # Results of Operations
     news_lookback_hours: 18
-    news_line_lookback_days: 7
     classifier_labels: [guidance, fda, contract, m_and_a, analyst, other]
     classifier_temperature: 0
     news_summary_max_words: 12
@@ -136,7 +136,6 @@ breakout:
     high_lookback_sessions: 65
     max_depth_pct: 30
     near_52w_high_mult: 0.85
-    week52_sessions: 252
     prior_return_sessions: 126
     min_prior_return_pct: 30
     renewable: true
@@ -267,6 +266,10 @@ telegram:
 # ---------------------------------------------------------------- journal (§18)
 journal:
   slippage_bps: 10
+
+# ---------------------------------------------------------------- weekly export (§27)
+weekly_export:
+  leaders_min_rs_rank: 90         # LEADERS section: RS >= 90
 
 # ---------------------------------------------------------------- validation (§19)
 validation:
