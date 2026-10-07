@@ -37,6 +37,10 @@ def key_bars(history: pd.DataFrame, key: str, as_of: date) -> pd.DataFrame:
     return rows.sort_values("date")
 
 
+def has_bar_on(bars: pd.DataFrame, as_of: date) -> bool:
+    return not bars.empty and pd.to_datetime(bars["date"]).dt.date.iloc[-1] == as_of
+
+
 def earnings_soon(ticker: str, context: Context, sessions: int) -> bool:
     """Earnings on today or one of the next `sessions` sessions (in at 10, out at 11)."""
     when = context.extra.get("next_earnings", {}).get(ticker)
@@ -70,9 +74,9 @@ def checklist(c: Candidate) -> list[CheckItem]:
 
 def make_levels(
     pivot: Decimal, stop: Decimal, h: float | None, low: float | None, expiry: date | None,
-    t2_mult: Decimal,
+    t2_mult: Decimal, t1_r_mult: Decimal,
 ) -> Levels:  # fmt: skip
-    t1 = pivot + 2 * (pivot - stop)
+    t1 = pivot + t1_r_mult * (pivot - stop)  # §11.3 ticket preview: buy stop + 2R
     t2 = (
         None
         if h is None or low is None
@@ -129,9 +133,11 @@ class BreakoutPlugin:
 
     def levels(self, c: Candidate) -> Levels:
         ev: Evaluation = c.data["evaluation"]
-        mult = Decimal(str(c.data["config"]["risk"]["t2_range_mult"]))
+        risk = c.data["config"]["risk"]
+        mult = Decimal(str(risk["t2_range_mult"]))
+        r_mult = Decimal(str(risk["t1_r_mult"]))
         return make_levels(pivot_of(ev), self.stop_loss(c), ev.values.get("H"), self.t2_low(c),
-                           c.data["expiry"], mult)  # fmt: skip
+                           c.data["expiry"], mult, r_mult)  # fmt: skip
 
     def checklist(self, c: Candidate) -> list[CheckItem]:
         return checklist(c)
@@ -167,8 +173,8 @@ def detect_with(
         if not is_member(row):
             continue
         bars = key_bars(context.history, str(row["key"]), context.as_of)
-        if bars.empty:
-            continue
+        if not has_bar_on(bars, context.as_of):
+            continue  # no bar today: never use yesterday's low or volume
         ev = evaluator(row, bars, cfg)
         if not ev.passed or (exclude is not None and exclude(row, bars)):
             continue

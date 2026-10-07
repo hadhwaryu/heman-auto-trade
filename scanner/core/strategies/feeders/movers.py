@@ -9,7 +9,7 @@ import pandas as pd
 
 from scanner.core.features.compare import at_least
 from scanner.core.strategies.base import Candidate, Context
-from scanner.core.strategies.breakout.plugin_base import is_member, key_bars
+from scanner.core.strategies.breakout.plugin_base import has_bar_on, is_member, key_bars
 
 
 class MoversFeeder:
@@ -32,8 +32,8 @@ class MoversFeeder:
             if not prior or not adv:
                 continue
             bars = key_bars(context.history, str(row["key"]), context.as_of)
-            if bars.empty:
-                continue
+            if not has_bar_on(bars, context.as_of):
+                continue  # no bar today: never use yesterday's volume
             volume = float(bars["volume"].iloc[-1])
             change = (close / prior - 1) * 100
             if (

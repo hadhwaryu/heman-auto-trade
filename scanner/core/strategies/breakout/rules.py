@@ -345,12 +345,13 @@ def evaluate_vcp(
     highs, lows, closes, vols = _series(bars)
     close = _num(row, "close")
     adr = _num(row, "adr_pct")
-    e50, e150, e200 = _num(row, "ema50"), _num(row, "ema150"), _num(row, "ema200")
+    fast, mid, slow = (int(p) for p in v["ema_stack"])  # §8.3 rule 1: EMA50 > EMA150 > EMA200
+    e50, e150, e200 = _num(row, f"ema{fast}"), _num(row, f"ema{mid}"), _num(row, f"ema{slow}")
     rules: list[RuleResult] = []
     values: dict[str, Any] = {"today_low": lows[-1] if lows else None}
 
     look = int(v["ema200_rising_lookback_sessions"])
-    series200 = ema(closes, 200)
+    series200 = ema(closes, slow)
     rising200 = (
         len(series200) > look
         and series200[-1] is not None
