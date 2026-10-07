@@ -88,6 +88,8 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Session counting (agent's reading):** an N-session return is close_t / close_(t−N) − 1, so it needs N+1 bars. "Sessions of history" in §5's short-history rule means the number of such returns (bars − 1). Under 63 → no RS rank; 63–251 → available terms reweighted; 252 or more → full RS.
 - **Windows:** ADR%, Range% means and volume means include today (trader decision, T0); ADV/ADV$ exclude today. A window without enough bars gives `None`, never a partial mean.
 - **NEGLECTED volume signal:** "volume > 2× ADV" in the prior 60 sessions is checked against each session's own ADV (rolling, prior 20 excluding that day).
+- **Trader decision, no breadth:** when breadth50 can't be computed (no member with ≥ 50 sessions), the night runs at `market.breadth_unavailable_level` (DEFENSIVE, ×0.25), and the header flag is `breadth n/a` instead of a BREADTH DISAGREE comparison.
+- **Breadth counts bars:** breadth50's "≥ 50 sessions" means ≥ 50 bars (EMA50 exists from 50 bars), whereas the RS short-history rule counts returns (bars − 1).
 - **Branching:** T2 is stacked on `t1-data-layer` while PR #5 awaits the trader's merge.
 - **Trader decision, NEGLECTED (§7.2):** with no EMA200 (fewer than 200 sessions, so SHORT EMA200 still counts), the third signal is dropped entirely and the stock is NEGLECTED only if both remaining signals are true ("2 of the remaining 2").
 
