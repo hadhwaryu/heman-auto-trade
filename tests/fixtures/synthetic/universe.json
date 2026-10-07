@@ -1,0 +1,802 @@
+[
+  {
+    "ticker": "QBRK",
+    "cik": "0009794171",
+    "name": "QBRK Robotics Inc",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 4200000000,
+    "sic": "3559",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "QFAI",
+    "cik": "0008663705",
+    "name": "QFAI Semiconductor Corp",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 18500000000,
+    "sic": "3674",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "QERN",
+    "cik": "0003500401",
+    "name": "QERN Software Inc",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 7800000000,
+    "sic": "7372",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "QLSE",
+    "cik": "0001718135",
+    "name": "QLSE Apparel Group",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 2300000000,
+    "sic": "5651",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "QVOL",
+    "cik": "0008086184",
+    "name": "QVOL Energy Systems",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 5100000000,
+    "sic": "1311",
+    "sector": "Energy"
+  },
+  {
+    "ticker": "QMEG",
+    "cik": "0003516347",
+    "name": "QMEG Platforms Inc",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 450000000000,
+    "sic": "7370",
+    "sector": "Communication Services"
+  },
+  {
+    "ticker": "QTHN",
+    "cik": "0004608813",
+    "name": "QTHN Biosciences Inc",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 850000000,
+    "sic": "2836",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "QEXT",
+    "cik": "0005709121",
+    "name": "QEXT Materials Corp",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 3400000000,
+    "sic": "2800",
+    "sector": "Materials"
+  },
+  {
+    "ticker": "QNEG",
+    "cik": "0001529506",
+    "name": "QNEG Data Systems Inc",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 1600000000,
+    "sic": "7372",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "QHOT",
+    "cik": "0006949380",
+    "name": "QHOT Therapeutics Inc",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 2900000000,
+    "sic": "2834",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "QSYM",
+    "cik": "0003669506",
+    "name": "QSYM Cloud Corp",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 1100000000,
+    "sic": "7372",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "QUNX",
+    "cik": "0005802765",
+    "name": "QUNX Power & Light Co",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 4400000000,
+    "sic": "4911",
+    "sector": "Utilities"
+  },
+  {
+    "ticker": "QSML",
+    "cik": "0005335809",
+    "name": "QSML Machinery Inc",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 1300000000,
+    "sic": "3560",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "QDEL",
+    "cik": "0008241788",
+    "name": "QDEL Consumer Brands Inc",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 2100000000,
+    "sic": "2080",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "QFLD",
+    "cik": "0007019561",
+    "name": "QFLD Financial Corp",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 3000000000,
+    "sic": "6022",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "QQQ",
+    "cik": "0006937058",
+    "name": "Invesco QQQ Trust",
+    "type": "ETF",
+    "exchange": "NASDAQ",
+    "market_cap": null,
+    "sic": null,
+    "sector": null
+  },
+  {
+    "ticker": "FAAA",
+    "cik": "0007962504",
+    "name": "Filler FAAA Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 4441000000,
+    "sic": "7372",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "FAAB",
+    "cik": "0009430514",
+    "name": "Filler FAAB Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 48430000000,
+    "sic": "2834",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "FAAC",
+    "cik": "0001228580",
+    "name": "Filler FAAC Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 4984000000,
+    "sic": "6022",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "FAAD",
+    "cik": "0003296199",
+    "name": "Filler FAAD Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 17887000000,
+    "sic": "3560",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "FAAE",
+    "cik": "0002832849",
+    "name": "Filler FAAE Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 14404000000,
+    "sic": "5651",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "FAAF",
+    "cik": "0007631147",
+    "name": "Filler FAAF Holdings",
+    "type": "ADRC",
+    "exchange": "NYSE",
+    "market_cap": 5085000000,
+    "sic": "2080",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "FAAG",
+    "cik": "0008917053",
+    "name": "Filler FAAG Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 1025000000,
+    "sic": "1311",
+    "sector": "Energy"
+  },
+  {
+    "ticker": "FAAH",
+    "cik": "0008134700",
+    "name": "Filler FAAH Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 6825000000,
+    "sic": "4911",
+    "sector": "Utilities"
+  },
+  {
+    "ticker": "FAAJ",
+    "cik": "0004280448",
+    "name": "Filler FAAJ Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 2796000000,
+    "sic": "2800",
+    "sector": "Materials"
+  },
+  {
+    "ticker": "FAAK",
+    "cik": "0008798358",
+    "name": "Filler FAAK Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 1614000000,
+    "sic": "4813",
+    "sector": "Communication Services"
+  },
+  {
+    "ticker": "FAAL",
+    "cik": "0005297973",
+    "name": "Filler FAAL Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 12656000000,
+    "sic": "6798",
+    "sector": "Real Estate"
+  },
+  {
+    "ticker": "FAAM",
+    "cik": "0007767971",
+    "name": "Filler FAAM Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 45880000000,
+    "sic": "7372",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "FAAN",
+    "cik": "0004213273",
+    "name": "Filler FAAN Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 1361000000,
+    "sic": "2834",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "FAAP",
+    "cik": "0001890426",
+    "name": "Filler FAAP Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 48772000000,
+    "sic": "6022",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "FAAR",
+    "cik": "0001620758",
+    "name": "Filler FAAR Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 2029000000,
+    "sic": "3560",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "FAAS",
+    "cik": "0004922624",
+    "name": "Filler FAAS Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 8555000000,
+    "sic": "5651",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "FAAT",
+    "cik": "0005675299",
+    "name": "Filler FAAT Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 1981000000,
+    "sic": "2080",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "FAAU",
+    "cik": "0002820469",
+    "name": "Filler FAAU Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 1392000000,
+    "sic": "1311",
+    "sector": "Energy"
+  },
+  {
+    "ticker": "FAAV",
+    "cik": "0001006031",
+    "name": "Filler FAAV Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 1693000000,
+    "sic": "4911",
+    "sector": "Utilities"
+  },
+  {
+    "ticker": "FAAW",
+    "cik": "0003037849",
+    "name": "Filler FAAW Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 1079000000,
+    "sic": "2800",
+    "sector": "Materials"
+  },
+  {
+    "ticker": "FAAX",
+    "cik": "0009806088",
+    "name": "Filler FAAX Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 8561000000,
+    "sic": "4813",
+    "sector": "Communication Services"
+  },
+  {
+    "ticker": "FAAY",
+    "cik": "0005292126",
+    "name": "Filler FAAY Holdings",
+    "type": "ADRC",
+    "exchange": "NYSE",
+    "market_cap": 1110000000,
+    "sic": "6798",
+    "sector": "Real Estate"
+  },
+  {
+    "ticker": "FAAZ",
+    "cik": "0004391524",
+    "name": "Filler FAAZ Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 10205000000,
+    "sic": "7372",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "FABA",
+    "cik": "0007187595",
+    "name": "Filler FABA Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 56729000000,
+    "sic": "2834",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "FABB",
+    "cik": "0004557873",
+    "name": "Filler FABB Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 3443000000,
+    "sic": "6022",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "FABC",
+    "cik": "0003876263",
+    "name": "Filler FABC Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 18124000000,
+    "sic": "3560",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "FABD",
+    "cik": "0005608900",
+    "name": "Filler FABD Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 1479000000,
+    "sic": "5651",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "FABE",
+    "cik": "0004778514",
+    "name": "Filler FABE Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 7900000000,
+    "sic": "2080",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "FABF",
+    "cik": "0007818472",
+    "name": "Filler FABF Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 43177000000,
+    "sic": "1311",
+    "sector": "Energy"
+  },
+  {
+    "ticker": "FABG",
+    "cik": "0005084542",
+    "name": "Filler FABG Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 47380000000,
+    "sic": "4911",
+    "sector": "Utilities"
+  },
+  {
+    "ticker": "FABH",
+    "cik": "0009160303",
+    "name": "Filler FABH Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 31172000000,
+    "sic": "2800",
+    "sector": "Materials"
+  },
+  {
+    "ticker": "FABJ",
+    "cik": "0001034627",
+    "name": "Filler FABJ Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 2959000000,
+    "sic": "4813",
+    "sector": "Communication Services"
+  },
+  {
+    "ticker": "FABK",
+    "cik": "0004592981",
+    "name": "Filler FABK Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 3049000000,
+    "sic": "6798",
+    "sector": "Real Estate"
+  },
+  {
+    "ticker": "FABL",
+    "cik": "0003104438",
+    "name": "Filler FABL Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 4183000000,
+    "sic": "7372",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "FABM",
+    "cik": "0006251808",
+    "name": "Filler FABM Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 3165000000,
+    "sic": "2834",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "FABN",
+    "cik": "0008644698",
+    "name": "Filler FABN Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 8797000000,
+    "sic": "6022",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "FABP",
+    "cik": "0008852665",
+    "name": "Filler FABP Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 1625000000,
+    "sic": "3560",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "FABR",
+    "cik": "0006142421",
+    "name": "Filler FABR Holdings",
+    "type": "ADRC",
+    "exchange": "NYSE",
+    "market_cap": 20628000000,
+    "sic": "5651",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "FABS",
+    "cik": "0004658563",
+    "name": "Filler FABS Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 6330000000,
+    "sic": "2080",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "FABT",
+    "cik": "0006528992",
+    "name": "Filler FABT Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 4813000000,
+    "sic": "1311",
+    "sector": "Energy"
+  },
+  {
+    "ticker": "FABU",
+    "cik": "0008743094",
+    "name": "Filler FABU Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 57765000000,
+    "sic": "4911",
+    "sector": "Utilities"
+  },
+  {
+    "ticker": "FABV",
+    "cik": "0006653836",
+    "name": "Filler FABV Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 1211000000,
+    "sic": "2800",
+    "sector": "Materials"
+  },
+  {
+    "ticker": "FABW",
+    "cik": "0008004634",
+    "name": "Filler FABW Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 14190000000,
+    "sic": "4813",
+    "sector": "Communication Services"
+  },
+  {
+    "ticker": "FABX",
+    "cik": "0003012427",
+    "name": "Filler FABX Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 27489000000,
+    "sic": "6798",
+    "sector": "Real Estate"
+  },
+  {
+    "ticker": "FABY",
+    "cik": "0007409949",
+    "name": "Filler FABY Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 59174000000,
+    "sic": "7372",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "FABZ",
+    "cik": "0004406951",
+    "name": "Filler FABZ Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 9238000000,
+    "sic": "2834",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "FACA",
+    "cik": "0006902922",
+    "name": "Filler FACA Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 4159000000,
+    "sic": "6022",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "FACB",
+    "cik": "0002466992",
+    "name": "Filler FACB Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 3520000000,
+    "sic": "3560",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "FACC",
+    "cik": "0001257510",
+    "name": "Filler FACC Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 10683000000,
+    "sic": "5651",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "FACD",
+    "cik": "0007675077",
+    "name": "Filler FACD Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 6137000000,
+    "sic": "2080",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "FACE",
+    "cik": "0001130771",
+    "name": "Filler FACE Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 18227000000,
+    "sic": "1311",
+    "sector": "Energy"
+  },
+  {
+    "ticker": "FACF",
+    "cik": "0009090665",
+    "name": "Filler FACF Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 1230000000,
+    "sic": "4911",
+    "sector": "Utilities"
+  },
+  {
+    "ticker": "FACG",
+    "cik": "0001199871",
+    "name": "Filler FACG Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 54552000000,
+    "sic": "2800",
+    "sector": "Materials"
+  },
+  {
+    "ticker": "FACH",
+    "cik": "0009051374",
+    "name": "Filler FACH Holdings",
+    "type": "ADRC",
+    "exchange": "NYSE",
+    "market_cap": 50686000000,
+    "sic": "4813",
+    "sector": "Communication Services"
+  },
+  {
+    "ticker": "FACJ",
+    "cik": "0003785090",
+    "name": "Filler FACJ Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 39121000000,
+    "sic": "6798",
+    "sector": "Real Estate"
+  },
+  {
+    "ticker": "FACK",
+    "cik": "0006553428",
+    "name": "Filler FACK Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 16539000000,
+    "sic": "7372",
+    "sector": "Technology"
+  },
+  {
+    "ticker": "FACL",
+    "cik": "0006620727",
+    "name": "Filler FACL Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 3539000000,
+    "sic": "2834",
+    "sector": "Health Care"
+  },
+  {
+    "ticker": "FACM",
+    "cik": "0004316321",
+    "name": "Filler FACM Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 4474000000,
+    "sic": "6022",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "FACN",
+    "cik": "0003923227",
+    "name": "Filler FACN Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 47957000000,
+    "sic": "3560",
+    "sector": "Industrials"
+  },
+  {
+    "ticker": "FACP",
+    "cik": "0009116856",
+    "name": "Filler FACP Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 2775000000,
+    "sic": "5651",
+    "sector": "Consumer Discretionary"
+  },
+  {
+    "ticker": "FACR",
+    "cik": "0007168852",
+    "name": "Filler FACR Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 38703000000,
+    "sic": "2080",
+    "sector": "Consumer Staples"
+  },
+  {
+    "ticker": "FACS",
+    "cik": "0006245634",
+    "name": "Filler FACS Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 44137000000,
+    "sic": "1311",
+    "sector": "Energy"
+  },
+  {
+    "ticker": "FACT",
+    "cik": "0003430113",
+    "name": "Filler FACT Holdings",
+    "type": "CS",
+    "exchange": "NASDAQ",
+    "market_cap": 3108000000,
+    "sic": "4911",
+    "sector": "Utilities"
+  },
+  {
+    "ticker": "FACU",
+    "cik": "0002325367",
+    "name": "Filler FACU Holdings",
+    "type": "CS",
+    "exchange": "NYSE",
+    "market_cap": 1270000000,
+    "sic": "2800",
+    "sector": "Materials"
+  }
+]

@@ -1,0 +1,3965 @@
+{
+  "schema_version": 1,
+  "scan_date": "2026-09-25",
+  "sessions": 320,
+  "conventions": {
+    "index": "t = scan-date index (319, the last row). Offsets are relative to t.",
+    "range_pct": "high/low - 1, in percent",
+    "adv": "mean volume over rows t-20..t-1 (prior 20 sessions, excluding today); adv_dollars = mean(close*volume) over the same rows",
+    "adr_pct": "params.today=incl: mean range_pct over t-19..t; excl: over t-20..t-1",
+    "brk_move_pct": "L = lowest low (first occurrence) in t-59..t (incl) or t-60..t-1 (excl); H = highest high (first occurrence) from L through t; H/L - 1",
+    "brk_base_sessions": "t - index(H)",
+    "brk_depth_pct": "pivot = high[H]; base_low = min low over H..t (incl) or H+1..t (excl); (pivot - base_low)/pivot",
+    "brk_contraction_ratio": "mean range_pct over the last 5 / ADR (both incl or both excl)",
+    "dryup_ratio": "mean volume last 5 / mean volume last 50 (incl: ending t; excl: ending t-1)",
+    "ema": "k = 2/(n+1), seeded with the SMA of the first n closes of the file",
+    "ema21_rising_delta": "EMA21[t] - EMA21[t-5] (> 0 = rising)",
+    "near_pivot_lower": "pivot * (1 - 1.5 * ADR%/100)",
+    "ext_pct": "(close/EMA9 - 1) in percent; limit = 2 * ADR%",
+    "rs_score": "0.4 r63 + 0.2 r126 + 0.2 r189 + 0.2 r252, rN = close[t]/close[t-N] - 1 (%)",
+    "rs_pct_below": "100 * (# universe members with a strictly lower RS score) / (# universe members). >= 85 means RS rank >= 70 under any percentile convention",
+    "gap_pct": "open[t]/close[t-1] - 1 (%)",
+    "close_in_range": "(close - low)/(high - low)",
+    "volume_adv_mult": "volume[t] / ADV(t)",
+    "neglect": "measured on t-1 (before the gap): ret126 = close[t-1]/close[t-127] - 1; max_vol_adv_ratio = max over rows t-60..t-1 of volume[i]/ADV(i)",
+    "dep": "day1 = gap day; p = row of the highest close after day1; base = rows p+1..t; base_high = high[p]; depth = (base_high - min low over p+1..t)/base_high; last3 = mean range_pct over t-2..t; ref = mean range_pct over day1..p"
+  },
+  "named": [
+    "QBRK",
+    "QFAI",
+    "QERN",
+    "QLSE",
+    "QVOL",
+    "QMEG",
+    "QTHN",
+    "QEXT",
+    "QNEG",
+    "QHOT",
+    "QSYM",
+    "QUNX",
+    "QSML",
+    "QDEL",
+    "QFLD"
+  ],
+  "fillers": [
+    "FAAA",
+    "FAAB",
+    "FAAC",
+    "FAAD",
+    "FAAE",
+    "FAAF",
+    "FAAG",
+    "FAAH",
+    "FAAJ",
+    "FAAK",
+    "FAAL",
+    "FAAM",
+    "FAAN",
+    "FAAP",
+    "FAAR",
+    "FAAS",
+    "FAAT",
+    "FAAU",
+    "FAAV",
+    "FAAW",
+    "FAAX",
+    "FAAY",
+    "FAAZ",
+    "FABA",
+    "FABB",
+    "FABC",
+    "FABD",
+    "FABE",
+    "FABF",
+    "FABG",
+    "FABH",
+    "FABJ",
+    "FABK",
+    "FABL",
+    "FABM",
+    "FABN",
+    "FABP",
+    "FABR",
+    "FABS",
+    "FABT",
+    "FABU",
+    "FABV",
+    "FABW",
+    "FABX",
+    "FABY",
+    "FABZ",
+    "FACA",
+    "FACB",
+    "FACC",
+    "FACD",
+    "FACE",
+    "FACF",
+    "FACG",
+    "FACH",
+    "FACJ",
+    "FACK",
+    "FACL",
+    "FACM",
+    "FACN",
+    "FACP",
+    "FACR",
+    "FACS",
+    "FACT",
+    "FACU"
+  ],
+  "index_etf": "QQQ",
+  "universe_members": [
+    "FAAA",
+    "FAAB",
+    "FAAC",
+    "FAAD",
+    "FAAE",
+    "FAAF",
+    "FAAG",
+    "FAAH",
+    "FAAJ",
+    "FAAK",
+    "FAAL",
+    "FAAM",
+    "FAAN",
+    "FAAP",
+    "FAAR",
+    "FAAS",
+    "FAAT",
+    "FAAU",
+    "FAAV",
+    "FAAW",
+    "FAAX",
+    "FAAY",
+    "FAAZ",
+    "FABA",
+    "FABB",
+    "FABC",
+    "FABD",
+    "FABE",
+    "FABF",
+    "FABG",
+    "FABH",
+    "FABJ",
+    "FABK",
+    "FABL",
+    "FABM",
+    "FABN",
+    "FABP",
+    "FABR",
+    "FABS",
+    "FABT",
+    "FABU",
+    "FABV",
+    "FABW",
+    "FABX",
+    "FABY",
+    "FABZ",
+    "FACA",
+    "FACB",
+    "FACC",
+    "FACD",
+    "FACE",
+    "FACF",
+    "FACG",
+    "FACH",
+    "FACJ",
+    "FACK",
+    "FACL",
+    "FACM",
+    "FACN",
+    "FACP",
+    "FACR",
+    "FACS",
+    "FACT",
+    "FACU",
+    "QBRK",
+    "QDEL",
+    "QERN",
+    "QEXT",
+    "QFAI",
+    "QFLD",
+    "QHOT",
+    "QLSE",
+    "QMEG",
+    "QNEG",
+    "QSML",
+    "QSYM",
+    "QUNX",
+    "QVOL"
+  ],
+  "expected_dry_run": {
+    "scan_date": "2026-09-25",
+    "alerts": [
+      {
+        "ticker": "QBRK",
+        "strategy": "BRK",
+        "state": "PAPER",
+        "tags": []
+      },
+      {
+        "ticker": "QFAI",
+        "strategy": "BRK",
+        "state": "PAPER",
+        "tags": []
+      },
+      {
+        "ticker": "QNEG",
+        "strategy": "EP2",
+        "state": "PAPER",
+        "tags": [
+          "9M",
+          "BIG GROWTH",
+          "NEGLECTED"
+        ]
+      },
+      {
+        "ticker": "QDEL",
+        "strategy": "DEP",
+        "state": "PAPER",
+        "tags": []
+      },
+      {
+        "ticker": "QERN",
+        "strategy": "BRK",
+        "state": "PAPER",
+        "tags": [
+          "EARNINGS SOON"
+        ]
+      }
+    ],
+    "rejected": {
+      "QLSE": {
+        "BRK": [
+          "depth",
+          "contraction"
+        ]
+      },
+      "QVOL": {
+        "BRK": [
+          "dry_up"
+        ]
+      },
+      "QMEG": {
+        "BRK": [
+          "adr"
+        ]
+      },
+      "QEXT": {
+        "BRK": [
+          "not_extended"
+        ]
+      },
+      "QTHN": {
+        "UNIVERSE": [
+          "price"
+        ]
+      }
+    },
+    "forming": [
+      "QVOL",
+      "QLSE"
+    ],
+    "movers": null,
+    "ep": {
+      "QNEG": {
+        "status": "CONFIRMED",
+        "catalyst": "EARNINGS",
+        "tags": [
+          "9M",
+          "BIG GROWTH",
+          "NEGLECTED"
+        ],
+        "failed_rule": null
+      },
+      "QHOT": {
+        "status": "REJECTED",
+        "catalyst": null,
+        "tags": [
+          "EXTENDED"
+        ],
+        "failed_rule": "hold"
+      },
+      "QSYM": {
+        "status": "LISTED",
+        "catalyst": "SYMPATHY",
+        "tags": [],
+        "failed_rule": null
+      },
+      "QUNX": {
+        "status": "LISTED",
+        "catalyst": "UNEXPLAINED",
+        "tags": [],
+        "failed_rule": null
+      },
+      "QSML": {
+        "status": "REJECTED",
+        "catalyst": null,
+        "tags": [],
+        "failed_rule": "gap"
+      }
+    },
+    "dep": {
+      "QDEL": "BASE READY",
+      "QFLD": "FAILED"
+    },
+    "notes": {
+      "alerts": "Asserted: QBRK, QFAI, QERN have PAPER BRK alerts, QERN after QBRK and QFAI, QERN tagged EARNINGS SOON; QNEG has an EP2 alert; QDEL has a DEP alert; QFLD has no DEP alert; QTHN has no alert; every alert ticker is a named stock. Relative order of the other alerts is not asserted. Whether QSYM/QUNX (SYMPATHY/UNEXPLAINED, 'listed, not tracked') also appear as blocked EP2 alerts is not asserted.",
+      "rejected": "Asserted exactly: QVOL ['dry_up'], QMEG ['adr'], QEXT ['not_extended'], QTHN {'UNIVERSE': ['price']}. QLSE: 'depth' in the BRK list (its design also fails contraction).",
+      "forming": "Asserted: QLSE in forming. QVOL also qualifies (passes run-up and base, fails only dry-up). Order not asserted.",
+      "movers": "Not asserted for EP-shaped stocks (QHOT, QSML, QSYM, QUNX, QNEG may be MOVERS depending on the 'not an EP today' reading). No filler and no breakout/DEP-shaped stock is a mover.",
+      "ep": "Asserted: status, catalyst (QNEG, QSYM, QUNX), failed_rule, and the listed tags as a subset. 'catalyst': null means not asserted.",
+      "dep": "Asserted: QDEL BASE READY, QFLD FAILED. QNEG (confirmed EP today) may also appear as TRACKING; not asserted."
+    }
+  },
+  "documented_values": [
+    {
+      "ticker": "QBRK",
+      "metric": "prior_close",
+      "params": {},
+      "value": 50.39,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 76782549.559,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 63.998764,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 10.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 10.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 53.07,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 12.813265,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "adr_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 4.990393,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.493525,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.425452,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 3.691849,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 4.070096,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": -7.340907,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "ext_pct",
+      "params": {},
+      "value": 2.639878,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "ema",
+      "params": {
+        "n": 9,
+        "offset": 0
+      },
+      "value": 49.600605,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "ema",
+      "params": {
+        "n": 21,
+        "offset": 0
+      },
+      "value": 48.282782,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "ema21_rising_delta",
+      "params": {},
+      "value": 1.021941,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 63.998764,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 10.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 10.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 53.07,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 12.813265,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "adr_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 5.211338,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.530337,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.428933,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 4.064644,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 4.070096,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": -7.782798,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "rs_score",
+      "params": {},
+      "value": 56.910408,
+      "tol": 0.01
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "rs_pct_below",
+      "params": {},
+      "value": 92.307692,
+      "tol": 0.01,
+      "op": ">=",
+      "threshold": 85,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "prior_close",
+      "params": {},
+      "value": 119.78,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 102497559.452,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 80.354083,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 12.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 12.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 126.32,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 13.062065,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "adr_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 4.691688,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.526999,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.472874,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 2.639705,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 4.583597,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": -7.124282,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "ext_pct",
+      "params": {},
+      "value": 2.259093,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "ema",
+      "params": {
+        "n": 9,
+        "offset": 0
+      },
+      "value": 117.867268,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "ema",
+      "params": {
+        "n": 21,
+        "offset": 0
+      },
+      "value": 114.663534,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "ema21_rising_delta",
+      "params": {},
+      "value": 2.631621,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 80.354083,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 12.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 12.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 126.32,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 13.062065,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "adr_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 4.901145,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.557317,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.445863,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 2.987774,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 4.583597,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": -7.543198,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "rs_score",
+      "params": {},
+      "value": 74.428196,
+      "tol": 0.01
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "rs_pct_below",
+      "params": {},
+      "value": 97.435897,
+      "tol": 0.01,
+      "op": ">=",
+      "threshold": 85,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "prior_close",
+      "params": {},
+      "value": 71.63,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 93971875.055,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 70.992539,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 9.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 9.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 75.63,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 10.723258,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "adr_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 5.087208,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.482082,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.407318,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 3.279734,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 4.601349,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": -8.369925,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "ext_pct",
+      "params": {},
+      "value": 1.804491,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QERN",
+      "metric": "ema",
+      "params": {
+        "n": 9,
+        "offset": 0
+      },
+      "value": 70.871137,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QERN",
+      "metric": "ema",
+      "params": {
+        "n": 21,
+        "offset": 0
+      },
+      "value": 68.212329,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QERN",
+      "metric": "ema21_rising_delta",
+      "params": {},
+      "value": 1.772616,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 70.992539,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 9.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 9.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 75.63,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 10.723258,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "adr_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 5.279615,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.559242,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.3949,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 3.603446,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 4.601349,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": -8.754739,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "rs_score",
+      "params": {},
+      "value": 63.003261,
+      "tol": 0.01
+    },
+    {
+      "ticker": "QERN",
+      "metric": "rs_pct_below",
+      "params": {},
+      "value": 94.871795,
+      "tol": 0.01,
+      "op": ">=",
+      "threshold": 85,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "prior_close",
+      "params": {},
+      "value": 44.4,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 72777344.206,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 65.260293,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 12.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 12.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 48.57,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 25.200741,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": false
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "adr_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 6.426772,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 1.014747,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": false
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.482874,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 2.260823,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 7.597282,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": -8.05206,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "ext_pct",
+      "params": {},
+      "value": 4.801484,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "ema",
+      "params": {
+        "n": 9,
+        "offset": 0
+      },
+      "value": 42.823821,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "ema",
+      "params": {
+        "n": 21,
+        "offset": 0
+      },
+      "value": 42.16081,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "ema21_rising_delta",
+      "params": {},
+      "value": 0.877405,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 65.260293,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 12.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 12.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 48.57,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 25.200741,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": false
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "adr_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 6.405714,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 1.018497,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": false
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.500975,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 2.225088,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 7.597282,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": -8.009944,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "rs_score",
+      "params": {},
+      "value": 54.484189,
+      "tol": 0.01
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "rs_pct_below",
+      "params": {},
+      "value": 91.025641,
+      "tol": 0.01,
+      "op": ">=",
+      "threshold": 85,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "prior_close",
+      "params": {},
+      "value": 61.76,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 72781211.3935,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 68.490323,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 9.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 9.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 65.29,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 10.736713,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "adr_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 5.057241,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.49765,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 1.383211,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": false
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 2.888449,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 4.916526,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": -8.429807,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "ext_pct",
+      "params": {},
+      "value": 1.684675,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "ema",
+      "params": {
+        "n": 9,
+        "offset": 0
+      },
+      "value": 61.051481,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "ema",
+      "params": {
+        "n": 21,
+        "offset": 0
+      },
+      "value": 59.201786,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "ema21_rising_delta",
+      "params": {},
+      "value": 1.242317,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 68.490323,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 9.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 9.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 65.29,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 10.736713,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "adr_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 5.253623,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.555029,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 1.405655,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": false
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 3.217457,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 4.916526,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": -8.82257,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "rs_score",
+      "params": {},
+      "value": 61.261715,
+      "tol": 0.01
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "rs_pct_below",
+      "params": {},
+      "value": 93.589744,
+      "tol": 0.01,
+      "op": ">=",
+      "threshold": 85,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "prior_close",
+      "params": {},
+      "value": 416.22,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 2582166667.651,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 37.189249,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 7.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 7.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 421.61,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 3.083418,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "adr_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 1.294976,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": false
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.588514,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.510396,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.981959,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.979578,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": -1.666256,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "ext_pct",
+      "params": {},
+      "value": 0.923695,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "ema",
+      "params": {
+        "n": 9,
+        "offset": 0
+      },
+      "value": 413.659052,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "ema",
+      "params": {
+        "n": 21,
+        "offset": 0
+      },
+      "value": 404.264599,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "ema21_rising_delta",
+      "params": {},
+      "value": 6.285109,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 37.189249,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 7.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 7.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 421.61,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 3.083418,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "adr_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 1.343621,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": false
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.619308,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.498684,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 1.057159,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.979578,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": -1.763546,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "rs_score",
+      "params": {},
+      "value": 39.296642,
+      "tol": 0.01
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "rs_pct_below",
+      "params": {},
+      "value": 89.74359,
+      "tol": 0.01,
+      "op": ">=",
+      "threshold": 85,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "prior_close",
+      "params": {},
+      "value": 36.8,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 44423835.3175,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 67.134021,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 13.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 13.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 40.53,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 17.493215,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "adr_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 4.434428,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.615986,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.479917,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 4.667512,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 2.294597,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 1.739418,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": false
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "ext_pct",
+      "params": {},
+      "value": 10.608274,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "ema",
+      "params": {
+        "n": 9,
+        "offset": 0
+      },
+      "value": 35.802023,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "ema",
+      "params": {
+        "n": 21,
+        "offset": 0
+      },
+      "value": 35.147833,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "ema21_rising_delta",
+      "params": {},
+      "value": 0.495812,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 67.134021,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 13.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 13.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 40.53,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 17.493215,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "adr_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 4.452346,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.627182,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.486743,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 4.697656,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 2.294597,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 1.703583,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": false
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "rs_score",
+      "params": {},
+      "value": 64.395917,
+      "tol": 0.01
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "rs_pct_below",
+      "params": {},
+      "value": 96.153846,
+      "tol": 0.01,
+      "op": ">=",
+      "threshold": 85,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "prior_close",
+      "params": {},
+      "value": 6.05,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": false
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 43938930.1285,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 62.148338,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 10.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "incl"
+      },
+      "value": 10.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 6.34,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 12.618297,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "adr_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 5.143655,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.505116,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "incl"
+      },
+      "value": 0.44952,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 4.429478,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "incl"
+      },
+      "value": 3.62776,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": -7.619345,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "ext_pct",
+      "params": {},
+      "value": 2.667965,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "ema",
+      "params": {
+        "n": 9,
+        "offset": 0
+      },
+      "value": 5.951223,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "ema",
+      "params": {
+        "n": 21,
+        "offset": 0
+      },
+      "value": 5.791533,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "ema21_rising_delta",
+      "params": {},
+      "value": 0.124331,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 62.148338,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 10.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 5,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_base_sessions",
+      "params": {
+        "today": "excl"
+      },
+      "value": 10.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 13,
+      "expect": true,
+      "note": "<= 13 keeps VCP (base >= 15) and LBO (31-65) out under either count"
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 6.34,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_depth_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 12.618297,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "adr_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 5.390822,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 4,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "brk_contraction_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.541715,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "dryup_ratio",
+      "params": {
+        "today": "excl"
+      },
+      "value": 0.432006,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 1,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "near_pivot_margin_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 4.850712,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "pct_below_pivot",
+      "params": {
+        "today": "excl"
+      },
+      "value": 3.62776,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "ext_minus_limit_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": -8.113679,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "gap_pct",
+      "params": {},
+      "value": 14.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 8,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "close_vs_prev_mult",
+      "params": {},
+      "value": 1.18,
+      "tol": 0.0001,
+      "op": ">=",
+      "threshold": 1.05,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "close_in_range",
+      "params": {},
+      "value": 0.733333,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 0.5,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "adv_shares",
+      "params": {},
+      "value": 1008531.95,
+      "tol": 0.5
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "volume_adv_mult",
+      "params": {},
+      "value": 11.0,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 3,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "volume",
+      "params": {},
+      "value": 11093851.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 9000000,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "gap_day_is_70_session_high",
+      "params": {},
+      "value": 1.0,
+      "tol": 0
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "prior_close",
+      "params": {},
+      "value": 40.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 40774356.0795,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "ret_pct",
+      "params": {
+        "n": 126,
+        "end_offset": -1
+      },
+      "value": -5.704856,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": -30,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "ret_pct",
+      "params": {
+        "n": 126,
+        "end_offset": -1
+      },
+      "value": -5.704856,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 20,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "max_vol_adv_ratio",
+      "params": {
+        "lookback": 60,
+        "end_offset": -1
+      },
+      "value": 1.185355,
+      "tol": 0.0005,
+      "op": "<=",
+      "threshold": 2,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "ema",
+      "params": {
+        "n": 50,
+        "offset": -1
+      },
+      "value": 40.917823,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "ema",
+      "params": {
+        "n": 200,
+        "offset": -1
+      },
+      "value": 43.163713,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "close",
+      "params": {
+        "offset": -1
+      },
+      "value": 40.0,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "gap_pct",
+      "params": {},
+      "value": 10.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 8,
+      "expect": true
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "close_vs_prev_mult",
+      "params": {},
+      "value": 1.062162,
+      "tol": 0.0001,
+      "op": ">=",
+      "threshold": 1.05,
+      "expect": true
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "close_in_range",
+      "params": {},
+      "value": 0.153846,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 0.5,
+      "expect": false
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "adv_shares",
+      "params": {},
+      "value": 1490947.85,
+      "tol": 0.5
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "volume_adv_mult",
+      "params": {},
+      "value": 4.0,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 3,
+      "expect": true
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "volume",
+      "params": {},
+      "value": 5963791.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 9000000,
+      "expect": false
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "gap_day_is_70_session_high",
+      "params": {},
+      "value": 1.0,
+      "tol": 0
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "prior_close",
+      "params": {},
+      "value": 37.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 50581344.1735,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "ret_pct",
+      "params": {
+        "n": 63,
+        "end_offset": -1
+      },
+      "value": 85.0,
+      "tol": 0.005,
+      "op": ">",
+      "threshold": 50,
+      "expect": true
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "close_in_range",
+      "params": {},
+      "value": 0.153846,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.25,
+      "expect": true,
+      "note": "bottom quarter of the day range"
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "gap_pct",
+      "params": {},
+      "value": 9.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 8,
+      "expect": true
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "close_vs_prev_mult",
+      "params": {},
+      "value": 1.11,
+      "tol": 0.0001,
+      "op": ">=",
+      "threshold": 1.05,
+      "expect": true
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "close_in_range",
+      "params": {},
+      "value": 0.75,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 0.5,
+      "expect": true
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "adv_shares",
+      "params": {},
+      "value": 1179411.15,
+      "tol": 0.5
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "volume_adv_mult",
+      "params": {},
+      "value": 5.0,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 3,
+      "expect": true
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "volume",
+      "params": {},
+      "value": 5897056.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 9000000,
+      "expect": false
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "gap_day_is_70_session_high",
+      "params": {},
+      "value": 1.0,
+      "tol": 0
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "prior_close",
+      "params": {},
+      "value": 30.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 35345537.2455,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "gap_pct",
+      "params": {},
+      "value": 10.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 8,
+      "expect": true
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "close_vs_prev_mult",
+      "params": {},
+      "value": 1.116364,
+      "tol": 0.0001,
+      "op": ">=",
+      "threshold": 1.05,
+      "expect": true
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "close_in_range",
+      "params": {},
+      "value": 0.7,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 0.5,
+      "expect": true
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "adv_shares",
+      "params": {},
+      "value": 797215.35,
+      "tol": 0.5
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "volume_adv_mult",
+      "params": {},
+      "value": 3.999999,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 3,
+      "expect": true
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "volume",
+      "params": {},
+      "value": 3188861.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 9000000,
+      "expect": false
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "gap_day_is_70_session_high",
+      "params": {},
+      "value": 1.0,
+      "tol": 0
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "prior_close",
+      "params": {},
+      "value": 55.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 43780944.8865,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QSML",
+      "metric": "gap_pct",
+      "params": {},
+      "value": 6.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 8,
+      "expect": false
+    },
+    {
+      "ticker": "QSML",
+      "metric": "close_vs_prev_mult",
+      "params": {},
+      "value": 1.084,
+      "tol": 0.0001,
+      "op": ">=",
+      "threshold": 1.05,
+      "expect": true
+    },
+    {
+      "ticker": "QSML",
+      "metric": "close_in_range",
+      "params": {},
+      "value": 0.727273,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 0.5,
+      "expect": true
+    },
+    {
+      "ticker": "QSML",
+      "metric": "adv_shares",
+      "params": {},
+      "value": 1490858.7,
+      "tol": 0.5
+    },
+    {
+      "ticker": "QSML",
+      "metric": "volume_adv_mult",
+      "params": {},
+      "value": 4.0,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 3,
+      "expect": true
+    },
+    {
+      "ticker": "QSML",
+      "metric": "volume",
+      "params": {},
+      "value": 5963435.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 9000000,
+      "expect": false
+    },
+    {
+      "ticker": "QSML",
+      "metric": "gap_day_is_70_session_high",
+      "params": {},
+      "value": 1.0,
+      "tol": 0
+    },
+    {
+      "ticker": "QSML",
+      "metric": "prior_close",
+      "params": {},
+      "value": 25.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QSML",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 37257081.704,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "gap_pct",
+      "params": {
+        "offset": -9
+      },
+      "value": 10.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 8,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "close_vs_prev_mult",
+      "params": {
+        "offset": -9
+      },
+      "value": 1.13,
+      "tol": 0.0001,
+      "op": ">=",
+      "threshold": 1.05,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "close_in_range",
+      "params": {
+        "offset": -9
+      },
+      "value": 0.684211,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 0.5,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "volume_adv_mult",
+      "params": {
+        "offset": -9
+      },
+      "value": 4.0,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 3,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "dep_sessions_since_day1",
+      "params": {
+        "day1_offset": -9
+      },
+      "value": 9.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 15,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "dep_day1_low",
+      "params": {
+        "day1_offset": -9
+      },
+      "value": 32.6,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 23.626374,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": false
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 23.626374,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": false
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "prior_close",
+      "params": {},
+      "value": 35.3,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 64988552.994,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "dep_base_high",
+      "params": {
+        "day1_offset": -9
+      },
+      "value": 36.0,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "dep_base_low",
+      "params": {
+        "day1_offset": -9
+      },
+      "value": 34.9,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "dep_depth_pct",
+      "params": {
+        "day1_offset": -9
+      },
+      "value": 3.055556,
+      "tol": 0.005,
+      "op": "<=",
+      "threshold": 15,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "dep_last3_range",
+      "params": {
+        "day1_offset": -9
+      },
+      "value": 1.284495,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "dep_ref_range",
+      "params": {
+        "day1_offset": -9
+      },
+      "value": 3.848703,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "dep_contraction_ratio",
+      "params": {
+        "day1_offset": -9
+      },
+      "value": 0.333747,
+      "tol": 0.0005,
+      "op": "<",
+      "threshold": 0.7,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "dep_min_close_minus_day1_low",
+      "params": {
+        "day1_offset": -9
+      },
+      "value": 1.7,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "close",
+      "params": {
+        "offset": 0
+      },
+      "value": 35.2,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "gap_pct",
+      "params": {
+        "offset": -8
+      },
+      "value": 10.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 8,
+      "expect": true
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "close_vs_prev_mult",
+      "params": {
+        "offset": -8
+      },
+      "value": 1.12,
+      "tol": 0.0001,
+      "op": ">=",
+      "threshold": 1.05,
+      "expect": true
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "close_in_range",
+      "params": {
+        "offset": -8
+      },
+      "value": 0.727273,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 0.5,
+      "expect": true
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "volume_adv_mult",
+      "params": {
+        "offset": -8
+      },
+      "value": 4.0,
+      "tol": 0.0005,
+      "op": ">=",
+      "threshold": 3,
+      "expect": true
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "dep_sessions_since_day1",
+      "params": {
+        "day1_offset": -8
+      },
+      "value": 8.0,
+      "tol": 0,
+      "op": "<=",
+      "threshold": 15,
+      "expect": true
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "dep_day1_low",
+      "params": {
+        "day1_offset": -8
+      },
+      "value": 48.8,
+      "tol": 0.005
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "incl"
+      },
+      "value": 19.76185,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": false
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "brk_move_pct",
+      "params": {
+        "today": "excl"
+      },
+      "value": 19.76185,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 30,
+      "expect": false
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "prior_close",
+      "params": {},
+      "value": 49.0,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 10,
+      "expect": true
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "adv_dollars",
+      "params": {},
+      "value": 66629624.181,
+      "tol": 1.0,
+      "op": ">=",
+      "threshold": 20000000,
+      "expect": true
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "close",
+      "params": {
+        "offset": 0
+      },
+      "value": 48.2,
+      "tol": 0.005,
+      "op": "<",
+      "threshold": 48.8,
+      "expect": true
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "dep_min_close_minus_day1_low_before_today",
+      "params": {
+        "day1_offset": -8
+      },
+      "value": 0.2,
+      "tol": 0.005,
+      "op": ">=",
+      "threshold": 0,
+      "expect": true
+    },
+    {
+      "ticker": "QBRK",
+      "metric": "market_cap",
+      "params": {},
+      "value": 4200000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QFAI",
+      "metric": "market_cap",
+      "params": {},
+      "value": 18500000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QERN",
+      "metric": "market_cap",
+      "params": {},
+      "value": 7800000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QLSE",
+      "metric": "market_cap",
+      "params": {},
+      "value": 2300000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QVOL",
+      "metric": "market_cap",
+      "params": {},
+      "value": 5100000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QMEG",
+      "metric": "market_cap",
+      "params": {},
+      "value": 450000000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QTHN",
+      "metric": "market_cap",
+      "params": {},
+      "value": 850000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QEXT",
+      "metric": "market_cap",
+      "params": {},
+      "value": 3400000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QNEG",
+      "metric": "market_cap",
+      "params": {},
+      "value": 1600000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QHOT",
+      "metric": "market_cap",
+      "params": {},
+      "value": 2900000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QSYM",
+      "metric": "market_cap",
+      "params": {},
+      "value": 1100000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QUNX",
+      "metric": "market_cap",
+      "params": {},
+      "value": 4400000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QSML",
+      "metric": "market_cap",
+      "params": {},
+      "value": 1300000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QDEL",
+      "metric": "market_cap",
+      "params": {},
+      "value": 2100000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    },
+    {
+      "ticker": "QFLD",
+      "metric": "market_cap",
+      "params": {},
+      "value": 3000000000.0,
+      "tol": 0,
+      "op": ">=",
+      "threshold": 300000000,
+      "expect": true
+    }
+  ]
+}
