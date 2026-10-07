@@ -15,5 +15,5 @@ def test_strategy_key_without_pack_fails_at_startup() -> None:
 
 
 def test_config_section_that_is_not_a_mapping_fails() -> None:
-    with pytest.raises(StrategyConfigError, match="dummy.echo"):
+    with pytest.raises(StrategyConfigError, match=r"dummy\.echo"):
         plugin_config({"dummy": {"echo": 5}}, "dummy.echo")
