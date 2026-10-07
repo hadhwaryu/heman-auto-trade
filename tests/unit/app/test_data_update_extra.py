@@ -151,3 +151,66 @@ def test_cli_update_fetches_new_session(tmp_path: Path, capsys: pytest.CaptureFi
     assert rc == 0
     assert "fetched 1 sessions" in capsys.readouterr().out
     assert NOW.date() in cache.cached_days()
+
+
+def test_eligible_tickers_need_type_and_exchange() -> None:
+    from scanner.app.config import load_config
+    from scanner.app.data_update import eligible_tickers
+    from scanner.core.data.universe import UniverseRules
+
+    reference = {
+        "AAA": {"type": "CS", "exchange": "XNAS"},
+        "ETF1": {"type": "ETF", "exchange": "ARCX"},
+        "OTC1": {"type": "CS", "exchange": None},
+        "ADR1": {"type": "ADRC", "exchange": "XNYS"},
+        "NULL": None,
+    }
+    assert eligible_tickers(reference, UniverseRules.from_config(load_config())) == [
+        "AAA",
+        "ADR1",
+    ]
+
+
+def test_cli_update_refreshes_market_caps_with_the_configured_age(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import pandas as pd
+
+    import scanner.app.data_update as du
+    from scanner.adapters.market_calendar import XnysCalendar
+
+    seen: dict[str, object] = {}
+
+    def fake_refresh(cache, market, clock, tickers, max_age_days):  # type: ignore[no-untyped-def]
+        seen["tickers"] = list(tickers)
+        seen["age"] = max_age_days
+        return 0
+
+    real = du.load_config
+
+    def cfg_with_age() -> dict:
+        cfg = real()
+        cfg["data"]["market_cap_refresh_days"] = 3
+        return cfg
+
+    monkeypatch.setattr(du, "refresh_market_caps", fake_refresh)
+    monkeypatch.setattr(du, "load_config", cfg_with_age)
+    cache = BarCache(tmp_path)
+    prev = XnysCalendar().previous_session(NOW.date())
+    row = {"date": [prev], "ticker": ["AAA"], "cik": ["1"], "open": [10.0], "high": [11.0],
+           "low": [9.5], "close": [10.5], "volume": [1000], "vwap": [10.4]}  # fmt: skip
+    cache.write_day(prev, pd.DataFrame(row))
+    with responses.RequestsMock() as rsps:
+        rsps.get(re.compile(r"https://api\.massive\.com/v3/reference/tickers.*"),
+                 json={"status": "OK", "results": [
+                     {"ticker": "AAA", "type": "CS", "primary_exchange": "XNAS", "cik": "1"},
+                     {"ticker": "SPY", "type": "ETF", "primary_exchange": "ARCX"}]})  # fmt: skip
+        rsps.get(re.compile(r"https://api\.massive\.com/v2/aggs/grouped/.*"),
+                 json={"status": "OK", "results": [
+                     {"T": "AAA", "o": 1, "h": 1, "l": 1, "c": 1, "v": 1}]})  # fmt: skip
+        rsps.get(re.compile(r"https://api\.massive\.com/stocks/v1/splits.*"),
+                 json={"status": "OK", "results": []})  # fmt: skip
+        rc = du.main(["update", "--root", str(tmp_path)], env={"MASSIVE_API_KEY": "k"},
+                     session=requests.Session(), clock=FrozenClock(NOW))  # fmt: skip
+    assert rc == 0
+    assert seen == {"tickers": ["AAA"], "age": 3}

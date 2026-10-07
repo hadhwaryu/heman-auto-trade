@@ -35,7 +35,10 @@ class UniverseRules:
             min_adv_dollars=Decimal(str(u["min_adv_dollars"])),
             min_market_cap=Decimal(str(u["min_market_cap"])),
             include_types=frozenset(u["include_types"]),
-            exchanges=frozenset(u["exchange_mics"]),
+            # Allowed MICs: those whose mapped exchange name is listed in `exchanges`.
+            exchanges=frozenset(
+                mic for mic, name in u["exchange_mics"].items() if name in set(u["exchanges"])
+            ),
         )
 
 

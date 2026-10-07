@@ -31,6 +31,7 @@ from scanner.adapters.system_clock import SystemClock
 from scanner.app.config import load_config
 from scanner.core.data.keys import assign_keys, stamp_ciks
 from scanner.core.data.splits import adjust_for_splits
+from scanner.core.data.universe import UniverseRules
 from scanner.ports import Calendar, Clock, MarketData
 from scanner.ports.types import Split, TickerChange, TickerInfo
 
@@ -254,6 +255,17 @@ def _split_owner(bars: pd.DataFrame, split: Split) -> str | None:
     return str(rows.sort_values("date").iloc[-1]["key"])
 
 
+def eligible_tickers(reference: Mapping[str, Any], rules: UniverseRules) -> list[str]:
+    """Reference tickers whose type and exchange can enter the universe (§4): only these
+    need a market cap."""
+    return sorted(
+        t
+        for t, ref in reference.items()
+        if (ref or {}).get("type") in rules.include_types
+        and (ref or {}).get("exchange") in rules.exchanges
+    )
+
+
 def load_history(cache: BarCache, calendar: Calendar, as_of: date, n_sessions: int) -> pd.DataFrame:
     """Split-adjusted history for the n sessions ending at as_of. Never reads a later day.
     Raises FileNotFoundError if any session in the window is not cached."""
@@ -314,8 +326,16 @@ def main(
     result = update(cache, market, calendar, clock)
     if result.skipped_reason:
         print(f"update skipped: {result.skipped_reason}")
-    else:
-        print(f"update: fetched {len(result.fetched)} sessions")
+        return 0
+    print(f"update: fetched {len(result.fetched)} sessions")
+    calls = refresh_market_caps(
+        cache,
+        market,
+        clock,
+        eligible_tickers(cache.read_meta()["reference"], UniverseRules.from_config(cfg)),
+        int(cfg["data"]["market_cap_refresh_days"]),
+    )
+    print(f"update: refreshed {calls} market caps")
     return 0
 
 
