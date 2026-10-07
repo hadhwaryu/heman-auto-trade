@@ -63,6 +63,7 @@ features:
     21: 1M
     63: 3M
     126: 6M
+  compare_rel_tol: 1.0e-9          # float tolerance at thresholds: a price exactly at a SPEC limit counts as at it
   week52_sessions: 252            # 52-week high/low window (§8.2, §8.3)
   breadth_min_history_sessions: 50
   breadth_ema_period: 50

@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from scanner.core.features.compare import at_least, at_most, below
 from scanner.core.features.geometry import base_geometry
 from scanner.core.features.indicators import ema
 
@@ -60,6 +61,10 @@ def _num(row: Mapping[str, Any] | pd.Series, name: str) -> float | None:
     return None if math.isnan(out) else out
 
 
+def _tol(cfg: Mapping[str, Any]) -> float:
+    return float(cfg["features"]["compare_rel_tol"])
+
+
 def _dec(value: float) -> Decimal:
     return Decimal(str(value))
 
@@ -93,6 +98,7 @@ def evaluate_common(
     row: Mapping[str, Any] | pd.Series, pivot: float | None, cfg: Mapping[str, Any]
 ) -> list[RuleResult]:
     b = cfg["breakout"]["brk"]
+    tol = _tol(cfg)
     close = _num(row, "close")
     adr = _num(row, "adr_pct")
     results: list[RuleResult] = []
@@ -100,7 +106,9 @@ def evaluate_common(
     mrs, mrl = _num(row, "mean_range_short"), _num(row, "mean_range_long")
     mult = float(b["contraction_mult"])
     ratio = None if mrs is None or not mrl else mrs / mrl
-    results.append(RuleResult("contraction", ratio is not None and ratio < mult, ratio, mult))
+    results.append(
+        RuleResult("contraction", ratio is not None and below(ratio, mult, tol), ratio, mult)
+    )
 
     e9, e21 = _num(row, "ema9"), _num(row, "ema21")
     above = close is not None and (
@@ -112,10 +120,12 @@ def evaluate_common(
 
     mvs, mvl = _num(row, "mean_volume_short"), _num(row, "mean_volume_long")
     vratio = None if mvs is None or not mvl else mvs / mvl
-    results.append(RuleResult("dry_up", vratio is not None and vratio < 1, vratio, 1.0))
+    results.append(
+        RuleResult("dry_up", vratio is not None and below(vratio, 1.0, tol), vratio, 1.0)
+    )
 
     min_adr = float(b["min_adr_pct"])
-    results.append(RuleResult("adr", adr is not None and adr >= min_adr, adr, min_adr))
+    results.append(RuleResult("adr", adr is not None and at_least(adr, min_adr, tol), adr, min_adr))
 
     rs = _num(row, "rs_rank")
     min_rs = float(b["min_rs_rank"])
@@ -125,7 +135,7 @@ def evaluate_common(
         results.append(RuleResult("near_pivot", False, close, None))
     else:
         low_bound = pivot * (1 - float(b["near_pivot_adr_mult"]) * adr / 100)
-        ok = low_bound <= close < pivot
+        ok = at_least(close, low_bound, tol) and below(close, pivot, tol)
         results.append(RuleResult("near_pivot", ok, close, (low_bound, pivot)))
 
     if close is None or e9 is None or adr is None or not e9:
@@ -133,7 +143,9 @@ def evaluate_common(
     else:
         extension = close / e9 - 1
         limit = float(b["max_ext_adr"]) * adr / 100
-        results.append(RuleResult("not_extended", extension <= limit, extension * 100, limit * 100))
+        results.append(
+            RuleResult("not_extended", at_most(extension, limit, tol), extension * 100, limit * 100)
+        )
     return results
 
 
@@ -144,6 +156,7 @@ def evaluate_brk(
     row: Mapping[str, Any] | pd.Series, bars: pd.DataFrame, cfg: Mapping[str, Any]
 ) -> Evaluation:
     b = cfg["breakout"]["brk"]
+    tol = _tol(cfg)
     highs, lows, _closes, _vols = _series(bars)
     geo = base_geometry(highs, lows, int(b["move_lookback_sessions"]))
     rules: list[RuleResult] = []
@@ -160,7 +173,7 @@ def evaluate_brk(
         lo_b, hi_b = int(b["base_min_sessions"]), int(b["base_max_sessions"])
         rules += [
             RuleResult(
-                "move", geo.move_pct >= float(b["min_move_pct"]), geo.move_pct,
+                "move", at_least(geo.move_pct, float(b["min_move_pct"]), tol), geo.move_pct,
                 float(b["min_move_pct"]),
             ),
             RuleResult(
@@ -168,7 +181,7 @@ def evaluate_brk(
                 (float(lo_b), float(hi_b)),
             ),
             RuleResult(
-                "depth", geo.depth_pct <= float(b["max_depth_pct"]), geo.depth_pct,
+                "depth", at_most(geo.depth_pct, float(b["max_depth_pct"]), tol), geo.depth_pct,
                 float(b["max_depth_pct"]),
             ),
         ]  # fmt: skip
@@ -203,6 +216,7 @@ def evaluate_lbo(
     row: Mapping[str, Any] | pd.Series, bars: pd.DataFrame, cfg: Mapping[str, Any]
 ) -> Evaluation:
     lb = cfg["breakout"]["lbo"]
+    tol = _tol(cfg)
     highs, lows, closes, _vols = _series(bars)
     rules: list[RuleResult] = []
     values: dict[str, Any] = {"today_low": lows[-1] if lows else None}
@@ -221,7 +235,7 @@ def evaluate_lbo(
         depth = (pivot - base_low) / pivot * 100
         rules += [
             RuleResult("base", lo_b <= base_sessions <= hi_b, float(base_sessions), (lo_b, hi_b)),
-            RuleResult("depth", depth <= float(lb["max_depth_pct"]), depth,
+            RuleResult("depth", at_most(depth, float(lb["max_depth_pct"]), tol), depth,
                        float(lb["max_depth_pct"])),
         ]  # fmt: skip
         values.update(
@@ -236,7 +250,7 @@ def evaluate_lbo(
     close = _num(row, "close")
     high52 = max(highs[-week:]) if highs else None
     near_mult = float(lb["near_52w_high_mult"])
-    near_ok = close is not None and high52 is not None and close >= near_mult * high52
+    near_ok = close is not None and high52 is not None and at_least(close, near_mult * high52, tol)
     rules.append(RuleResult("near_high", near_ok, close, None if high52 is None else
                             near_mult * high52))  # fmt: skip
 
@@ -246,7 +260,7 @@ def evaluate_lbo(
         rules.append(RuleResult("prior_return", False, None, min_ret))
     else:
         ret = (closes[h_index] / closes[h_index - back] - 1) * 100
-        rules.append(RuleResult("prior_return", ret >= min_ret, ret, min_ret))
+        rules.append(RuleResult("prior_return", at_least(ret, min_ret, tol), ret, min_ret))
 
     rules += evaluate_common(row, pivot, cfg)
     return _evaluation("breakout.lbo", rules, pivot, values)
@@ -327,6 +341,7 @@ def evaluate_vcp(
     row: Mapping[str, Any] | pd.Series, bars: pd.DataFrame, cfg: Mapping[str, Any]
 ) -> Evaluation:
     v = cfg["breakout"]["vcp"]
+    tol = _tol(cfg)
     highs, lows, closes, vols = _series(bars)
     close = _num(row, "close")
     adr = _num(row, "adr_pct")
@@ -354,16 +369,17 @@ def evaluate_vcp(
         close is not None
         and low52 is not None
         and high52 is not None
-        and close >= float(v["min_above_52w_low_mult"]) * low52
-        and close >= float(v["min_vs_52w_high_mult"]) * high52
+        and at_least(close, float(v["min_above_52w_low_mult"]) * low52, tol)
+        and at_least(close, float(v["min_vs_52w_high_mult"]) * high52, tol)
     )
     rules.append(RuleResult("stage2_range", range_ok, close, None))
 
     rs = _num(row, "rs_rank")
     rules.append(RuleResult("rs", rs is not None and rs >= float(v["min_rs_rank"]), rs,
                             float(v["min_rs_rank"])))  # fmt: skip
-    rules.append(RuleResult("adr", adr is not None and adr >= float(v["min_adr_pct"]), adr,
-                            float(v["min_adr_pct"])))  # fmt: skip
+    min_adr = float(v["min_adr_pct"])
+    adr_ok = adr is not None and at_least(adr, min_adr, tol)
+    rules.append(RuleResult("adr", adr_ok, adr, min_adr))
 
     h_index = _high_index(highs, int(v["base_max_sessions"]))
     lo_b, hi_b = float(v["base_min_sessions"]), float(v["base_max_sessions"])
@@ -388,13 +404,13 @@ def evaluate_vcp(
 
     ratio_max = float(v["contraction_ratio_max"])
     count_ok = int(v["min_contractions"]) <= len(depths) <= int(v["max_contractions"])
-    shrinking = all(b <= ratio_max * a for a, b in itertools.pairwise(depths))
+    shrinking = all(at_most(b, ratio_max * a, tol) for a, b in itertools.pairwise(depths))
     rules.append(RuleResult("contractions", count_ok and shrinking, float(len(depths)), None))
     first_max = float(v["first_contraction_max_pct"])
-    rules.append(RuleResult("first_depth", bool(depths) and depths[0] <= first_max,
+    rules.append(RuleResult("first_depth", bool(depths) and at_most(depths[0], first_max, tol),
                             depths[0] if depths else None, first_max))  # fmt: skip
     final_max = float(v["final_contraction_max_pct"])
-    rules.append(RuleResult("final_depth", bool(depths) and depths[-1] <= final_max,
+    rules.append(RuleResult("final_depth", bool(depths) and at_most(depths[-1], final_max, tol),
                             depths[-1] if depths else None, final_max))  # fmt: skip
 
     long_n = int(v["final_volume_long_sessions"])
@@ -406,8 +422,8 @@ def evaluate_vcp(
         if final_vols and long_mean:
             vol_ratio = (sum(final_vols) / len(final_vols)) / long_mean
     vol_max = float(v["final_volume_mult"])
-    rules.append(RuleResult("final_volume", vol_ratio is not None and vol_ratio < vol_max,
-                            vol_ratio, vol_max))  # fmt: skip
+    vol_ok = vol_ratio is not None and below(vol_ratio, vol_max, tol)
+    rules.append(RuleResult("final_volume", vol_ok, vol_ratio, vol_max))
 
     if contractions:
         pivot = contractions[-1][0]

@@ -30,8 +30,11 @@ def is_member(row: Any) -> bool:
     return flag is not None and bool(flag)
 
 
-def key_bars(history: pd.DataFrame, key: str) -> pd.DataFrame:
-    return history[history["key"] == key].sort_values("date")
+def key_bars(history: pd.DataFrame, key: str, as_of: date) -> pd.DataFrame:
+    """One key's bars up to and including as_of (no look-ahead), oldest first."""
+    rows = history[history["key"] == key]
+    rows = rows[pd.to_datetime(rows["date"]).dt.date <= as_of]
+    return rows.sort_values("date")
 
 
 def earnings_soon(ticker: str, context: Context, sessions: int) -> bool:
@@ -163,7 +166,7 @@ def detect_with(
     for _, row in features.iterrows():
         if not is_member(row):
             continue
-        bars = key_bars(context.history, str(row["key"]))
+        bars = key_bars(context.history, str(row["key"]), context.as_of)
         if bars.empty:
             continue
         ev = evaluator(row, bars, cfg)
