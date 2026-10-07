@@ -1,0 +1,10 @@
+{
+  "count": 2,
+  "next_url": "https://api.massive.com/v3/reference/tickers?cursor=YWN0aXZlPXRydWUmZGF0ZT0yMDI2LTA5LTI1",
+  "request_id": "e70013d92930de90e089dc8fa098888e",
+  "results": [
+    {"active": true, "cik": "0000320193", "composite_figi": "BBG000B9XRY4", "currency_name": "usd", "last_updated_utc": "2026-09-25T00:00:00Z", "locale": "us", "market": "stocks", "name": "Apple Inc.", "primary_exchange": "XNAS", "share_class_figi": "BBG001S5N8V8", "ticker": "AAPL", "type": "CS"},
+    {"active": true, "composite_figi": "BBG000BDTBL9", "currency_name": "usd", "last_updated_utc": "2026-09-25T00:00:00Z", "locale": "us", "market": "stocks", "name": "SPDR S&P 500 ETF Trust", "primary_exchange": "ARCX", "share_class_figi": "BBG001S72SM3", "ticker": "SPY", "type": "ETF"}
+  ],
+  "status": "OK"
+}

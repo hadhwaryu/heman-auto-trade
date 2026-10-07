@@ -1,0 +1,11 @@
+{
+  "request_id": "51d59dda-80e5-4721-8496-d0d32a654afe",
+  "results": {
+    "cik": "0000320193",
+    "events": [
+      {"date": "2003-09-10", "ticker_change": {"ticker": "AAPL"}, "type": "ticker_change"}
+    ],
+    "name": "Apple Inc."
+  },
+  "status": "OK"
+}

@@ -1,0 +1,8 @@
+{
+  "next_url": "https://api.massive.com/stocks/v1/splits?cursor=c3BsaXRzX3BhZ2VfMg",
+  "request_id": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+  "results": [
+    {"adjustment_type": "forward_split", "execution_date": "2026-09-22", "historical_adjustment_factor": 0.5, "id": "E36416cce743c3964c5da63e1ef1626c0aece30fb47302eea5a49c0055c04e8d0", "split_from": 1, "split_to": 2, "ticker": "NVDQ"}
+  ],
+  "status": "OK"
+}

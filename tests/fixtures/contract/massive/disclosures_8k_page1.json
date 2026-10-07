@@ -1,0 +1,20 @@
+{
+  "next_url": "https://api.massive.com/stocks/filings/8-K/vX/disclosures?cursor=ZGlzY2xfMg",
+  "request_id": "c31afdb0b8078549fed053476984947a",
+  "results": [
+    {
+      "accession_number": "0000320193-26-000091",
+      "cik": "0000320193",
+      "filing_date": "2026-07-31",
+      "filing_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000091/0000320193-26-000091-index.htm",
+      "form_type": "8-K",
+      "items": ["2.02", "9.01"],
+      "primary_category": "Financial Results",
+      "secondary_category": "Quarterly Earnings",
+      "tertiary_category": "Earnings Release",
+      "supporting_text": "Apple Inc. issued a press release regarding its financial results for its fiscal third quarter.",
+      "tickers": ["AAPL"]
+    }
+  ],
+  "status": "OK"
+}

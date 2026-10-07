@@ -1,0 +1,16 @@
+{
+  "request_id": "41d59dda-80e5-4721-8496-d0d32a654afe",
+  "results": {
+    "active": true,
+    "cik": "0001046179",
+    "currency_name": "usd",
+    "locale": "us",
+    "market": "stocks",
+    "name": "Taiwan Semiconductor Manufacturing Co., Ltd.",
+    "primary_exchange": "XNYS",
+    "sic_code": "3674",
+    "ticker": "TSM",
+    "type": "ADRC"
+  },
+  "status": "OK"
+}

@@ -1,0 +1,25 @@
+{
+  "count": 1,
+  "next_url": "https://api.massive.com/v2/reference/news?cursor=bmV3c19wYWdlXzI",
+  "request_id": "831afdb0b8078549fed053476984947a",
+  "results": [
+    {
+      "amp_url": "https://m.uk.investing.com/news/stock-market-news/markets-are-underestimating-fed-cuts-ubs-3559968?ampMode=1",
+      "article_url": "https://uk.investing.com/news/stock-market-news/markets-are-underestimating-fed-cuts-ubs-3559968",
+      "author": "Sam Boughedda",
+      "description": "UBS analysts warn that markets are underestimating the extent of future interest rate cuts.",
+      "id": "8ec638777ca03b553ae516761c2a22ba2fdd2f37befae3ab6fdab74e9e5193eb",
+      "image_url": "https://i-invdn-com.investing.com/news/LYNXNPEC4I0AL_L.jpg",
+      "insights": [
+        {"sentiment": "positive", "sentiment_reasoning": "UBS analysts are providing a bullish outlook.", "ticker": "UBER"},
+        {"sentiment": "neutral", "sentiment_reasoning": "Mentioned in passing.", "ticker": "LYFT"}
+      ],
+      "keywords": ["Federal Reserve", "interest rates"],
+      "published_utc": "2026-09-24T18:33:53Z",
+      "publisher": {"favicon_url": "https://example.invalid/favicon.ico", "homepage_url": "https://www.investing.com/", "logo_url": "https://example.invalid/logo.png", "name": "Investing.com"},
+      "tickers": ["UBER", "LYFT"],
+      "title": "Markets are underestimating Fed cuts: UBS"
+    }
+  ],
+  "status": "OK"
+}
