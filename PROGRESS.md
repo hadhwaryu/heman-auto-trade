@@ -59,13 +59,13 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Synthetic fixtures:** 320 XNYS sessions ending 2026-09-25; 15 named stocks + 64 fillers + QQQ. Dry-run contract: `scanner.app.dry_run.run_dry_run(fixture_dir) -> dict` (see `tests/regression/test_dry_run.py`); T4/T5 must implement it to that shape.
 - **Local dev note:** the clone's folder name ends with a space (`heman-auto-trade `). Python drops it from the editable-install `.pth`, so locally run gate scripts with `PYTHONPATH=.` (CI is unaffected).
 
+**2026-10-07 · Trader decisions on the T0 open questions** (SPEC.md unchanged; the trader may fold these into a SPEC revision)
+- **§9 surprise_score:** EPS surprise% = (actual − estimate)/|estimate| × 100, bucketed ≤ 0% → 1, (0, 10] → 2, (10, 25] → 3, (25, 50] → 4, > 50% → 5 (`scoring.ep_surprise_score_*`). NEWS EPs score 3. An earnings EP with a missing or zero estimate also scores 3 (agent's choice, same neutral default).
+- **SYMPATHY / UNEXPLAINED (§7.2 vs §10):** shown as Watch-only rows with their tag and gap stats; no EP2 ticket, no DEP tracking; journaled so the digest can measure them.
+- **"Over N sessions" windows (§5, §8):** ADR%, Range% contraction (5/20), dry-up (5/50) and the 60-session move window **include today's bar**. Only ADV/ADV$ exclude today (§5).
+- **verify_apis probe share:** kept. The sell-back retries once a second within `setup.verify_fill_wait_seconds`, because Alpaca cancels OCO legs asynchronously.
+- **Values the SPEC doesn't give** are accepted as defaults: `reliability.retry_*` (5 attempts, 1–60 s) and `setup.verify_*` (SPY, AAPL, 2×, 30 s). `account.account_size` stays "100000" until the trader sets it to the paper equity.
+
 ## Open questions for the trader
-1. **§9 `surprise_score (1–5)`** (EP confidence) has no definition or config key. How is it computed from actual vs estimate? Needed before T5/T6.
-2. **SYMPATHY / UNEXPLAINED EPs:** §7.2 says "listed, not tracked", §10 step 2 lists them as blocking tags (Watch only). Should they produce a blocked EP2 row in Watch only, or only a listing? Not asserted by the T0 fixtures; needed by T5/T6.
-3. **Windows "over N sessions"** (ADR%, Range% contraction, dry-up, BRK move window): SPEC says ADV excludes today but doesn't say whether the other windows include today. The fixtures pass under both readings; T2 needs one answer.
-4. **Rename the local folder** to drop the trailing space (e.g. `heman-auto-trade`) when convenient; it breaks Python's editable install locally.
-5. **verify_apis probe share:** §25 asks to test "OCO on an existing position". To have a position, verify_apis buys 1 share of SPY at market (only during market hours, only if no position exists) and sells it back at the end; every other probe order is far from the market and cancelled. Is that acceptable, or should the OCO/PATCH checks only SKIP unless you hold a position? (Run setup-verify-apis outside market hours to avoid any buy.)
-6. **Values not given by the SPEC** that I had to set in `config.yaml` — please confirm or change:
-   - `account.account_size: "100000"` (§26 open item: your paper starting equity)
-   - `reliability.retry_max_attempts: 5`, `retry_base_seconds: 1`, `retry_max_seconds: 60` (§21 says "retries with backoff" but no numbers)
-   - `setup.verify_probe_symbol: SPY`, `verify_reference_ticker: AAPL`, `verify_far_mult: "2"`, `verify_fill_wait_seconds: 30`
+1. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
+2. **Rename the local folder** to drop the trailing space (`heman-auto-trade ` → `heman-auto-trade`). Python drops the space from the editable install, so gate scripts need `PYTHONPATH=.` locally. Close Claude Code first, rename in Finder, then reopen.
