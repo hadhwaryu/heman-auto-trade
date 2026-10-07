@@ -72,6 +72,8 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Ticker + CIK keying:** key = CIK, or `T:<ticker>` when the CIK is unknown. Older rows under a previous ticker are linked to the CIK through Massive ticker-change events.
 - **Exchanges:** Massive MIC codes map to the config names via `universe.exchange_mics` (XNYS, XNAS, XASE).
 - **Bootstrap timing:** a session's bars are fetched only after `data.session_data_ready_et` (17:00 ET).
+- **Process note:** T1's implementation was drafted while test-author was writing the tests (to save wall-clock time). Neither side read the other's work; the tests were committed first (871cc31) and caught two real bugs (reused-ticker keying, cache column order). Future tasks go back to strict tests-first.
+- **load_history fails closed:** a missing session inside the requested window raises `FileNotFoundError` rather than returning a shorter history.
 - **Trader decisions (2026-10-07):** "prior close" (§4) is the close of the session *before* the scan date. A security with fewer than 20 prior sessions has no ADV$, so it is excluded from the universe (reason `adv_dollars`) until a full 20-session ADV exists.
 
 ## Open questions for the trader
