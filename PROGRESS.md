@@ -26,8 +26,8 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 ## Task status
 | Task | Status | Merge | PR | Gates (ratio / cov / branch / mutation) | Notes |
 |---|---|---|---|---|---|
-| T0 Foundation | PR open, awaiting trader review | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
-| T1 Data layer | not started | AUTO | | | |
+| T0 Foundation | **done** (merged 2026-10-07 on the trader's explicit approval in chat) | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
+| T1 Data layer | PR ready, awaiting trader review (reviewer APPROVE) | AUTO → REVIEW (adds bootstrap.yml) | #5 | 3.25 / 98.6% / 94.8% / n/a (no money code) | Trader: add secrets to this repo, then bootstrap |
 | T2 Features | not started | AUTO | | | |
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | not started | AUTO | | | |
@@ -66,7 +66,22 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **verify_apis probe share:** kept. The sell-back retries once a second within `setup.verify_fill_wait_seconds`, because Alpaca cancels OCO legs asynchronously.
 - **Values the SPEC doesn't give** are accepted as defaults: `reliability.retry_*` (5 attempts, 1–60 s) and `setup.verify_*` (SPY, AAPL, 2×, 30 s). `account.account_size` stays "100000" until the trader sets it to the paper equity.
 
+**2026-10-07 · T1**
+- **Bar prices are float64** in the cache and feature frames (Massive returns floats). Money becomes `Decimal` at the risk/order boundary (§11: "no float may reach core/risk or an order payload"). Reference money (market cap, Finnhub values) is `Decimal`.
+- **Split back-adjustment is applied when reading:** the raw daily files `cache/bars/YYYY/MM/DD.parquet` are written once and never edited. Splits are stored in `cache/meta.json` and applied on load, ignoring any split after `as_of`. The effect is the same as §5's nightly back-adjustment, and each night's commit stays small.
+- **Ticker + CIK keying:** key = CIK, or `T:<ticker>` when the CIK is unknown. Older rows under a previous ticker are linked to the CIK through Massive ticker-change events.
+- **Exchanges:** Massive MIC codes map to the config names via `universe.exchange_mics` (XNYS, XNAS, XASE).
+- **Bootstrap timing:** a session's bars are fetched only after `data.session_data_ready_et` (17:00 ET).
+- **Process note:** T1's implementation was drafted while test-author was writing the tests (to save wall-clock time). Neither side read the other's work; the tests were committed first (871cc31) and caught two real bugs (reused-ticker keying, cache column order). Future tasks go back to strict tests-first.
+- **Renames during back-fill:** bootstrap stages fetched days in `cache/staging/`, looks up ticker changes for tickers that first appear inside the window, then stamps each historical row's CIK. A recorded rename says who held a ticker on that day; otherwise today's reference owner. Then the day is committed to the immutable cache. A crashed bootstrap resumes from staging. Splits apply to the key that held the split's ticker on its execution date, so a reused ticker's split never adjusts the previous company.
+- **Market caps:** after `update`, the CLI refreshes the market cap (Ticker Overview) of every reference ticker whose type and exchange can enter the universe, when its stored cap is older than `data.market_cap_refresh_days` (default 7, open question 4). The SPEC sets no freshness; §18.3 already treats market cap as a current, non-point-in-time value.
+- **Splits after bootstrap:** bootstrap does not fetch splits. The first `update` fetches every split since the first cached day, so the nightly job must run `update` before computing features (T12 ordering).
+- **Handoff to T2:** ADV$ (prior 20 sessions, excluding today; fewer than 20 → `None`) and prior close (previous session's close) are computed in T2 features. T1's universe filter only consumes them.
+- **load_history fails closed:** a missing session inside the requested window raises `FileNotFoundError` rather than returning a shorter history.
+- **Trader decisions (2026-10-07):** "prior close" (§4) is the close of the session *before* the scan date. A security with fewer than 20 prior sessions has no ADV$, so it is excluded from the universe (reason `adv_dollars`) until a full 20-session ADV exists.
+
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
 3. **Rename the local folder** to drop the trailing space (`heman-auto-trade ` → `heman-auto-trade`). Python drops the space from the editable install, so gate scripts need `PYTHONPATH=.` locally. Close Claude Code first, rename in Finder, then reopen.
+4. **Market-cap freshness:** how old may a market cap be before the universe filter refreshes it? `data.market_cap_refresh_days` defaults to 7 days (Massive Ticker Overview, one call per eligible ticker).

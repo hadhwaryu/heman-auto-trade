@@ -1,0 +1,25 @@
+{
+  "request_id": "757e430f1ae768891f018e08e03598d8",
+  "status": "OK",
+  "ticker": {
+    "day": {
+      "c": 0,
+      "h": 0,
+      "l": 0,
+      "o": 0,
+      "v": 0,
+      "vw": 0
+    },
+    "prevDay": {
+      "c": 50.1,
+      "h": 51,
+      "l": 49.5,
+      "o": 50,
+      "v": 1000000,
+      "vw": 50.2
+    },
+    "ticker": "NEWCO",
+    "todaysChange": 0,
+    "todaysChangePerc": 0
+  }
+}

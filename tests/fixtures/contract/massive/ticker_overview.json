@@ -1,0 +1,29 @@
+{
+  "request_id": "31d59dda-80e5-4721-8496-d0d32a654afe",
+  "results": {
+    "active": true,
+    "address": {"address1": "One Apple Park Way", "city": "Cupertino", "postal_code": "95014", "state": "CA"},
+    "cik": "0000320193",
+    "composite_figi": "BBG000B9XRY4",
+    "currency_name": "usd",
+    "description": "Apple designs a wide variety of consumer electronic devices.",
+    "homepage_url": "https://www.apple.com",
+    "list_date": "1980-12-12",
+    "locale": "us",
+    "market": "stocks",
+    "market_cap": 3791234567890.25,
+    "name": "Apple Inc.",
+    "phone_number": "(408) 996-1010",
+    "primary_exchange": "XNAS",
+    "share_class_figi": "BBG001S5N8V8",
+    "share_class_shares_outstanding": 14840390000,
+    "sic_code": "3571",
+    "sic_description": "ELECTRONIC COMPUTERS",
+    "ticker": "AAPL",
+    "ticker_root": "AAPL",
+    "total_employees": 164000,
+    "type": "CS",
+    "weighted_shares_outstanding": 14840390000
+  },
+  "status": "OK"
+}
