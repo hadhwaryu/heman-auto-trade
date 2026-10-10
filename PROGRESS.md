@@ -31,7 +31,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T2 Features | reviewer APPROVE; waits for #5 to merge first | AUTO (stacked on #5) | #6 | 3.39 / 98.8% / 95.6% / n/a (no money code) | |
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
-| T5 Catalyst plugins | implemented; local gates green; auditor/reviewer not run | AUTO | | 2.69 / 97.8% / 93.6% / n/a (no money code) | Stacked on t4-breakouts. Goldens deferred (same as T4). |
+| T5 Catalyst plugins | reviewer APPROVE; stacked on T4, awaiting that merge | AUTO | | 2.75 / 97.84% / 93.75% / n/a (no money code) | Auditor added no production changes. Goldens deferred (same as T4). |
 | T6 Scoring + allocation | not started | REVIEW | | | |
 | T7 Execution core | not started | REVIEW | | | |
 | T8 Alpaca adapter + Worker | not started | REVIEW | | | |
@@ -141,6 +141,7 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Test corrections (not weakenings):** `set(statuses)` in the EP2 checklist test was the rule names; it is `set(statuses.values())`. The look-ahead helper dated the earnings report on the future bar; an explicit `as_of` now dates that report too. `test_placeholders_raise.py` expected catalyst methods to raise until T5; they are real now, so the file asserts no configured plugin is still a placeholder.
 - **Goldens:** deferred, same as T4. `tests/golden/` was not edited.
 - **Branching:** T5 is stacked on `t4-breakouts`. Local gates 2026-10-09: ratio 2.69, line 97.81%, branch 93.63%, mutation n/a (no money code). ruff, mypy, import-linter green.
+- **Audit (2026-10-09):** the test-auditor's 19 holes were already implemented as specified. New tests lock them (60-session volume and each session's own ADV, 126- and 63-session returns, news at the scan instant, source-failure order, another ticker's earnings, a missing classifier key, DEP base low / wick / pivot high / last-3 contraction, `scan_dep` on session 15, a catalyst dated after day 1, FAILED before EXPIRED). `tests/regression/test_catalyst_on_synthetic.py` locks QNEG, QHOT, QSYM, QUNX, QSML, QDEL and QFLD, which the dry-run file still xfails. Reviewer APPROVE. Gates after the audit tests: ratio 2.75, line 97.84%, branch 93.75%, mutation n/a.
 
 
 ## Open questions for the trader
