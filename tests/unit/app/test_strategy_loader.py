@@ -24,6 +24,7 @@ from scanner.core.strategies.base import (
     StrategyPlugin,
 )
 from scanner.core.strategies.registry import (
+    RunResult,
     StrategyConfigError,
     allocation_input,
     journal_input,
@@ -216,9 +217,9 @@ STRATEGY_PLACEHOLDERS = [
     ("breakout.lbo", "LBO", "Base Breakout"),
 ]
 FEEDER_PLACEHOLDERS = [("feeders.forming", "FORMING"), ("feeders.movers", "MOVERS")]
-# Trader-approved change (2026-10-07, T4): BRK/LBO/VCP and the feeders became real in T4, so
-# only the catalyst strategies are still placeholders that must raise (until T5).
-STILL_PLACEHOLDERS = [p for p in STRATEGY_PLACEHOLDERS if p[0].startswith("catalyst.")]
+# Trader-pattern from T4 (T5 replaces catalyst placeholders by design): catalyst.ep2 and
+# catalyst.dep are real plugins, so detect must not raise. Breakout metadata assertions
+# in this file are unchanged. The T4 "still placeholders" raise-list is empty.
 
 
 def test_real_config_loads_with_spec_states() -> None:
@@ -246,14 +247,6 @@ def test_strategy_placeholder_metadata(key: str, code: str, pack: str) -> None:
     assert isinstance(plugin.version, str) and plugin.version
 
 
-@pytest.mark.parametrize(("key", "code", "pack"), STILL_PLACEHOLDERS)
-def test_strategy_placeholder_detect_not_implemented(key: str, code: str, pack: str) -> None:
-    cfg = load_config()
-    plugin = load_registry(cfg).plugins[key]
-    with pytest.raises(NotImplementedError):
-        plugin.detect(FEATURES, _ctx_for(cfg)(key))
-
-
 @pytest.mark.parametrize(("key", "code"), FEEDER_PLACEHOLDERS)
 def test_feeder_placeholder(key: str, code: str) -> None:
     cfg = load_config()
@@ -262,6 +255,37 @@ def test_feeder_placeholder(key: str, code: str) -> None:
 
 
 def test_real_registry_does_not_silently_scan() -> None:
+    """Trader-pattern from T4 (T5 replaces catalyst placeholders by design).
+
+    Running the real registry must not raise. This frame has no `in_universe` flag and
+    no bars, so nothing qualifies; the point is that catalyst.ep2 and catalyst.dep scan
+    for real instead of raising NotImplementedError.
+    """
     cfg = load_config()
-    with pytest.raises(NotImplementedError):
-        run_all(load_registry(cfg), FEATURES, _ctx_for(cfg))
+    extra = {
+        "config": cfg,
+        "upcoming_sessions": [],
+        "earnings": [],
+        "filings": [],
+        "disclosures": [],
+        "news": [],
+        "growth": {},
+        "classifier": {},
+        "next_earnings": {},
+        "ep_today": frozenset(),
+        "recent_movers": frozenset(),
+    }
+
+    def ctx_for(key: str) -> Context:
+        return Context(
+            as_of=AS_OF,
+            market={},
+            history=pd.DataFrame(
+                columns=["date", "key", "ticker", "open", "high", "low", "close", "volume"]
+            ),
+            cfg=plugin_config(cfg, key),
+            extra=extra,
+        )
+
+    result = run_all(load_registry(cfg), FEATURES, ctx_for)
+    assert isinstance(result, RunResult)
