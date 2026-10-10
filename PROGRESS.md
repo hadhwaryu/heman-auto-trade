@@ -31,7 +31,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T2 Features | reviewer APPROVE; waits for #5 to merge first | AUTO (stacked on #5) | #6 | 3.39 / 98.8% / 95.6% / n/a (no money code) | |
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
-| T5 Catalyst plugins | reviewer APPROVE; stacked on T4, awaiting that merge | AUTO | | 2.75 / 97.84% / 93.75% / n/a (no money code) | Auditor added no production changes. Goldens deferred (same as T4). |
+| T5 Catalyst plugins | reviewer APPROVE; PR ready (base `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | Auditor added no production changes. Goldens deferred (same as T4). |
 | T6 Scoring + allocation | not started | REVIEW | | | |
 | T7 Execution core | not started | REVIEW | | | |
 | T8 Alpaca adapter + Worker | not started | REVIEW | | | |
