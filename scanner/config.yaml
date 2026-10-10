@@ -25,8 +25,22 @@ universe:
   min_adv_dollars: "20000000"     # ADV$ >= $20M
   min_market_cap: "300000000"     # market cap >= $300M
   exchanges: [NYSE, NASDAQ, NYSE_AMERICAN]
+  exchange_mics:                  # Massive primary_exchange (MIC) -> exchange name above
+    XNYS: NYSE
+    XNAS: NASDAQ
+    XASE: NYSE_AMERICAN
   include_types: [CS, ADRC]       # common stock, ADRs
   exclude_types: [ETF, ETN, ETS, OTC, WARRANT, UNIT, RIGHT, PFD]
+
+# ---------------------------------------------------------------- data layer (§2.1, §5)
+data:
+  http_timeout_seconds: 30
+  massive_page_limit: 1000
+  uptrend_csv_url: "https://raw.githubusercontent.com/tradermonty/uptrend-dashboard/main/data/uptrend_ratio_timeseries.csv"
+  uptrend_worksheet: all
+  session_data_ready_et: "17:00"  # a session's grouped daily bars are fetched only after this ET time
+  market_cap_refresh_days: 7
+  cache_dir: cache
 
 # ---------------------------------------------------------------- definitions (§5)
 features:

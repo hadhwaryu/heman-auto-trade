@@ -41,9 +41,7 @@ class RatioReport:
 
 
 def count_loc(path: Path) -> int:
-    prefixes: tuple[str, ...] = (
-        _TS_COMMENT_PREFIXES if path.suffix in _TS_SUFFIXES else ("#",)
-    )
+    prefixes: tuple[str, ...] = _TS_COMMENT_PREFIXES if path.suffix in _TS_SUFFIXES else ("#",)
     count = 0
     for line in path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()

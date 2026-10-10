@@ -1,0 +1,8 @@
+{
+  "earningsCalendar": [
+    {"date": "2026-10-29", "epsActual": null, "epsEstimate": 1.62, "hour": "amc", "quarter": 4, "revenueActual": null, "revenueEstimate": 101234000000, "symbol": "AAPL", "year": 2026},
+    {"date": "2026-10-27", "epsActual": 2.15, "epsEstimate": 1.9, "hour": "bmo", "quarter": 3, "revenueActual": 512300000.5, "revenueEstimate": 498000000, "symbol": "QERN", "year": 2026},
+    {"date": "2026-10-28", "epsActual": -0.12, "epsEstimate": null, "hour": "", "quarter": 3, "revenueActual": null, "revenueEstimate": null, "symbol": "NOEST", "year": 2026},
+    {"date": "2026-10-30", "epsActual": null, "epsEstimate": 0.4, "hour": "dmh", "quarter": 3, "revenueActual": null, "revenueEstimate": 2000000, "symbol": "MIDD", "year": 2026}
+  ]
+}
