@@ -31,7 +31,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T2 Features | reviewer APPROVE; waits for #5 to merge first | AUTO (stacked on #5) | #6 | 3.39 / 98.8% / 95.6% / n/a (no money code) | |
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
-| T5 Catalyst plugins | not started | AUTO | | | |
+| T5 Catalyst plugins | reviewer APPROVE; PR ready (base `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | Auditor added no production changes. Goldens deferred (same as T4). |
 | T6 Scoring + allocation | not started | REVIEW | | | |
 | T7 Execution core | not started | REVIEW | | | |
 | T8 Alpaca adapter + Worker | not started | REVIEW | | | |
@@ -128,6 +128,21 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Plugins are stateless:** each candidate carries its evaluation and the full config in `Candidate.data`, so `levels`/`checklist`/`score_inputs` need no plugin state.
 - **Branching:** T4 is stacked on `t3-plugins` (PRs #5→#6→#7 await the trader's merge).
 
+**2026-10-09 · T5**
+- **Tickets:** `catalyst.ep` is not a strategy key. Detection is shared. EP2 and DEP are the only catalyst tickets. SYMPATHY, UNEXPLAINED and CATALYST UNVERIFIED are listed, not tickets.
+- **Source contract:** `None` means the call failed; a list means it succeeded (possibly empty). Failing names: `finnhub`, `massive_8k`, `massive_news`, `massive_disclosures`.
+- **Since the prior close:** `prior_session < filing_date <= as_of` (a weekend filing between sessions counts; the prior session itself does not).
+- **News window:** `as_of_ts − news_lookback_hours <= published_utc <= as_of_ts`. Tests anchor `as_of_ts` at 16:00 America/New_York on the scan date. SPEC names no clock (open question 11).
+- **Item 2.02** is a whitespace-separated token. `12.02` does not match.
+- **UNVERIFIED** when the earnings path or the news path could not be completed (a needed source failed and nothing else matched). A failed Finnhub call with a successful empty 8-K and empty news is UNEXPLAINED, and the failed source stays named.
+- **DEP geometry:** the post-gap high is the earliest highest close after day 1; `base_high` is that bar's high; `base_low` is the lowest low after it. A close equal to the day-1 low does not fail. Session 15 can still be TRACKING; session 16 is EXPIRED.
+- **Stops:** EP2 stop is the day-1 low. DEP stop is `max(today_low, pivot × (1 − ADR%/100))` with ADR parsed via `Decimal(str(...))`. WIDE STOP is strict: exactly 10% is not wide.
+- **Management tokens:** EP2 and DEP use `ADR_SPLIT` / `DAY3_OR_T1`, the same tokens as the breakouts. EP2 is not renewable and lasts one session. DEP is renewable with `max_sessions` None (the renew cap is T7).
+- **Test corrections (not weakenings):** `set(statuses)` in the EP2 checklist test was the rule names; it is `set(statuses.values())`. The look-ahead helper dated the earnings report on the future bar; an explicit `as_of` now dates that report too. `test_placeholders_raise.py` expected catalyst methods to raise until T5; they are real now, so the file asserts no configured plugin is still a placeholder.
+- **Goldens:** deferred, same as T4. `tests/golden/` was not edited.
+- **Branching:** T5 is stacked on `t4-breakouts`. Local gates 2026-10-09: ratio 2.69, line 97.81%, branch 93.63%, mutation n/a (no money code). ruff, mypy, import-linter green.
+- **Audit (2026-10-09):** the test-auditor's 19 holes were already implemented as specified. New tests lock them (60-session volume and each session's own ADV, 126- and 63-session returns, news at the scan instant, source-failure order, another ticker's earnings, a missing classifier key, DEP base low / wick / pivot high / last-3 contraction, `scan_dep` on session 15, a catalyst dated after day 1, FAILED before EXPIRED). `tests/regression/test_catalyst_on_synthetic.py` locks QNEG, QHOT, QSYM, QUNX, QSML, QDEL and QFLD, which the dry-run file still xfails. Reviewer APPROVE. Gates after the audit tests: ratio 2.75, line 97.84%, branch 93.75%, mutation n/a.
+
 
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
@@ -139,4 +154,5 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 7. **LBO/VCP upper base bound (§8.2 rule 1, §8.3), non-blocking (test-author, T4):** H is the highest high of the last 65 sessions *including today*, so at most 64 sessions can follow H and the "65" in "31–65" / "15–65" can never be reached. T4 tests assert 31 and 64 (pass) and 30 (fail) only. Say whether the window should be 66 bars (so 65 is reachable) or the bound is simply 64 in practice.
 8. **VCP details (§8.3):** (a) when two bars tie for a swing high/low, the zigzag uses the earliest one; (b) the final contraction's volume is averaged from its swing high to today, including any bounce after a confirmed low. Confirm, or say if (b) should stop at the final low.
 9. **T4 readings to confirm (§8):** (a) FORMING = not a full setup, and for some strategy its run-up + base length pass with 1–2 of {contraction, dry-up, near-pivot} missing (BRK move+base; LBO base+prior return; VCP stage-2 + base); (b) LBO's T2 uses L = lowest low in the 126 sessions before H; (c) EARNINGS SOON = earnings today or within the next 10 sessions; (d) a ticket's expiry date = the next session (09:25 ET applied in T7); (e) EARNINGS SOON and LEADER tags also apply to VCP and LBO.
-10. **T4 golden candidates:** TASKS T4 asks for ≥ 3 positive + 3 negative historical goldens per strategy from replay data. That needs the Actions secrets and a bootstrap first, so it is deferred. Do you accept T4 merging without them (goldens in a follow-up PR)?
+10. **T4 golden candidates:** TASKS T4 asks for ≥ 3 positive + 3 negative historical goldens per strategy from replay data. That needs the Actions secrets and a bootstrap first, so it is deferred. Do you accept T4 merging without them (goldens in a follow-up PR)? T5 goldens are deferred the same way.
+11. **News-window clock (§7.2):** "the last 18h" names no clock, and core has no Clock. Tests anchor the window on the scan session's 16:00 America/New_York close (`as_of_ts`). Confirm, or name a different anchor. The EP2/DEP management tokens `ADR_SPLIT` and `DAY3_OR_T1` are the T4 tokens reused here; confirm they are the §13 names you want.
