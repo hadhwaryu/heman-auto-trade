@@ -60,6 +60,24 @@ def test_trade_result_divides_by_r_real_and_keeps_the_sign() -> None:
     assert got == Decimal("-0.5")
 
 
+def test_a_zero_per_share_risk_is_too_small_not_a_crash() -> None:
+    # limit == stop makes the risk divisor 0. Shares stay 0, tagged TOO SMALL.
+    risk = require("scanner.core.risk")
+    sized = risk.size_position(
+        equity=EQUITY,
+        buy_stop=Decimal("100"),
+        stop_loss=Decimal("100"),
+        limit=Decimal("100"),
+        risk_pct=Decimal("0.5"),
+        open_exposure=Decimal("0"),
+        buying_power=EQUITY,
+        config=CFG,
+    )
+    assert sized.shares == 0
+    assert sized.binding == "risk"
+    assert sized.tag == "TOO SMALL"
+
+
 def test_a_quotient_of_exactly_one_share_is_kept() -> None:
     risk = require("scanner.core.risk")
     common = {
