@@ -32,7 +32,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
 | T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
-| T6 Scoring + allocation | reviewer APPROVE; PR opening (base `t4-breakouts`) | REVIEW | | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
+| T6 Scoring + allocation | reviewer APPROVE; awaiting trader | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
 | T7 Execution core | not started | REVIEW | | | |
 | T8 Alpaca adapter + Worker | not started | REVIEW | | | |
 | T9 Reconcile + event log | not started | REVIEW | | | |
