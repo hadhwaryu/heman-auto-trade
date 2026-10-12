@@ -32,7 +32,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
 | T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
-| T6 Scoring + allocation | not started | REVIEW | | | |
+| T6 Scoring + allocation | implemented; audit tests added; reviewer not run | REVIEW | | | Branch `t6-scoring` off `t4-breakouts`. 119 T6 tests pass. |
 | T7 Execution core | not started | REVIEW | | | |
 | T8 Alpaca adapter + Worker | not started | REVIEW | | | |
 | T9 Reconcile + event log | not started | REVIEW | | | |
@@ -144,6 +144,13 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Audit (2026-10-09):** the test-auditor's 19 holes were already implemented as specified. New tests lock them (60-session volume and each session's own ADV, 126- and 63-session returns, news at the scan instant, source-failure order, another ticker's earnings, a missing classifier key, DEP base low / wick / pivot high / last-3 contraction, `scan_dep` on session 15, a catalyst dated after day 1, FAILED before EXPIRED). `tests/regression/test_catalyst_on_synthetic.py` locks QNEG, QHOT, QSYM, QUNX, QSML, QDEL and QFLD, which the dry-run file still xfails. Reviewer APPROVE. Gates after the audit tests: ratio 2.75, line 97.84%, branch 93.75%, mutation n/a.
 
 
+**2026-10-11 · T6**
+- **Packages:** `scanner/core/scoring`, `allocation`, and `risk` were empty T0 packages. The functions live in each package's `__init__.py` so `import scanner.core.scoring` is the module the tests call.
+- **Test correction:** `test_half_and_defensive_budgets_use_the_level_multiplier` sent a breakout into the DEFENSIVE budget check. §10 step 3 keeps only High EP2/DEP eligible there, so that leg now uses EP2. The breakout-at-DEFENSIVE rule stays covered by `test_defensive_keeps_only_high_ep2_and_dep`. Not a weakening.
+- **Step-3 tag (open question 12):** a HALF breakout outside the top sector third, and a DEFENSIVE name that is not a High EP2/DEP, are Watch rows tagged `EXPOSURE`. HALF + Medium is the tag the spec names; the other two strings are this reading until you say otherwise.
+- **Scarce budget (open question 15):** candidates are considered in confidence order, then pack order. A ticket larger than the whole budget is `NO RISK ROOM`. A ticket that fits the budget but not its sleeve is `NO SLEEVE ROOM`.
+- **Sleeves (open question 14):** weights stay equal when any strategy in the set has fewer than 30 alerts, or when every expectancy is ≤ 0. No clamp loop yet; the tests only use weights already inside the band.
+
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
@@ -156,3 +163,10 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 9. **T4 readings to confirm (§8):** (a) FORMING = not a full setup, and for some strategy its run-up + base length pass with 1–2 of {contraction, dry-up, near-pivot} missing (BRK move+base; LBO base+prior return; VCP stage-2 + base); (b) LBO's T2 uses L = lowest low in the 126 sessions before H; (c) EARNINGS SOON = earnings today or within the next 10 sessions; (d) a ticket's expiry date = the next session (09:25 ET applied in T7); (e) EARNINGS SOON and LEADER tags also apply to VCP and LBO.
 10. **T4 golden candidates:** TASKS T4 asks for ≥ 3 positive + 3 negative historical goldens per strategy from replay data. That needs the Actions secrets and a bootstrap first, so it is deferred. Do you accept T4 merging without them (goldens in a follow-up PR)? T5 goldens are deferred the same way.
 11. **News-window clock (§7.2):** "the last 18h" names no clock, and core has no Clock. Tests anchor the window on the scan session's 16:00 America/New_York close (`as_of_ts`). Confirm, or name a different anchor. The EP2/DEP management tokens `ADR_SPLIT` and `DAY3_OR_T1` are the T4 tokens reused here; confirm they are the §13 names you want.
+12. **Exposure-step tags (§10 step 3), T6:** HALF + Medium is `EXPOSURE` (tested). What tag should a HALF breakout outside the top sector third use, and what tag should DEFENSIVE use when the name is not a High EP2/DEP? Those rows are tested as Watch-only, not silently dropped. The tag string is not asserted.
+13. **Breakout news floor (§9), T6:** negative news is 5 and EARNINGS SOON is −10. Is the catalyst component −5, or floored at 0 because the column says 0–30? Tests subtract 10 only where the result stays positive (20 − 10 and 15 − 10).
+14. **Sleeve weights (§10 step 6), T6:** (a) Clamp once, then renormalize — which can push a weight back outside [sleeve_min, sleeve_max] — or repeat until the weights sum to 1 and stay inside the band? (b) If some PAPER strategies have ≥ 30 alerts and some have fewer, do all sleeves stay equal until every one has 30, or does each strategy switch on its own? (c) If every expectancy is ≤ 0, the proportions are 0/0. Tests only cover equal weights, and expectancy weights that already sit inside the band.
+15. **Scarce budget or sleeve (§10 steps 5–6), T6:** when two eligible candidates each fit alone but not together, which one is considered first? Tests check the caps, and that a set which fits all at once is all ticketed. They do not name a winner.
+16. **Brake clear (§11.2), T6:** the streak trigger and the month-to-date trigger are tested separately. If month-to-date P&L is still ≤ −5%, does one winning trade clear the whole brake? Does month start clear an intact losing streak, or only reset month-to-date P&L?
+17. **DEP decay index (§9), T6:** session 5 is not decayed and session 6 is −2 (tested). QDEL's case file says 9 sessions since day 1. The aging example passes that 9 in as the session (−8). If day 1 is session 1, the scan date is session 10 and the decay is −10. Which index should scoring use?
+
