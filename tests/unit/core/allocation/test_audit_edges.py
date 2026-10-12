@@ -19,6 +19,40 @@ from tests.fakes.t6 import (
 )
 
 
+def test_empty_sleeve_set_and_all_zero_expectancy_stay_equal() -> None:
+    # No strategies → no weights. Every expectancy ≤ 0 (open question 14's
+    # current reading) falls back to equal weights that sum to 1.
+    alloc = require("scanner.core.allocation")
+    assert alloc.sleeve_weights((), {}, CFG) == {}
+    names = ("a", "b")
+    stats = {name: jstat(alloc, alerts=30, expectancy="0") for name in names}
+    zero = {name: jstat(alloc, alerts=30, expectancy="-1") for name in names}
+    assert alloc.sleeve_weights(names, stats, CFG) == {
+        "a": Decimal("0.5"),
+        "b": Decimal("0.5"),
+    }
+    assert alloc.sleeve_weights(names, zero, CFG) == {
+        "a": Decimal("0.5"),
+        "b": Decimal("0.5"),
+    }
+
+
+def test_an_unknown_pack_loses_a_tie_to_a_configured_pack() -> None:
+    alloc = require("scanner.core.allocation")
+    known = cand(
+        alloc, ticker="AAA", strategy="catalyst.ep2", pack="Catalyst", confidence=Decimal("70")
+    )
+    other = cand(
+        alloc,
+        ticker="AAA",
+        strategy="breakout.brk",
+        pack="Not A Pack",
+        confidence=Decimal("70"),
+    )
+    result = allocate(alloc, [other, known])
+    assert ticket_for(result, "AAA").strategy == "catalyst.ep2"
+
+
 def test_open_risk_adds_every_live_position() -> None:
     alloc = require("scanner.core.allocation")
     first = position(
