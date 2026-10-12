@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from tests.fakes.t6 import CFG, allocate, cand, jstat, paper_names, require, ticket_for
+from tests.fakes.t6 import CFG, allocate, cand, jstat, paper_names, require, ticket_for, watch_for
 
 
 def _rank_stats(alloc: object, **by_strategy: tuple[int, str]) -> dict[str, object]:
@@ -20,6 +20,33 @@ def _rank_stats(alloc: object, **by_strategy: tuple[int, str]) -> dict[str, obje
     for strategy, (alerts, expectancy) in by_strategy.items():
         stats[strategy] = jstat(alloc, alerts=alerts, expectancy=expectancy)
     return stats
+
+
+def test_a_losing_strategy_stays_listed_when_the_winner_is_watch_only() -> None:
+    # Step 1 lists the other strategy as a tag. If that winner is then blocked,
+    # the loser is still not a ticket, so the tag has to travel with the watch row.
+    alloc = require("scanner.core.allocation")
+    dep = cand(
+        alloc,
+        ticker="AAA",
+        strategy="catalyst.dep",
+        pack="Catalyst",
+        confidence=Decimal("60"),
+    )
+    brk = cand(
+        alloc,
+        ticker="AAA",
+        strategy="breakout.brk",
+        pack="Base Breakout",
+        confidence=Decimal("90"),
+        tags=("EARNINGS SOON",),
+    )
+    result = allocate(alloc, [dep, brk])
+    assert result.tickets == () or all(t.ticker != "AAA" for t in result.tickets)
+    watched = watch_for(result, "AAA", "breakout.brk")
+    assert watched.reasons == ("EARNINGS SOON",)
+    assert "catalyst.dep" in watched.tags
+    assert all(w.strategy != "catalyst.dep" for w in result.watch)
 
 
 def test_before_30_alerts_higher_confidence_wins_the_ticker() -> None:
