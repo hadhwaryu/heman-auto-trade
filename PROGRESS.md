@@ -32,7 +32,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
 | T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
-| T6 Scoring + allocation | implemented; audit tests added; reviewer not run | REVIEW | | | Branch `t6-scoring` off `t4-breakouts`. 119 T6 tests pass. |
+| T6 Scoring + allocation | reviewer APPROVE; PR opening (base `t4-breakouts`) | REVIEW | | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
 | T7 Execution core | not started | REVIEW | | | |
 | T8 Alpaca adapter + Worker | not started | REVIEW | | | |
 | T9 Reconcile + event log | not started | REVIEW | | | |
@@ -150,6 +150,8 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Step-3 tag (open question 12):** a HALF breakout outside the top sector third, and a DEFENSIVE name that is not a High EP2/DEP, are Watch rows tagged `EXPOSURE`. HALF + Medium is the tag the spec names; the other two strings are this reading until you say otherwise.
 - **Scarce budget (open question 15):** candidates are considered in confidence order, then pack order. A ticket larger than the whole budget is `NO RISK ROOM`. A ticket that fits the budget but not its sleeve is `NO SLEEVE ROOM`.
 - **Sleeves (open question 14):** weights stay equal when any strategy in the set has fewer than 30 alerts, or when every expectancy is ≤ 0. No clamp loop yet; the tests only use weights already inside the band.
+- **Watch tags:** if the winning strategy for a ticker is later sent to Watch, the losing strategy keys stay on `WatchItem.tags`. They are not dropped.
+- **Gates (local, 2026-10-11):** ratio 2.91 overall, money 4.28; line 98.03%, branch 94.29%; money line/branch 100/100. Mutation 761 killed / 69 survived / 830 total = 91.69%. Survivors are error-message text, equivalent comparisons (`>` vs `>=` inside a `!=` guard), the unasserted step-3 tag string (question 12), and a per-sector focus increment that still exceeds the configured cap of 1. ruff, mypy, import-linter pass. Reviewer APPROVE.
 
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.

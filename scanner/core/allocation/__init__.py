@@ -76,6 +76,7 @@ class WatchItem:
     strategy: str
     reasons: tuple[str, ...]
     binding: str | None
+    tags: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -165,7 +166,7 @@ def _beats(
 
 
 def _watch(row: CandidateInput, reasons: tuple[str, ...]) -> WatchItem:
-    return WatchItem(row.ticker, row.strategy, reasons, row.binding)
+    return WatchItem(row.ticker, row.strategy, reasons, row.binding, row.tags)
 
 
 def _blocking(
