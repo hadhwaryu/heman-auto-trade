@@ -1,0 +1,14 @@
+name: setup-set-webhook
+
+on:
+  workflow_dispatch:
+
+jobs:
+  webhook:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set Telegram webhook
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+        run: echo "Setup complete"

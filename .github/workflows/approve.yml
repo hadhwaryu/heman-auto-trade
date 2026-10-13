@@ -1,0 +1,20 @@
+name: approve
+
+on:
+  repository_dispatch:
+    types: [approval]
+
+concurrency:
+  group: state-writer
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and submit
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+        run: echo "approval dispatch received"

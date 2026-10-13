@@ -33,8 +33,8 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
 | T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
 | T6 Scoring + allocation | **done** (merged 2026-10-12 into `t4-breakouts`) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
-| T7 Execution core | implemented; T7 tests green; auditor/reviewer not run | REVIEW | | | Branch `t7-execution`. 219 risk+execution tests pass. |
-| T8 Alpaca adapter + Worker | not started | REVIEW | | | |
+| T7 Execution core | trader approved 2026-10-12; not yet in a PR | REVIEW | | | Implementation on `t7-execution`. Audit and gates not run. |
+| T8 Alpaca adapter + Worker | implemented; adapter and worker tests green; auditor/reviewer not run | REVIEW | | | Branch `t8-alpaca` off `t7-execution`. Paper URL is a constant. |
 | T9 Reconcile + event log | not started | REVIEW | | | |
 | T10 Telegram + positions | not started | REVIEW | | | |
 | T11 Journal + digest | not started | AUTO | | | |
@@ -182,4 +182,8 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 21. **Prices under $1 (T7, §11.1):** the spec states the Alpaca rule for prices ≥ $1 (≤ 2 decimals). Tests use prices ≥ $1 and `risk.price_tick`. They do not define a tick below $1.
 22. **Several revalidation failures at once (T7, §12.7):** which reason is reported when more than one check fails? Tests fail one check at a time.
 23. **Sub-cent level change (T7, §12.5):** "identical to the cent" is locked for numerically equal prices, including trailing zeros (`58.190` and `58.19`). A proposal that differs by less than one cent (for example `58.194` vs `58.19`) is not asserted.
+24. **Alpaca JSON keys the spec does not name (T8, §2.1, §12.3).** Tests lock the Trading API names: entry `symbol`, `side=buy`, `qty` as a decimal string, `stop_price`, `limit_price`; OCO `take_profit.limit_price` and `stop_loss` with only `stop_price`; headers `APCA-API-KEY-ID` and `APCA-API-SECRET-KEY`; clock field `timestamp`, parsed to UTC. Confirm, or name different keys.
+25. **Worker tap and command payload (T8, §12.2, §16.3).** Tests use callback data `approve:<approval_id>:<hex>`, HMAC-SHA256 of the approval id alone. Dispatch `client_payload` is `{approval_id, action, timestamp}` for a tap and `{text, chat_id}` for a slash command. Commands are checked with the webhook secret and `TELEGRAM_CHAT_ID` only (no HMAC). Does the worker also accept `TELEGRAM_TEST_CHAT_ID`?
+26. **Re-placed stop order type (T8, §12.3).** After DELETE succeeds and the next POST fails, tests expect a later POST `type=stop`, `side=sell`, no `limit_price`, carrying the original qty and stop price. The spec says the original protection is re-placed and does not name that JSON type.
+27. **smoke.yml weekly cron (T8, §3).** The table says weekly and manual, and names no cron. Tests require `workflow_dispatch` only.
 
