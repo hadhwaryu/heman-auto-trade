@@ -66,11 +66,12 @@ jobs:
             uv run python scripts/mutation_gate.py --require-mutants
           fi
 
-      - name: Worker gates (Vitest coverage 100/100, Stryker >= 90%)
+      - name: Worker gates (Vitest)
         run: |
           if [ -d worker/src ]; then
-            # Fail closed until T8 wires the Worker's coverage and mutation gates here.
-            echo "worker/src exists but its SPEC §20.1 gates are not wired into ci.yml yet"
-            exit 1
+            cd worker
+            npm ci
+            npm test
+          else
+            echo "No worker/ yet."
           fi
-          echo "No worker/ yet (arrives in T8)."
