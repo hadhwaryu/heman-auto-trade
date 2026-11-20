@@ -263,3 +263,83 @@ it("rejects a command with no webhook secret and does not dispatch", async () =>
   expect(github(calls)).toEqual([]);
   assertNoBroker(calls);
 });
+
+const SECRETS = [
+  SECRET,
+  HMAC_SECRET,
+  DISPATCH,
+  "123456:test-bot-token",
+  BROKER_KEY,
+  BROKER_SECRET,
+];
+
+it("rejects an empty or truncated HMAC and makes no outbound call", async () => {
+  const full = sign("ap-100");
+  const cases = [
+    tap("ap-100", ""),
+    tap("ap-100", full.slice(0, 8)),
+    tap("ap-100", createHmac("sha256", SECRET).update("ap-100").digest("hex")),
+  ];
+  for (const body of cases) {
+    const { status, calls } = await post(body, SECRET);
+    expect(status).toBe(403);
+    expect(calls).toEqual([]);
+  }
+});
+
+it("rejects a chat id that only starts with the configured id", async () => {
+  const tapResult = await post(tap("ap-100", sign("ap-100"), -1005550), SECRET);
+  expect(tapResult.status).toBe(403);
+  expect(tapResult.calls).toEqual([]);
+  const commandResult = await post(command("/halt", -1005550), SECRET);
+  expect(commandResult.status).toBe(403);
+  expect(commandResult.calls).toEqual([]);
+});
+
+it("rejects a tap with no chat", async () => {
+  const body = {
+    update_id: 1,
+    callback_query: { id: "cq-1", data: `approve:ap-100:${sign("ap-100")}` },
+  };
+  const { status, calls } = await post(body, SECRET);
+  expect(status).toBe(403);
+  expect(calls).toEqual([]);
+});
+
+it("rejects an empty webhook secret header", async () => {
+  const { status, calls } = await post(tap("ap-100", sign("ap-100")), "");
+  expect(status).toBe(401);
+  expect(calls).toEqual([]);
+});
+
+it("does not leak secrets on a rejected tap", async () => {
+  const bad = await post(tap("ap-100", sign("other-id")), SECRET);
+  expect(bad.calls).toEqual([]);
+  const response = await handler.fetch(
+    request(tap("ap-100", sign("other-id")), SECRET),
+    env(),
+    ctx() as unknown as ExecutionContext,
+  );
+  const text = await response.text();
+  for (const secret of SECRETS) {
+    expect(text).not.toContain(secret);
+  }
+});
+
+it("does not dispatch a plain message", async () => {
+  const { status, calls } = await post(command("hello"), SECRET);
+  expect(status).toBe(200);
+  expect(github(calls)).toEqual([]);
+});
+
+it("keeps secrets out of outbound URLs on a valid tap", async () => {
+  const { calls } = await post(tap("ap-100", sign("ap-100")), SECRET);
+  for (const call of calls) {
+    expect(call.url).not.toContain(SECRET);
+    expect(call.url).not.toContain(HMAC_SECRET);
+    expect(call.url).not.toContain(DISPATCH);
+    if (!call.url.includes("api.telegram.org")) {
+      expect(call.url).not.toContain("123456:test-bot-token");
+    }
+  }
+});

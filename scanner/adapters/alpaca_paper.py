@@ -171,9 +171,16 @@ class AlpacaPaper:
                 "limit_price": _text(limit_price),
                 "client_order_id": fallback_client_order_id,
             }
-            second = self._require_ok(self._post_order(fallback), "POST", "/v2/orders")
+            second = self._post_order(fallback)
+            if self._duplicate(second):
+                return self._order_result(
+                    second.json() if second.content else {},
+                    fallback_client_order_id,
+                    duplicate=True,
+                )
+            checked = self._require_ok(second, "POST", "/v2/orders")
             return self._order_result(
-                second.json(),
+                checked.json(),
                 fallback_client_order_id,
                 unprotected=True,
                 notice=f"⚠️ UNPROTECTED {symbol}",
@@ -260,24 +267,30 @@ class AlpacaPaper:
         half = qty // 2
         self._guard()
         self._patch(stop_order_id, qty - half)
-        response = self._post_order(
-            {
-                "symbol": symbol,
-                "qty": _text(half),
-                "side": "sell",
-                "type": "limit",
-                "time_in_force": "day",
-                "order_class": "oco",
-                "take_profit": {"limit_price": _text(t1)},
-                "stop_loss": {"stop_price": _text(stop_loss)},
-                "client_order_id": oco_client_order_id,
-            }
-        )
+        try:
+            response = self._post_order(
+                {
+                    "symbol": symbol,
+                    "qty": _text(half),
+                    "side": "sell",
+                    "type": "limit",
+                    "time_in_force": "day",
+                    "order_class": "oco",
+                    "take_profit": {"limit_price": _text(t1)},
+                    "stop_loss": {"stop_price": _text(stop_loss)},
+                    "client_order_id": oco_client_order_id,
+                }
+            )
+        except HttpError:
+            self._patch(stop_order_id, qty)
+            raise
         if self._duplicate(response):
             return self._order_result(response.json(), oco_client_order_id, duplicate=True)
-        if response.status_code == 422:
+        if response.status_code >= 400:
             self._patch(stop_order_id, qty)
-            return OrderResult("", oco_client_order_id, False, False, True, "")
+            if response.status_code == 422:
+                return OrderResult("", oco_client_order_id, False, False, True, "")
+            raise HttpError("POST", self._url("/v2/orders"), response.status_code)
         self._require_ok(response, "POST", "/v2/orders")
         return self._order_result(response.json(), oco_client_order_id)
 
@@ -318,23 +331,26 @@ class AlpacaPaper:
                 sell_client_order_id,
                 duplicate=self._duplicate(sell),
             )
-        restore = self._require_ok(
-            self._post_order(
-                {
-                    "symbol": symbol,
-                    "qty": _text(stop_qty),
-                    "side": "sell",
-                    "type": "stop",
-                    "time_in_force": "day",
-                    "stop_price": _text(stop_price),
-                    "client_order_id": restore_client_order_id,
-                }
-            ),
-            "POST",
-            "/v2/orders",
+        restore = self._post_order(
+            {
+                "symbol": symbol,
+                "qty": _text(stop_qty),
+                "side": "sell",
+                "type": "stop",
+                "time_in_force": "day",
+                "stop_price": _text(stop_price),
+                "client_order_id": restore_client_order_id,
+            }
         )
+        if self._duplicate(restore):
+            return self._order_result(
+                restore.json() if restore.content else {},
+                restore_client_order_id,
+                duplicate=True,
+            )
+        checked = self._require_ok(restore, "POST", "/v2/orders")
         return self._order_result(
-            restore.json(),
+            checked.json(),
             restore_client_order_id,
             restored=True,
             notice=f"🚨 PROTECTION RESTORED {symbol}",

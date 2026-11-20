@@ -57,7 +57,7 @@ import pytest
 import requests
 import responses
 
-from scanner.adapters.alpaca_paper import PAPER_BASE, AlpacaPaper, PaperGuardError
+from scanner.adapters.alpaca_paper import PAPER_BASE, AlpacaPaper, OrderResult, PaperGuardError
 from scanner.adapters.http import HttpError, RetryPolicy
 from tests.fakes.retry import CapRng, SleepRecorder
 
@@ -109,8 +109,13 @@ def _account(
     rsps.add(responses.GET, ACCOUNT, json=payload, status=http)
 
 
-def _accepted(order_id: str, client_order_id: str) -> dict[str, str]:
-    return {"id": order_id, "client_order_id": client_order_id, "status": "new"}
+def _accepted(order_id: str, _client_order_id: str) -> dict[str, str]:
+    # The broker echoes the order id only. The adapter must keep the id it sent.
+    return {"id": order_id, "status": "new"}
+
+
+def _http(method: str, path: str, status: int) -> str:
+    return f"{method} {path} failed: HTTP {status}"
 
 
 def _entry(broker: AlpacaPaper, **overrides: Any) -> Any:
@@ -216,9 +221,12 @@ def test_active_paper_account_allows_the_order(
     _account(rsps, number=account_number, status="ACTIVE")
     rsps.add(responses.POST, ORDERS, json=_accepted("ord-1", "ms-ref-entry-a"))
     result = _entry(broker)
+    assert result.order_id == "ord-1"
+    assert result.client_order_id == "ms-ref-entry-a"
     assert result.unprotected is False
     assert result.duplicate is False
     assert result.restored is False
+    assert result.notice == ""
     assert rsps.calls[0].request.method == "GET"
     assert urlsplit(rsps.calls[0].request.url).path == "/v2/account"
     assert _posts(rsps)
@@ -237,6 +245,7 @@ def test_non_paper_account_raises_before_any_order(
     _account(rsps, number=account_number, status="ACTIVE")
     with pytest.raises(PaperGuardError) as ei:
         _entry(broker)
+    assert str(ei.value) == "not an active paper account"
     assert KEY not in str(ei.value)
     assert SECRET not in str(ei.value)
     assert [c.request.method for c in rsps.calls] == ["GET"]
@@ -275,6 +284,7 @@ def test_non_200_account_raises_before_any_order(
     with pytest.raises(HttpError) as ei:
         _entry(broker)
     assert ei.value.status == status
+    assert str(ei.value) == _http("GET", "/v2/account", status)
     assert KEY not in str(ei.value)
     assert SECRET not in str(ei.value)
     assert [c.request.method for c in rsps.calls] == ["GET"]
@@ -401,10 +411,12 @@ def test_oto_422_submits_plain_stop_limit_and_says_unprotected(
     )
     rsps.add(responses.POST, ORDERS, json=_accepted("ord-2", "ms-ref-entry-aprime"))
     result = _entry(broker)
+    assert result.order_id == "ord-2"
+    assert result.client_order_id == "ms-ref-entry-aprime"
     assert result.unprotected is True
     assert result.duplicate is False
     assert result.restored is False
-    assert UNPROTECTED in result.notice
+    assert result.notice == UNPROTECTED
     posts = _posts(rsps)
     assert len(posts) == 2
     first = _json(posts[0])
@@ -435,10 +447,12 @@ def test_second_post_with_the_same_client_order_id_is_success(
     rsps.add(
         responses.POST,
         ORDERS,
-        json={"code": 40010001, "message": "client_order_id must be unique"},
+        json={"id": "dup-1", "code": 40010001, "message": "client_order_id must be unique"},
         status=422,
     )
     second = _entry(broker)
+    assert second.order_id == "dup-1"
+    assert second.client_order_id == "ms-ref-entry-a"
     assert second.duplicate is True
     assert second.unprotected is False
     assert "UNPROTECTED" not in second.notice
@@ -464,12 +478,15 @@ def test_oco_posts_limit_sell_and_stop_market(
         stop_loss=STOP,
         client_order_id="ms-oco",
     )
+    assert result.order_id == "oco-1"
+    assert result.client_order_id == "ms-oco"
     assert result.unprotected is False
     body = _json(_posts(rsps)[0])
     assert body["order_class"] == "oco"
     assert body["symbol"] == "QNEG"
     assert body["qty"] == "62"
     assert body["side"] == "sell"
+    assert body["type"] == "limit"
     assert body["time_in_force"] == "day"
     assert body["client_order_id"] == "ms-oco"
     assert body["take_profit"] == {"limit_price": "63.50"}
@@ -487,7 +504,9 @@ def test_patch_changes_qty(rsps: responses.RequestsMock, broker: AlpacaPaper) ->
         f"{ORDERS}/stop-1",
         json={"id": "stop-1", "qty": "63", "status": "new"},
     )
-    broker.patch_qty("stop-1", REMAINING)
+    patched = broker.patch_qty("stop-1", REMAINING)
+    assert patched.order_id == "stop-1"
+    assert patched.client_order_id == ""
     patches = [c for c in rsps.calls if c.request.method == "PATCH"]
     assert len(patches) == 1
     assert urlsplit(patches[0].request.url).path == "/v2/orders/stop-1"
@@ -513,6 +532,7 @@ def test_market_sell_is_day_market(rsps: responses.RequestsMock, broker: AlpacaP
     rsps.add(responses.POST, ORDERS, json=_accepted("sell-1", "ms-sell"))
     result = broker.market_sell(symbol="QNEG", qty=HALF, client_order_id="ms-sell")
     assert result.order_id == "sell-1"
+    assert result.client_order_id == "ms-sell"
     body = _json(_posts(rsps)[0])
     assert body["type"] == "market"
     assert body["side"] == "sell"
@@ -534,6 +554,7 @@ def test_order_401_does_not_retry(
     with pytest.raises(HttpError) as ei:
         _entry(broker)
     assert ei.value.status == 401
+    assert str(ei.value) == _http("POST", "/v2/orders", 401)
     assert len(_posts(rsps)) == 1
     assert sleep.delays == []
     assert KEY not in str(ei.value)
@@ -564,7 +585,8 @@ def test_order_500_then_200_succeeds(
 def test_qty_below_two_does_not_split(rsps: responses.RequestsMock, broker: AlpacaPaper) -> None:
     # qty = 1 is just outside "qty >= 2". No PATCH and no OCO.
     _account(rsps)
-    _split(broker, qty=1)
+    result = _split(broker, qty=1)
+    assert result == OrderResult("", "", False, False, False, "")
     assert not any(c.request.method in {"POST", "PATCH"} for c in rsps.calls)
 
 
@@ -587,16 +609,29 @@ def test_split_patches_remaining_then_posts_oco(
     _account(rsps)
     rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"id": "stop-1", "qty": "63"})
     rsps.add(responses.POST, ORDERS, json=_accepted("oco-1", "ms-oco"))
-    _split(broker, qty=QTY)
+    result = _split(broker, qty=QTY)
+    assert result.order_id == "oco-1"
+    assert result.client_order_id == "ms-oco"
+    assert result.duplicate is False
+    assert result.restored is False
+    assert result.unprotected is False
+    assert result.notice == ""
     mutating = [c for c in rsps.calls if c.request.method in {"PATCH", "POST"}]
     assert [c.request.method for c in mutating] == ["PATCH", "POST"]
     assert urlsplit(mutating[0].request.url).path == "/v2/orders/stop-1"
     assert _json(mutating[0])["qty"] == "63"
     oco = _json(mutating[1])
-    assert oco["qty"] == "62"
-    assert oco["order_class"] == "oco"
-    assert oco["take_profit"] == {"limit_price": "63.50"}
-    assert oco["stop_loss"] == {"stop_price": "55.52"}
+    assert oco == {
+        "symbol": "QNEG",
+        "qty": "62",
+        "side": "sell",
+        "type": "limit",
+        "time_in_force": "day",
+        "order_class": "oco",
+        "take_profit": {"limit_price": "63.50"},
+        "stop_loss": {"stop_price": "55.52"},
+        "client_order_id": "ms-oco",
+    }
     for call in rsps.calls:
         _check(call)
 
@@ -615,7 +650,8 @@ def test_oco_reject_patches_the_original_qty_back(
         status=422,
     )
     rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"id": "stop-1", "qty": "125"})
-    _split(broker, qty=QTY)
+    result = _split(broker, qty=QTY)
+    assert result == OrderResult("", "ms-oco", False, False, True, "")
     patches = [c for c in rsps.calls if c.request.method == "PATCH"]
     assert [_json(c)["qty"] for c in patches] == ["63", "125"]
     assert len(_posts(rsps)) == 1
@@ -629,6 +665,7 @@ def test_clock_error_is_http_error(rsps: responses.RequestsMock, broker: AlpacaP
     with pytest.raises(HttpError) as ei:
         broker.clock()
     assert ei.value.status == 400
+    assert str(ei.value) == _http("GET", "/v2/clock", 400)
 
 
 def _duplicate_body() -> dict[str, str]:
@@ -647,6 +684,7 @@ def test_oco_duplicate_client_order_id_is_success(
         stop_loss=STOP,
         client_order_id="ms-oco",
     )
+    assert result.order_id == ""
     assert result.duplicate is True
     assert result.client_order_id == "ms-oco"
 
@@ -657,6 +695,7 @@ def test_market_sell_duplicate_client_order_id_is_success(
     _account(rsps)
     rsps.add(responses.POST, ORDERS, json=_duplicate_body(), status=422)
     result = broker.market_sell(symbol="QNEG", qty=HALF, client_order_id="ms-sell")
+    assert result.order_id == ""
     assert result.duplicate is True
     assert result.client_order_id == "ms-sell"
 
@@ -666,5 +705,65 @@ def test_split_duplicate_oco_is_success(rsps: responses.RequestsMock, broker: Al
     rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"id": "stop-1", "qty": "63"})
     rsps.add(responses.POST, ORDERS, json=_duplicate_body(), status=422)
     result = _split(broker, qty=QTY)
+    assert result.order_id == ""
     assert result.duplicate is True
     assert result.client_order_id == "ms-oco"
+    assert result.restored is False
+    assert result.unprotected is False
+    assert result.notice == ""
+
+
+def test_oco_400_restores_the_stop_and_names_the_post(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    # 400 is the first status that is a failure. 399 would not be.
+    _account(rsps)
+    rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"id": "stop-1", "qty": "63"})
+    rsps.add(responses.POST, ORDERS, json={"message": "bad"}, status=400)
+    rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"id": "stop-1", "qty": "125"})
+    with pytest.raises(HttpError) as ei:
+        _split(broker, qty=QTY)
+    assert ei.value.status == 400
+    assert str(ei.value) == _http("POST", "/v2/orders", 400)
+    patches = [c for c in rsps.calls if c.request.method == "PATCH"]
+    assert [_json(c)["qty"] for c in patches] == ["63", "125"]
+
+
+def test_patch_400_names_the_request(rsps: responses.RequestsMock, broker: AlpacaPaper) -> None:
+    _account(rsps)
+    rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"message": "bad"}, status=400)
+    with pytest.raises(HttpError) as ei:
+        broker.patch_qty("stop-1", REMAINING)
+    assert str(ei.value) == _http("PATCH", "/v2/orders/stop-1", 400)
+
+
+def test_cancel_400_names_the_request(rsps: responses.RequestsMock, broker: AlpacaPaper) -> None:
+    _account(rsps)
+    rsps.add(responses.DELETE, f"{ORDERS}/entry-1", json={"message": "bad"}, status=400)
+    with pytest.raises(HttpError) as ei:
+        broker.cancel_order("entry-1")
+    assert str(ei.value) == _http("DELETE", "/v2/orders/entry-1", 400)
+
+
+def test_market_sell_400_names_the_request(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    _account(rsps)
+    rsps.add(responses.POST, ORDERS, json={"message": "bad"}, status=400)
+    with pytest.raises(HttpError) as ei:
+        broker.market_sell(symbol="QNEG", qty=HALF, client_order_id="ms-sell")
+    assert str(ei.value) == _http("POST", "/v2/orders", 400)
+
+
+def test_oco_400_names_the_request(rsps: responses.RequestsMock, broker: AlpacaPaper) -> None:
+    _account(rsps)
+    rsps.add(responses.POST, ORDERS, json={"message": "bad"}, status=400)
+    with pytest.raises(HttpError) as ei:
+        broker.submit_oco(
+            symbol="QNEG",
+            qty=HALF,
+            limit_price=T1,
+            stop_loss=STOP,
+            client_order_id="ms-oco",
+        )
+    assert str(ei.value) == _http("POST", "/v2/orders", 400)
