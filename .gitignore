@@ -16,4 +16,5 @@ mutants/
 .hypothesis/
 .import_linter_cache/
 node_modules/
+.wrangler/
 state/
