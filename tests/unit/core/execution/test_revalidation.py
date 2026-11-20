@@ -83,6 +83,24 @@ def test_zero_shares_rejects() -> None:
     assert result.shares == 0
 
 
+def test_zero_per_share_risk_rejects_before_dividing() -> None:
+    # limit == stop → per share is 0. Fail closed with ZERO SHARES.
+    result = _run(limit=STOP, stop_loss=STOP, last_trade=STOP - tick(), buy_stop=STOP - tick())
+    _assert_reject(result, "ZERO SHARES")
+    assert result.shares == 0
+
+
+def test_non_positive_limit_rejects_before_dividing() -> None:
+    result = _run(
+        limit=Decimal("0"),
+        stop_loss=Decimal("-1"),
+        last_trade=Decimal("-1"),
+        buy_stop=Decimal("-1"),
+    )
+    _assert_reject(result, "ZERO SHARES")
+    assert result.shares == 0
+
+
 def test_ticket_of_zero_shares_rejects() -> None:
     result = _run(ticket_shares=0)
     _assert_reject(result, "ZERO SHARES")

@@ -404,8 +404,7 @@ def _floors(
     room = equity * Decimal(str(risk_cfg["exposure_cap_pct"])) / Decimal(100) - open_exposure
 
     def _floor(numer: Decimal, denom: Decimal) -> int:
-        if denom <= 0:
-            return 0
+        # Caller already rejected a non-positive per-share risk or limit.
         return int((numer / denom).to_integral_value(rounding=ROUND_FLOOR))
 
     return max(

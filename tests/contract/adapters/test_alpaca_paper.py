@@ -620,3 +620,51 @@ def test_oco_reject_patches_the_original_qty_back(
     assert [_json(c)["qty"] for c in patches] == ["63", "125"]
     assert len(_posts(rsps)) == 1
     assert all(urlsplit(c.request.url).path == "/v2/orders/stop-1" for c in patches)
+
+
+def test_clock_error_is_http_error(rsps: responses.RequestsMock, broker: AlpacaPaper) -> None:
+    _account(rsps)
+    # 400 is returned, not retried, so the adapter's own status check raises.
+    rsps.add(responses.GET, f"{PAPER}/v2/clock", json={"message": "down"}, status=400)
+    with pytest.raises(HttpError) as ei:
+        broker.clock()
+    assert ei.value.status == 400
+
+
+def _duplicate_body() -> dict[str, str]:
+    return {"code": "40010001", "message": "client_order_id must be unique"}
+
+
+def test_oco_duplicate_client_order_id_is_success(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    _account(rsps)
+    rsps.add(responses.POST, ORDERS, json=_duplicate_body(), status=422)
+    result = broker.submit_oco(
+        symbol="QNEG",
+        qty=HALF,
+        limit_price=T1,
+        stop_loss=STOP,
+        client_order_id="ms-oco",
+    )
+    assert result.duplicate is True
+    assert result.client_order_id == "ms-oco"
+
+
+def test_market_sell_duplicate_client_order_id_is_success(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    _account(rsps)
+    rsps.add(responses.POST, ORDERS, json=_duplicate_body(), status=422)
+    result = broker.market_sell(symbol="QNEG", qty=HALF, client_order_id="ms-sell")
+    assert result.duplicate is True
+    assert result.client_order_id == "ms-sell"
+
+
+def test_split_duplicate_oco_is_success(rsps: responses.RequestsMock, broker: AlpacaPaper) -> None:
+    _account(rsps)
+    rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"id": "stop-1", "qty": "63"})
+    rsps.add(responses.POST, ORDERS, json=_duplicate_body(), status=422)
+    result = _split(broker, qty=QTY)
+    assert result.duplicate is True
+    assert result.client_order_id == "ms-oco"
