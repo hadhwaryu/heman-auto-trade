@@ -59,20 +59,24 @@ def test_approve_yml_dispatches_on_approval_in_the_state_writer_group() -> None:
         types = [types]
     assert "approval" in types
     assert {"group": "state-writer", "cancel-in-progress": False} in _groups(wf)
+    assert "scanner.app.approve_dispatch" in text
+    assert "ALPACA" not in text
     _no_live_broker_url(text, "approve.yml")
 
 
 def test_smoke_yml_is_a_manual_workflow() -> None:
     wf, text = _load("smoke.yml")
     assert "workflow_dispatch" in _triggers(wf)
+    assert "scanner.app.paper_smoke" in text
     _no_live_broker_url(text, "smoke.yml")
 
 
 def test_setup_deploy_worker_yml_is_manual_and_uses_the_cloudflare_secret() -> None:
     wf, text = _load("setup-deploy-worker.yml")
     assert "workflow_dispatch" in _triggers(wf)
-    assert "wrangler" in text.lower()
+    assert "wrangler deploy" in text.lower()
     assert "secrets.CLOUDFLARE_API_TOKEN" in text
+    assert "ALPACA" not in text
     _no_live_broker_url(text, "setup-deploy-worker.yml")
 
 
@@ -80,6 +84,8 @@ def test_setup_set_webhook_yml_is_manual_and_confirms_setup() -> None:
     wf, text = _load("setup-set-webhook.yml")
     assert "workflow_dispatch" in _triggers(wf)
     assert "Setup complete" in text
+    assert "scanner.app.setup.set_webhook" in text
+    assert "worker_url" in text
     assert "TELEGRAM_WEBHOOK_SECRET" in text
     assert "TELEGRAM_BOT_TOKEN" in text
     _no_live_broker_url(text, "setup-set-webhook.yml")
