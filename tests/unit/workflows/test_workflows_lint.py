@@ -148,6 +148,23 @@ def test_ci_gate_order_tests_before_gates() -> None:
     assert idx("mutmut run") < idx("scripts/mutation_gate.py")
 
 
+def test_ci_scans_full_history_for_secrets() -> None:
+    """§22: a committed key fails the PR. Separate from the §20.1 gates."""
+    wf = _load("ci.yml")
+    job = (wf.get("jobs") or {}).get("secrets")
+    assert isinstance(job, dict), "ci.yml must have a secrets job"
+    checkouts = [
+        step for step in (job.get("steps") or []) if "actions/checkout" in str(step.get("uses", ""))
+    ]
+    assert checkouts, "secrets job must check out the repo"
+    assert checkouts[0].get("with", {}).get("fetch-depth") == 0
+    runs = [str(step["run"]) for step in (job.get("steps") or []) if "run" in step]
+    scan = next((run for run in runs if "gitleaks detect" in run), "")
+    assert "--redact" in scan
+    assert "--log-opts" in scan and "--all" in scan
+    assert ".gitleaks.toml" in scan
+
+
 # ====================================================== setup-verify-apis.yml
 
 

@@ -1,0 +1,8 @@
+title = "heman secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "tests/ uses fake keys. Real token formats are still caught by test_secret_hygiene.py."
+paths = ['''(?:^|/)tests/''']
