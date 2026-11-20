@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Any
 
 
@@ -163,6 +163,53 @@ def t1_after_fill(*, avg_fill: Decimal, stop_loss: Decimal, config: Mapping[str,
     """T1 = avg_fill + t1_r_mult × (avg_fill − stop_loss). Already on the grid in T6."""
     r_real = avg_fill - stop_loss
     return avg_fill + Decimal(str(config["risk"]["t1_r_mult"])) * r_real
+
+
+def round_price(price: Decimal, *, kind: str, config: Mapping[str, Any]) -> Decimal:
+    """§11.1. Limit floors to the tick. Every other kind ceilings. On-tick stays."""
+    if not isinstance(price, Decimal):
+        raise TypeError(f"price must be a Decimal, got {price!r}")
+    step = Decimal(str(config["risk"]["price_tick"]))
+    rounding = ROUND_FLOOR if kind == "limit" else ROUND_CEILING
+    units = (price / step).to_integral_value(rounding=rounding)
+    return units * step
+
+
+@dataclass(frozen=True)
+class RoundedLevels:
+    buy_stop: Decimal
+    limit: Decimal
+    stop_loss: Decimal
+    t1: Decimal | None
+    valid: bool
+    reason: str | None
+
+
+def round_levels(
+    *,
+    pivot: Decimal,
+    stop_loss: Decimal,
+    adr_pct: Decimal,
+    t1: Decimal | None,
+    config: Mapping[str, Any],
+) -> RoundedLevels:
+    """Limit uses the unrounded pivot. INVALID LEVELS keeps the rounded prices."""
+    mult = Decimal(str(config["risk"]["limit_adr_mult"]))
+    raw_limit = pivot * (1 + mult * adr_pct / Decimal(100))
+    buy = round_price(pivot, kind="buy_stop", config=config)
+    limit = round_price(raw_limit, kind="limit", config=config)
+    stop = round_price(stop_loss, kind="stop_loss", config=config)
+    rounded_t1 = None if t1 is None else round_price(t1, kind="t1", config=config)
+    tick = Decimal(str(config["risk"]["price_tick"]))
+    ordered = stop < buy <= limit and buy - stop >= tick
+    return RoundedLevels(
+        buy_stop=buy,
+        limit=limit,
+        stop_loss=stop,
+        t1=rounded_t1,
+        valid=ordered,
+        reason=None if ordered else "INVALID LEVELS",
+    )
 
 
 def trade_result_r(
