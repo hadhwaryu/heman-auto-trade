@@ -1,4 +1,4 @@
-# Every SPEC §20.1 gate. The PR fails if any gate fails.
+# Every SPEC §20.1 gate, plus a §22 secret scan. The PR fails if any gate fails.
 name: ci
 
 on:
@@ -76,3 +76,23 @@ jobs:
           else
             echo "No worker/ yet."
           fi
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          version=8.30.1
+          curl -fsSL -o /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz"
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Secret scan (full history)
+        run: gitleaks detect --source . --log-opts="--all" --redact --config .gitleaks.toml --exit-code 1

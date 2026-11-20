@@ -168,6 +168,10 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **2026-11-20 · v1 connections:** `smoke.yml` runs `scanner.app.paper_smoke` (paper guard, one SPY limit at last trade / `verify_far_mult`, then cancel). `setup-deploy-worker.yml` runs Wrangler 4 and pushes Worker secrets only (no Alpaca keys). `setup-set-webhook.yml` takes the Worker HTTPS URL and posts `✅ Setup complete` to the test chat. `approve.yml` answers `❌ REJECTED: no pending approval` and does not call Alpaca, because a tap still has no stored ticket. Live smoke, deploy, and webhook have not been clicked.
 - **Reviewer APPROVE** after the four findings (worker gates, one-time OTO decision, OCO failure reason, stop-price PATCH).
 
+**2026-11-20 · Secret scan**
+- CI job `secrets` runs gitleaks 8.30.1 over the full history, redacted, using `.gitleaks.toml`. That file allowlists `tests/` because the contract tests use fake keys. `tests/unit/workflows/test_secret_hygiene.py` still fails the build on real token shapes and on key filenames, including inside tests. `.gitignore` now covers `.env`, key files, and private-key names. `.env.example` stays committable.
+- A scan with no allowlist reported 5 `generic-api-key` hits. All five are fake keys in contract tests. No real key.
+
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
