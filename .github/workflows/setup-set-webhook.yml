@@ -1,0 +1,35 @@
+name: setup-set-webhook
+
+on:
+  workflow_dispatch:
+    inputs:
+      worker_url:
+        description: Worker HTTPS URL from the deploy log
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  webhook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Setup complete
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          TELEGRAM_TEST_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID }}
+          WORKER_URL: ${{ inputs.worker_url }}
+        run: uv run python -m scanner.app.setup.set_webhook
