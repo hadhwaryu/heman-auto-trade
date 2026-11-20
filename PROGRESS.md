@@ -33,8 +33,8 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
 | T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
 | T6 Scoring + allocation | **done** (merged 2026-10-12 into `t4-breakouts`) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
-| T7 Execution core | on `t8-alpaca` with T8; local coverage green | REVIEW | | | Rounding and approval intents. Non-positive limit or per-share risk rejects before dividing. |
-| T8 Alpaca adapter + Worker | local gates green except mutation (CI runs it); draft PR | REVIEW | | 2.93 / 98.19% / 94.74% / not run locally | Money ratio 3.07. Money coverage 100/100. 2985 passed. |
+| T7 Execution core | on `t8-alpaca`; trader approved the move to T8 on 2026-10-12 | REVIEW | | | Included in the T8 branch. Rounding and approval intents. |
+| T8 Alpaca adapter + Worker | reviewer APPROVE; PR open, not merged | REVIEW | | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Money coverage 100/100. Worker coverage 100/100. Stryker 90.63% (87/96). 3011 passed, 1 skipped, 26 xfailed. Live paper smoke and the real Telegram tap were not run. |
 | T9 Reconcile + event log | not started | REVIEW | | | |
 | T10 Telegram + positions | not started | REVIEW | | | |
 | T11 Journal + digest | not started | AUTO | | | |
@@ -157,6 +157,15 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Rounding** is in `core/risk`: limit floors to `risk.price_tick`, every other price ceilings. The tick is a multiple, so 0.05 is a nickel, not another cent exponent.
 - **Test correction:** `test_earnings_exit_expires_before_0925_when_earnings_is_earlier` built the comparison entry from Friday, whose approval already expired Monday. The entry in that test is now created so its next session is Tuesday, and 08:00 ET is still before 09:25. Not a weakening of the Monday expiry.
 - **Renewal past the cap** returns a non-renewal `PENDING` with an empty text (open question 19). EP2 never renews, even if its config flag is forced true.
+
+**2026-11-20 · T8**
+- **OTO fallback** is the one-time `oto_rejected` flag from `verify_apis` (SPEC §12.3 a′). A 422 while posting an OTO entry does not place a second order. When the flag is true, the only order is the plain stop-limit and the notice is `⚠️ UNPROTECTED`.
+- **Failed OCO** patches the stop quantity back to the full quantity and raises `HttpError` (`POST /v2/orders failed: HTTP <status>`). That message is the alert reason. The spec says "alert" and does not give a separate sentence. A duplicate `client_order_id` is success and does not patch back.
+- **Stop price PATCH:** `patch_qty` sends `stop_price` when the caller gives one, as a decimal string, so breakeven and a raised stop can be sent.
+- **Worker gates** are in CI: Vitest coverage 100/100 and Stryker break threshold 90. Stryker 90.63%. The 9 survivors are equivalent (default HTTP 200, a null secret still fails the inequality, a missing callback piece still fails HMAC, `importKey` extractable does not change the signature).
+- **Python mutation** 2161 killed / 183 survived / 2344 = 92.19%. Alpaca survivors are equivalent under the libraries the tests use: header names and HTTP methods are case-insensitive, a missing account number still fails the PA check, `datetime` equality ignores the timezone display, a non-empty body makes `content or True` the same as `if content`, and the success-path arguments to `_require_ok` are unused because a status ≥ 400 has already raised. The earlier money-module survivors (error text, comparisons inside a `!=` guard, the step-3 tag, the per-sector focus increment) remain.
+- **Not run:** `smoke.yml` against the paper account, and a real tap in the test chat. Both need the trader's keys.
+- **Reviewer APPROVE** after the four findings (worker gates, one-time OTO decision, OCO failure reason, stop-price PATCH).
 
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.

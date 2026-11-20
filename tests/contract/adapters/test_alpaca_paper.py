@@ -20,10 +20,12 @@ A non-200 account response raises ``HttpError`` the same way.
 ``clock() -> datetime`` — aware UTC, from the clock body's ``timestamp``.
 
 ``submit_entry(*, symbol, qty, stop_price, limit_price, stop_loss,
-client_order_id, fallback_client_order_id) -> OrderResult``
-checks the account, then ``POST /v2/orders``. A 422 whose body contains the
-text ``client_order_id`` is success (``duplicate=True``) and does not fall
-back. Any other 422 posts the plain stop-limit and returns unprotected.
+client_order_id, fallback_client_order_id, oto_rejected) -> OrderResult``
+checks the account, then ``POST /v2/orders``. ``oto_rejected`` is the one-time
+``verify_apis`` decision (SPEC §12.3 a′). False posts the OTO. True posts the
+plain stop-limit and returns unprotected. A 422 whose body contains
+``client_order_id`` is success (``duplicate=True``). Any other broker error
+places no further order.
 
 ``submit_oco(*, symbol, qty, limit_price, stop_loss, client_order_id)``
 
@@ -35,8 +37,8 @@ back. Any other 422 posts the plain stop-limit and returns unprotected.
 
 ``split_protection(*, symbol, stop_order_id, qty, t1, stop_loss,
 oco_client_order_id)`` — ``h = qty // 2``. ``qty < 2`` sends nothing. Otherwise
-PATCH the stop to ``qty - h``, then POST the OCO for ``h``. A non-duplicate
-422 on that OCO PATCHes the stop qty back to ``qty``.
+PATCH the stop to ``qty - h``, then POST the OCO for ``h``. If that OCO fails,
+the stop qty is PATCHed back to ``qty`` and ``HttpError`` carries the reason.
 
 ``OrderResult`` has ``order_id``, ``client_order_id``, ``unprotected``,
 ``duplicate``, ``restored``, and ``notice``.
@@ -127,6 +129,7 @@ def _entry(broker: AlpacaPaper, **overrides: Any) -> Any:
         "stop_loss": STOP,
         "client_order_id": "ms-ref-entry-a",
         "fallback_client_order_id": "ms-ref-entry-aprime",
+        "oto_rejected": False,
     }
     fields.update(overrides)
     return broker.submit_entry(**fields)
@@ -399,9 +402,8 @@ def test_prices_stay_decimal_strings(rsps: responses.RequestsMock, broker: Alpac
     assert all(isinstance(body[key], str) for key in ("stop_price", "limit_price", "qty"))
 
 
-def test_oto_422_submits_plain_stop_limit_and_says_unprotected(
-    rsps: responses.RequestsMock, broker: AlpacaPaper
-) -> None:
+def test_a_rejected_oto_places_no_order(rsps: responses.RequestsMock, broker: AlpacaPaper) -> None:
+    # A 422 that is not the one-time verify_apis decision does not fall back.
     _account(rsps)
     rsps.add(
         responses.POST,
@@ -409,31 +411,41 @@ def test_oto_422_submits_plain_stop_limit_and_says_unprotected(
         json={"message": "stop_limit entry is not supported for oto orders"},
         status=422,
     )
+    with pytest.raises(HttpError) as ei:
+        _entry(broker)
+    assert ei.value.status == 422
+    assert str(ei.value) == _http("POST", "/v2/orders", 422)
+    posts = _posts(rsps)
+    assert len(posts) == 1
+    assert _json(posts[0])["order_class"] == "oto"
+
+
+def test_oto_rejected_posts_the_plain_stop_limit(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    # verify_apis decided once. The only order is the plain stop-limit.
+    _account(rsps)
     rsps.add(responses.POST, ORDERS, json=_accepted("ord-2", "ms-ref-entry-aprime"))
-    result = _entry(broker)
+    result = _entry(broker, oto_rejected=True)
     assert result.order_id == "ord-2"
     assert result.client_order_id == "ms-ref-entry-aprime"
     assert result.unprotected is True
     assert result.duplicate is False
-    assert result.restored is False
     assert result.notice == UNPROTECTED
     posts = _posts(rsps)
-    assert len(posts) == 2
-    first = _json(posts[0])
-    second = _json(posts[1])
-    assert first["order_class"] == "oto"
-    assert first["stop_loss"] == {"stop_price": "55.52"}
-    assert "order_class" not in second
-    assert "stop_loss" not in second
-    assert second["type"] == "stop_limit"
-    assert second["time_in_force"] == "day"
-    assert second["side"] == "buy"
-    assert second["qty"] == "125"
-    assert second["stop_price"] == "58.18"
-    assert second["limit_price"] == "59.52"
-    assert second["symbol"] == "QNEG"
-    assert second["client_order_id"] == "ms-ref-entry-aprime"
-    _assert_no_floats(second)
+    assert len(posts) == 1
+    body = _json(posts[0])
+    assert "order_class" not in body
+    assert "stop_loss" not in body
+    assert body["type"] == "stop_limit"
+    assert body["time_in_force"] == "day"
+    assert body["side"] == "buy"
+    assert body["qty"] == "125"
+    assert body["stop_price"] == "58.18"
+    assert body["limit_price"] == "59.52"
+    assert body["symbol"] == "QNEG"
+    assert body["client_order_id"] == "ms-ref-entry-aprime"
+    _assert_no_floats(body)
 
 
 def test_second_post_with_the_same_client_order_id_is_success(
@@ -513,6 +525,18 @@ def test_patch_changes_qty(rsps: responses.RequestsMock, broker: AlpacaPaper) ->
     assert _json(patches[0])["qty"] == "63"
     for call in rsps.calls:
         _check(call)
+
+
+def test_patch_can_raise_the_stop_price(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    # Breakeven and a raised stop both PATCH the stop price (SPEC §12.3 c, §13).
+    _account(rsps)
+    rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"id": "stop-1", "status": "new"})
+    broker.patch_qty("stop-1", REMAINING, stop_price=Decimal("58.10"))
+    body = _json(next(c for c in rsps.calls if c.request.method == "PATCH"))
+    assert body == {"qty": "63", "stop_price": "58.10"}
+    _assert_no_floats(body)
 
 
 def test_cancel_deletes_the_order(rsps: responses.RequestsMock, broker: AlpacaPaper) -> None:
@@ -639,8 +663,8 @@ def test_split_patches_remaining_then_posts_oco(
 def test_oco_reject_patches_the_original_qty_back(
     rsps: responses.RequestsMock, broker: AlpacaPaper
 ) -> None:
-    # First PATCH narrows the stop to 63. The OCO 422 does not name client_order_id,
-    # so it is a reject, and the stop qty goes back to 125.
+    # The OCO 422 does not name client_order_id, so it is a reject. The stop
+    # qty goes back to 125 and the error names the failed POST.
     _account(rsps)
     rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"id": "stop-1", "qty": "63"})
     rsps.add(
@@ -650,8 +674,10 @@ def test_oco_reject_patches_the_original_qty_back(
         status=422,
     )
     rsps.add(responses.PATCH, f"{ORDERS}/stop-1", json={"id": "stop-1", "qty": "125"})
-    result = _split(broker, qty=QTY)
-    assert result == OrderResult("", "ms-oco", False, False, True, "")
+    with pytest.raises(HttpError) as ei:
+        _split(broker, qty=QTY)
+    assert ei.value.status == 422
+    assert str(ei.value) == _http("POST", "/v2/orders", 422)
     patches = [c for c in rsps.calls if c.request.method == "PATCH"]
     assert [_json(c)["qty"] for c in patches] == ["63", "125"]
     assert len(_posts(rsps)) == 1

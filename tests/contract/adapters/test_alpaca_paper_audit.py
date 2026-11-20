@@ -90,48 +90,37 @@ def test_zero_shares_does_not_split(sleep: SleepRecorder) -> None:
         assert not any(c.request.method in {"POST", "PATCH"} for c in rsps.calls)
 
 
-def test_duplicate_fallback_order_is_success(sleep: SleepRecorder) -> None:
+def test_duplicate_plain_entry_is_success(sleep: SleepRecorder) -> None:
     with responses.RequestsMock() as rsps:
         _account(rsps)
-        rsps.add(
-            responses.POST,
-            ORDERS,
-            json={"message": "stop_limit entry is not supported for oto orders"},
-            status=422,
-        )
         rsps.add(
             responses.POST,
             ORDERS,
             json={"id": "dup-2", "code": 40010001, "message": "client_order_id must be unique"},
             status=422,
         )
-        result = _entry(_client(sleep))
+        result = _entry(_client(sleep), oto_rejected=True)
         assert result.order_id == "dup-2"
         assert result.client_order_id == "ms-ref-entry-aprime"
         assert result.duplicate is True
+        assert result.unprotected is False
         posts = _posts(rsps)
-        assert len(posts) == 2
-        assert _json(posts[1])["client_order_id"] == "ms-ref-entry-aprime"
-        assert "order_class" not in _json(posts[1])
+        assert len(posts) == 1
+        assert _json(posts[0])["client_order_id"] == "ms-ref-entry-aprime"
+        assert "order_class" not in _json(posts[0])
 
 
-def test_rejected_fallback_does_not_echo_secrets(sleep: SleepRecorder) -> None:
+def test_rejected_plain_entry_does_not_echo_secrets(sleep: SleepRecorder) -> None:
     with responses.RequestsMock() as rsps:
         _account(rsps)
-        rsps.add(
-            responses.POST,
-            ORDERS,
-            json={"message": "stop_limit entry is not supported for oto orders"},
-            status=422,
-        )
         rsps.add(responses.POST, ORDERS, json={"message": "bad test-secret"}, status=403)
         with pytest.raises(HttpError) as ei:
-            _entry(_client(sleep))
+            _entry(_client(sleep), oto_rejected=True)
         assert ei.value.status == 403
         assert str(ei.value) == "POST /v2/orders failed: HTTP 403"
         assert "test-secret" not in str(ei.value)
         assert "test-key" not in str(ei.value)
-        assert len(_posts(rsps)) == 2
+        assert len(_posts(rsps)) == 1
         assert sleep.delays == []
 
 

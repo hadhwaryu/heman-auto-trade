@@ -137,31 +137,13 @@ class AlpacaPaper:
         stop_loss: Decimal,
         client_order_id: str,
         fallback_client_order_id: str,
+        oto_rejected: bool,
     ) -> OrderResult:
         self._guard()
-        payload = {
-            "symbol": symbol,
-            "qty": _text(qty),
-            "side": "buy",
-            "type": "stop_limit",
-            "time_in_force": "day",
-            "stop_price": _text(stop_price),
-            "limit_price": _text(limit_price),
-            "order_class": "oto",
-            "stop_loss": {"stop_price": _text(stop_loss)},
-            "client_order_id": client_order_id,
-        }
-        response = self._post_order(payload)
-        if response.status_code == 200:
-            return self._order_result(response.json(), client_order_id)
-        if self._duplicate(response):
-            return self._order_result(
-                response.json() if response.content else {},
-                client_order_id,
-                duplicate=True,
-            )
-        if response.status_code == 422:
-            fallback = {
+        payload: dict[str, Any]
+        if oto_rejected:
+            # verify_apis decided once that OTO stop-limit is rejected (SPEC §12.3 a′).
+            payload = {
                 "symbol": symbol,
                 "qty": _text(qty),
                 "side": "buy",
@@ -171,21 +153,37 @@ class AlpacaPaper:
                 "limit_price": _text(limit_price),
                 "client_order_id": fallback_client_order_id,
             }
-            second = self._post_order(fallback)
-            if self._duplicate(second):
-                return self._order_result(
-                    second.json() if second.content else {},
-                    fallback_client_order_id,
-                    duplicate=True,
-                )
-            checked = self._require_ok(second, "POST", "/v2/orders")
+            sent_id = fallback_client_order_id
+        else:
+            payload = {
+                "symbol": symbol,
+                "qty": _text(qty),
+                "side": "buy",
+                "type": "stop_limit",
+                "time_in_force": "day",
+                "stop_price": _text(stop_price),
+                "limit_price": _text(limit_price),
+                "order_class": "oto",
+                "stop_loss": {"stop_price": _text(stop_loss)},
+                "client_order_id": client_order_id,
+            }
+            sent_id = client_order_id
+        response = self._post_order(payload)
+        if self._duplicate(response):
+            return self._order_result(
+                response.json() if response.content else {},
+                sent_id,
+                duplicate=True,
+            )
+        checked = self._require_ok(response, "POST", "/v2/orders")
+        if oto_rejected:
             return self._order_result(
                 checked.json(),
-                fallback_client_order_id,
+                sent_id,
                 unprotected=True,
                 notice=f"⚠️ UNPROTECTED {symbol}",
             )
-        raise HttpError("POST", self._url("/v2/orders"), response.status_code)
+        return self._order_result(checked.json(), sent_id)
 
     def submit_oco(
         self,
@@ -214,18 +212,25 @@ class AlpacaPaper:
         self._require_ok(response, "POST", "/v2/orders")
         return self._order_result(response.json(), client_order_id)
 
-    def _patch(self, order_id: str, qty: int) -> OrderResult:
+    def _patch(
+        self, order_id: str, qty: int, *, stop_price: Decimal | None = None
+    ) -> OrderResult:
+        body: dict[str, Any] = {"qty": _text(qty)}
+        if stop_price is not None:
+            body["stop_price"] = _text(stop_price)
         response = self._require_ok(
-            self._send("PATCH", f"/v2/orders/{order_id}", json={"qty": _text(qty)}),
+            self._send("PATCH", f"/v2/orders/{order_id}", json=body),
             "PATCH",
             f"/v2/orders/{order_id}",
         )
         body = response.json() if response.content else {}
         return self._order_result(body, str(body.get("client_order_id", "")))
 
-    def patch_qty(self, order_id: str, qty: int) -> OrderResult:
+    def patch_qty(
+        self, order_id: str, qty: int, *, stop_price: Decimal | None = None
+    ) -> OrderResult:
         self._guard()
-        return self._patch(order_id, qty)
+        return self._patch(order_id, qty, stop_price=stop_price)
 
     def cancel_order(self, order_id: str) -> None:
         self._guard()
@@ -288,8 +293,6 @@ class AlpacaPaper:
             return self._order_result(response.json(), oco_client_order_id, duplicate=True)
         if response.status_code >= 400:
             self._patch(stop_order_id, qty)
-            if response.status_code == 422:
-                return OrderResult("", oco_client_order_id, False, False, True, "")
             raise HttpError("POST", self._url("/v2/orders"), response.status_code)
         self._require_ok(response, "POST", "/v2/orders")
         return self._order_result(response.json(), oco_client_order_id)
