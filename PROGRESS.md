@@ -32,9 +32,9 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T3 Plugin framework | not started | REVIEW | | | |
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
 | T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
-| T6 Scoring + allocation | reviewer APPROVE; awaiting trader | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
-| T7 Execution core | not started | REVIEW | | | |
-| T8 Alpaca adapter + Worker | not started | REVIEW | | | |
+| T6 Scoring + allocation | **done** (merged 2026-10-12 into `t4-breakouts`) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
+| T7 Execution core | on `t8-alpaca`; trader approved the move to T8 on 2026-10-12 | REVIEW | | | Included in the T8 branch. Rounding and approval intents. |
+| T8 Alpaca adapter + Worker | reviewer APPROVE; PR open, not merged | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Money coverage 100/100. Worker coverage 100/100. Stryker 90.63% (87/96). 3011 passed, 1 skipped, 26 xfailed. Live paper smoke and the real Telegram tap were not run. |
 | T9 Reconcile + event log | not started | REVIEW | | | |
 | T10 Telegram + positions | not started | REVIEW | | | |
 | T11 Journal + digest | not started | AUTO | | | |
@@ -153,6 +153,20 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Watch tags:** if the winning strategy for a ticker is later sent to Watch, the losing strategy keys stay on `WatchItem.tags`. They are not dropped.
 - **Gates (local, 2026-10-11):** ratio 2.91 overall, money 4.28; line 98.03%, branch 94.29%; money line/branch 100/100. Mutation 761 killed / 69 survived / 830 total = 91.69%. Survivors are error-message text, equivalent comparisons (`>` vs `>=` inside a `!=` guard), the unasserted step-3 tag string (question 12), and a per-sector focus increment that still exceeds the configured cap of 1. ruff, mypy, import-linter pass. Reviewer APPROVE.
 
+**2026-10-12 · T7**
+- **Rounding** is in `core/risk`: limit floors to `risk.price_tick`, every other price ceilings. The tick is a multiple, so 0.05 is a nickel, not another cent exponent.
+- **Test correction:** `test_earnings_exit_expires_before_0925_when_earnings_is_earlier` built the comparison entry from Friday, whose approval already expired Monday. The entry in that test is now created so its next session is Tuesday, and 08:00 ET is still before 09:25. Not a weakening of the Monday expiry.
+- **Renewal past the cap** returns a non-renewal `PENDING` with an empty text (open question 19). EP2 never renews, even if its config flag is forced true.
+
+**2026-11-20 · T8**
+- **OTO fallback** is the one-time `oto_rejected` flag from `verify_apis` (SPEC §12.3 a′). A 422 while posting an OTO entry does not place a second order. When the flag is true, the only order is the plain stop-limit and the notice is `⚠️ UNPROTECTED`.
+- **Failed OCO** patches the stop quantity back to the full quantity and raises `HttpError` (`POST /v2/orders failed: HTTP <status>`). That message is the alert reason. The spec says "alert" and does not give a separate sentence. A duplicate `client_order_id` is success and does not patch back.
+- **Stop price PATCH:** `patch_qty` sends `stop_price` when the caller gives one, as a decimal string, so breakeven and a raised stop can be sent.
+- **Worker gates** are in CI: Vitest coverage 100/100 and Stryker break threshold 90. Stryker 90.63%. The 9 survivors are equivalent (default HTTP 200, a null secret still fails the inequality, a missing callback piece still fails HMAC, `importKey` extractable does not change the signature).
+- **Python mutation** 2161 killed / 183 survived / 2344 = 92.19%. Alpaca survivors are equivalent under the libraries the tests use: header names and HTTP methods are case-insensitive, a missing account number still fails the PA check, `datetime` equality ignores the timezone display, a non-empty body makes `content or True` the same as `if content`, and the success-path arguments to `_require_ok` are unused because a status ≥ 400 has already raised. The earlier money-module survivors (error text, comparisons inside a `!=` guard, the step-3 tag, the per-sector focus increment) remain.
+- **Not run:** `smoke.yml` against the paper account, and a real tap in the test chat. Both need the trader's keys.
+- **Reviewer APPROVE** after the four findings (worker gates, one-time OTO decision, OCO failure reason, stop-price PATCH).
+
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
@@ -171,4 +185,14 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 15. **Scarce budget or sleeve (§10 steps 5–6), T6:** when two eligible candidates each fit alone but not together, which one is considered first? Tests check the caps, and that a set which fits all at once is all ticketed. They do not name a winner.
 16. **Brake clear (§11.2), T6:** the streak trigger and the month-to-date trigger are tested separately. If month-to-date P&L is still ≤ −5%, does one winning trade clear the whole brake? Does month start clear an intact losing streak, or only reset month-to-date P&L?
 17. **DEP decay index (§9), T6:** session 5 is not decayed and session 6 is −2 (tested). QDEL's case file says 9 sessions since day 1. The aging example passes that 9 in as the session (−8). If day 1 is session 1, the scan date is session 10 and the decay is −10. Which index should scoring use?
+18. **APPROVED → EXPIRED (T7, §12.2 vs §12.4):** the state list has only `PENDING → EXPIRED`. A renewed entry is `APPROVED`, and §12.4 expires approvals at 09:25 ET. Tests expire a `PENDING` approval from the Clock. They do not say whether an `APPROVED` approval can move to `EXPIRED`.
+19. **Renewal past the cap (T7, §12.5):** the attempt after `renew_max_sessions` (3) is not a renewal. The spec does not say whether that night is a new `PENDING` approval or a refusal with no approval. Tests only assert it is not renewed.
+20. **Budget and sleeve at revalidation (T7, §12.7 step 3):** `shares = min(ticket_shares, recomputed)` after recomputing §11.2 and §10.5–§10.6. Nightly allocation rejects a ticket that does not fit (`NO RISK ROOM` / `NO SLEEVE ROOM`) and does not trim shares. Tests keep the budget and the sleeve large enough not to bind, and they lock the §11.2 minimum only. They do not say whether a shortfall trims shares or rejects.
+21. **Prices under $1 (T7, §11.1):** the spec states the Alpaca rule for prices ≥ $1 (≤ 2 decimals). Tests use prices ≥ $1 and `risk.price_tick`. They do not define a tick below $1.
+22. **Several revalidation failures at once (T7, §12.7):** which reason is reported when more than one check fails? Tests fail one check at a time.
+23. **Sub-cent level change (T7, §12.5):** "identical to the cent" is locked for numerically equal prices, including trailing zeros (`58.190` and `58.19`). A proposal that differs by less than one cent (for example `58.194` vs `58.19`) is not asserted.
+24. **Alpaca JSON keys the spec does not name (T8, §2.1, §12.3).** Tests lock the Trading API names: entry `symbol`, `side=buy`, `qty` as a decimal string, `stop_price`, `limit_price`; OCO `take_profit.limit_price` and `stop_loss` with only `stop_price`; headers `APCA-API-KEY-ID` and `APCA-API-SECRET-KEY`; clock field `timestamp`, parsed to UTC. Confirm, or name different keys.
+25. **Worker tap and command payload (T8, §12.2, §16.3).** Tests use callback data `approve:<approval_id>:<hex>`, HMAC-SHA256 of the approval id alone. Dispatch `client_payload` is `{approval_id, action, timestamp}` for a tap and `{text, chat_id}` for a slash command. Commands are checked with the webhook secret and `TELEGRAM_CHAT_ID` only (no HMAC). Does the worker also accept `TELEGRAM_TEST_CHAT_ID`?
+26. **Re-placed stop order type (T8, §12.3).** After DELETE succeeds and the next POST fails, tests expect a later POST `type=stop`, `side=sell`, no `limit_price`, carrying the original qty and stop price. The spec says the original protection is re-placed and does not name that JSON type.
+27. **smoke.yml weekly cron (T8, §3).** The table says weekly and manual, and names no cron. Tests require `workflow_dispatch` only.
 

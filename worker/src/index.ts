@@ -1,0 +1,107 @@
+/**
+ * Telegram webhook: verify, answer, then dispatch. No broker calls (SPEC §12.2, §16.3, §22).
+ */
+
+export interface Env {
+  TELEGRAM_WEBHOOK_SECRET: string;
+  TELEGRAM_CHAT_ID: string;
+  APPROVAL_HMAC_SECRET: string;
+  GH_DISPATCH_TOKEN: string;
+  GITHUB_REPOSITORY: string;
+  TELEGRAM_BOT_TOKEN: string;
+  ALPACA_API_KEY_ID?: string;
+  ALPACA_API_SECRET_KEY?: string;
+}
+
+const INSTANT = "\u23f3 Approved \u2014 sending\u2026";
+
+async function hmacHex(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function unauthorized(status: number): Response {
+  return new Response("forbidden", { status });
+}
+
+async function telegram(env: Env, method: string, body: Record<string, unknown>): Promise<void> {
+  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+async function dispatch(env: Env, eventType: string, clientPayload: Record<string, unknown>): Promise<void> {
+  await fetch(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/dispatches`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
+      accept: "application/vnd.github+json",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ event_type: eventType, client_payload: clientPayload }),
+  });
+}
+
+function chatAllowed(env: Env, chatId: number | string): boolean {
+  return String(chatId) === env.TELEGRAM_CHAT_ID;
+}
+
+const worker = {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
+    if (secret === null || secret !== env.TELEGRAM_WEBHOOK_SECRET) {
+      return unauthorized(401);
+    }
+    const update = (await request.json()) as {
+      callback_query?: {
+        id: string;
+        data: string;
+        message?: { chat?: { id?: number } };
+      };
+      message?: { text?: string; chat?: { id?: number } };
+    };
+    if (update.callback_query) {
+      const chatId = update.callback_query.message?.chat?.id;
+      if (chatId === undefined || !chatAllowed(env, chatId)) {
+        return unauthorized(403);
+      }
+      const parts = update.callback_query.data.split(":");
+      const approvalId = parts[1] ?? "";
+      const given = parts[2] ?? "";
+      const expected = await hmacHex(env.APPROVAL_HMAC_SECRET, approvalId);
+      if (given !== expected) {
+        return unauthorized(403);
+      }
+      await telegram(env, "answerCallbackQuery", {
+        callback_query_id: update.callback_query.id,
+        text: INSTANT,
+      });
+      await dispatch(env, "approval", {
+        approval_id: approvalId,
+        action: "approve",
+        timestamp: new Date().toISOString(),
+      });
+      return new Response("ok", { status: 200 });
+    }
+    const text = update.message?.text ?? "";
+    const chatId = update.message?.chat?.id;
+    if (chatId === undefined || !chatAllowed(env, chatId)) {
+      return unauthorized(403);
+    }
+    if (text.startsWith("/")) {
+      await dispatch(env, "command", { text, chat_id: String(chatId) });
+    }
+    return new Response("ok", { status: 200 });
+  },
+};
+
+export default worker;
