@@ -4,6 +4,9 @@ on:
   repository_dispatch:
     types: [approval]
 
+permissions:
+  contents: write
+
 concurrency:
   group: state-writer
   cancel-in-progress: false

@@ -33,8 +33,8 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
 | T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
 | T6 Scoring + allocation | **done** (merged 2026-10-12 into `t4-breakouts`) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
-| T7 Execution core | trader approved 2026-10-12; not yet in a PR | REVIEW | | | Implementation on `t7-execution`. Audit and gates not run. |
-| T8 Alpaca adapter + Worker | implemented; adapter and worker tests green; auditor/reviewer not run | REVIEW | | | Branch `t8-alpaca` off `t7-execution`. Paper URL is a constant. |
+| T7 Execution core | on `t8-alpaca` with T8; local coverage green | REVIEW | | | Rounding and approval intents. Non-positive limit or per-share risk rejects before dividing. |
+| T8 Alpaca adapter + Worker | local gates green except mutation (CI runs it); draft PR | REVIEW | | 2.93 / 98.19% / 94.74% / not run locally | Money ratio 3.07. Money coverage 100/100. 2985 passed. |
 | T9 Reconcile + event log | not started | REVIEW | | | |
 | T10 Telegram + positions | not started | REVIEW | | | |
 | T11 Journal + digest | not started | AUTO | | | |

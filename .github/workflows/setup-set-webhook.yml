@@ -3,6 +3,9 @@ name: setup-set-webhook
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   webhook:
     runs-on: ubuntu-latest
