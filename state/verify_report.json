@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-20T23:48:04.303926Z",
+  "ok": false,
+  "summary": {
+    "PASS": 29,
+    "FAIL": 2,
+    "SKIP": 2
+  },
+  "checks": [
+    {
+      "name": "secret:MASSIVE_API_KEY",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:FINNHUB_API_KEY",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:ANTHROPIC_API_KEY",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:ALPACA_API_KEY_ID",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:ALPACA_API_SECRET_KEY",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:TELEGRAM_BOT_TOKEN",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:APPROVAL_HMAC_SECRET",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:TELEGRAM_WEBHOOK_SECRET",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:CLOUDFLARE_API_TOKEN",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:CLOUDFLARE_ACCOUNT_ID",
+      "status": "PASS",
+      "detail": "present",
+      "data": {}
+    },
+    {
+      "name": "secret:GH_DISPATCH_TOKEN",
+      "status": "FAIL",
+      "detail": "missing or empty",
+      "data": {}
+    },
+    {
+      "name": "massive:grouped_daily",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
+    },
+    {
+      "name": "massive:ticker_overview",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
+    },
+    {
+      "name": "massive:splits",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
+    },
+    {
+      "name": "massive:ticker_events",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
+    },
+    {
+      "name": "massive:float",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
+    },
+    {
+      "name": "massive:news",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
+    },
+    {
+      "name": "massive:8k_text",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
+    },
+    {
+      "name": "massive:8k_disclosures",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
+    },
+    {
+      "name": "massive:snapshot",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
+    },
+    {
+      "name": "massive:plan",
+      "status": "PASS",
+      "detail": "Stocks Starter or higher: all endpoints OK",
+      "data": {}
+    },
+    {
+      "name": "finnhub:earnings_calendar",
+      "status": "PASS",
+      "detail": "704 entries; all fields present",
+      "data": {}
+    },
+    {
+      "name": "finnhub:basic_financials",
+      "status": "PASS",
+      "detail": "growth fields present",
+      "data": {}
+    },
+    {
+      "name": "anthropic:key",
+      "status": "FAIL",
+      "detail": "HTTP 401",
+      "data": {
+        "status": 401
+      }
+    },
+    {
+      "name": "telegram:bot",
+      "status": "PASS",
+      "detail": "bot @hemanScanBot",
+      "data": {}
+    },
+    {
+      "name": "cloudflare:token",
+      "status": "PASS",
+      "detail": "token active",
+      "data": {}
+    },
+    {
+      "name": "cloudflare:workers",
+      "status": "PASS",
+      "detail": "Workers API reachable",
+      "data": {}
+    },
+    {
+      "name": "alpaca:paper_account",
+      "status": "PASS",
+      "detail": "active paper account",
+      "data": {}
+    },
+    {
+      "name": "alpaca:oto_stop_limit",
+      "status": "PASS",
+      "detail": "accepted: use plan step a",
+      "data": {}
+    },
+    {
+      "name": "alpaca:duplicate_client_order_id",
+      "status": "PASS",
+      "detail": "rejected_422",
+      "data": {
+        "status": 422,
+        "message": "client_order_id must be unique"
+      }
+    },
+    {
+      "name": "alpaca:after_hours_queue",
+      "status": "PASS",
+      "detail": "order status accepted",
+      "data": {}
+    },
+    {
+      "name": "alpaca:oco_on_position",
+      "status": "SKIP",
+      "detail": "needs an open market to hold a position",
+      "data": {}
+    },
+    {
+      "name": "alpaca:patch_oco_stop_leg",
+      "status": "SKIP",
+      "detail": "needs an open market to hold a position",
+      "data": {}
+    }
+  ],
+  "alpaca_answers": {
+    "oto_stop_limit": true,
+    "oco_on_position": null,
+    "patch_oco_stop_leg": null,
+    "after_hours_day_queue": true,
+    "duplicate_client_order_id": "rejected_422"
+  }
+}
