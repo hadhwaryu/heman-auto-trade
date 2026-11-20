@@ -1,0 +1,7 @@
+name = "heman-scan-worker"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+
+# The repo the Worker wakes. Not a secret. Broker keys are not set here.
+[vars]
+GITHUB_REPOSITORY = "hadhwaryu/heman-auto-trade"

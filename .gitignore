@@ -5,6 +5,8 @@ __pycache__/
 .coverage
 coverage.json
 coverage.xml
+coverage/
+.stryker-tmp/
 htmlcov/
 mutants/
 .mutmut-cache
@@ -14,4 +16,5 @@ mutants/
 .hypothesis/
 .import_linter_cache/
 node_modules/
+.wrangler/
 state/

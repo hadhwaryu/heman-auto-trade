@@ -28,13 +28,13 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 |---|---|---|---|---|---|
 | T0 Foundation | **done** (merged 2026-10-07 on the trader's explicit approval in chat) | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
 | T1 Data layer | PR ready, awaiting trader review (reviewer APPROVE) | AUTO → REVIEW (adds bootstrap.yml) | #5 | 3.25 / 98.6% / 94.8% / n/a (no money code) | Trader: add secrets to this repo, then bootstrap |
-| T2 Features | not started | AUTO | | | |
+| T2 Features | reviewer APPROVE; waits for #5 to merge first | AUTO (stacked on #5) | #6 | 3.39 / 98.8% / 95.6% / n/a (no money code) | |
 | T3 Plugin framework | not started | REVIEW | | | |
-| T4 Breakout plugins | not started | AUTO | | | |
-| T5 Catalyst plugins | not started | AUTO | | | |
-| T6 Scoring + allocation | not started | REVIEW | | | |
-| T7 Execution core | not started | REVIEW | | | |
-| T8 Alpaca adapter + Worker | not started | REVIEW | | | |
+| T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
+| T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
+| T6 Scoring + allocation | **done** (merged 2026-10-12 into `t4-breakouts`) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
+| T7 Execution core | on `t8-alpaca`; trader approved the move to T8 on 2026-10-12 | REVIEW | | | Included in the T8 branch. Rounding and approval intents. |
+| T8 Alpaca adapter + Worker | reviewer APPROVE; PR open, not merged | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Money coverage 100/100. Worker coverage 100/100. Stryker 90.63% (87/96). 3011 passed, 1 skipped, 26 xfailed. Live paper smoke and the real Telegram tap were not run. |
 | T9 Reconcile + event log | not started | REVIEW | | | |
 | T10 Telegram + positions | not started | REVIEW | | | |
 | T11 Journal + digest | not started | AUTO | | | |
@@ -80,8 +80,120 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **load_history fails closed:** a missing session inside the requested window raises `FileNotFoundError` rather than returning a shorter history.
 - **Trader decisions (2026-10-07):** "prior close" (§4) is the close of the session *before* the scan date. A security with fewer than 20 prior sessions has no ADV$, so it is excluded from the universe (reason `adv_dollars`) until a full 20-session ADV exists.
 
+**2026-10-07 · T2**
+- **Trader decisions:**
+  - RS rank and the LEADER percentile are IBD-style: sort ascending, rank r of n (1 = weakest), pct = 1 + floor(98 × (r−1)/(n−1)). Ties share the lowest rank; n = 1 gives 99.
+  - Sector comes from `features.sic_sectors` (11 GICS-style sectors; inclusive SIC ranges; first match wins; it reproduces every fixture sector).
+  - Sector RS thirds: top = best ceil(n/3), bottom = worst floor(n/3), middle = the rest (4/4/3 with 11 sectors).
+- **Session counting (agent's reading):** an N-session return is close_t / close_(t−N) − 1, so it needs N+1 bars. "Sessions of history" in §5's short-history rule means the number of such returns (bars − 1). Under 63 → no RS rank; 63–251 → available terms reweighted; 252 or more → full RS.
+- **Windows:** ADR%, Range% means and volume means include today (trader decision, T0); ADV/ADV$ exclude today. A window without enough bars gives `None`, never a partial mean.
+- **NEGLECTED volume signal:** "volume > 2× ADV" in the prior 60 sessions is checked against each session's own ADV (rolling, prior 20 excluding that day).
+- **Trader decision, no breadth:** when breadth50 can't be computed (no member with ≥ 50 sessions), the night runs at `market.breadth_unavailable_level` (DEFENSIVE, ×0.25), and the header flag is `breadth n/a` instead of a BREADTH DISAGREE comparison.
+- **Breadth counts bars:** breadth50's "≥ 50 sessions" means ≥ 50 bars (EMA50 exists from 50 bars), whereas the RS short-history rule counts returns (bars − 1).
+- **Base geometry readings (§8.1 rules 1–3):**
+  - The 60-session L window includes today.
+  - Ties: L takes the earliest lowest low; H takes the earliest highest high after L.
+  - Base length = bars after H's bar. base_low = lowest low after H's bar; when H is today, H's own low.
+  - The H tie and base_low rules are open question 5.
+- **Features table scope:** the table carries the contraction and dry-up window means (`mean_range_short/long`, `mean_volume_short/long`, sized by `breakout.brk`). Base geometry (lookback differs per strategy: BRK 60, LBO 65, VCP) and NEGLECTED (measured on the session before a gap) stay as on-demand core helpers for T4/T5, not table columns.
+- **Config:** RS rank range comes from `features.rs_rank_min/max`. `features.rs_full_history_sessions` must equal the longest `rs_weights` window (checked at build time). `sector_rs_buckets` was removed, because thirds are fixed by §5 and the 4/4/3 decision.
+- **Branching:** T2 is stacked on `t1-data-layer` while PR #5 awaits the trader's merge.
+- **Trader decision, NEGLECTED (§7.2):** with no EMA200 (fewer than 200 sessions, so SHORT EMA200 still counts), the third signal is dropped entirely and the stock is NEGLECTED only if both remaining signals are true ("2 of the remaining 2").
+
+**2026-10-07 · T3**
+- **Plugin loading is config-driven:** each `strategies:` key `<pack>.<name>` (e.g. `breakout.brk`) is the module `scanner.core.strategies.<pack>.<name>`, which exposes `PLUGIN`. The plugin's own settings are the config section at the same path (`breakout.brk`). Feeders are `scanner.core.strategies.feeders.<name>` for each `feeders:` key. Adding a strategy = its folder/module + a config entry; the loader takes the base package as a parameter, so tests prove this with a fixture package.
+- **Lifecycle at startup:** an unknown state fails at startup. `LIVE` also fails at startup ("no code path in v1", CLAUDE.md: never add a live path). `PARKED` plugins are not imported or run.
+- **Placeholders:** until T4/T5 land, the five configured strategies and two feeders exist as placeholder modules whose `detect` raises `NotImplementedError`, so the real config loads and nothing pretends to scan.
+- **Trader decision, rank ties (§10 step 1):** on an equal strategy rank, Catalyst beats Base Breakout (`allocation.tie_break_pack_order`). `resolve_conflicts` keeps a generic deterministic fallback (strategy key order, as the test-author's tests require). T6 must build its rank as `(strategy rank, pack_priority)` so a catalyst/breakout tie never reaches that fallback.
+- **Startup:** nothing calls `load_registry` yet. "Fail at startup" takes effect once the scan entrypoint (T4 onward, nightly in T12) loads the registry first.
+- **Branching:** T3 is stacked on `t2-features`.
+
+**2026-10-07 · T4**
+- **Trader decisions:**
+  - LBO rule 4: close on H's day ÷ close 126 sessions before it − 1 ≥ 30%.
+  - ⚠️ checklist mark: |actual − threshold| ≤ 10% × |threshold|; range rules check the nearer bound.
+  - VCP: H = highest high in the last 65 sessions; the base runs from H to today (15–65 sessions). Zigzag uses min swing max(3%, 1 × ADR%). Each swing-high → next swing-low is a contraction, depth = (high − low)/high. The final contraction may still be forming (latest swing high → lowest low since).
+- **Agent's readings (§8):**
+  - FORMING = universe member that passes the run-up and base-length rules of a breakout strategy and fails 1–2 of {contraction, dry-up, near-pivot}. Other rules (depth, trend, ADR, RS, not-extended) are not required, since QLSE fails depth yet is expected FORMING. VCP's run-up = Stage-2 rules 1–2.
+  - LBO's L for T2 = lowest low in the 126 sessions before H.
+  - EARNINGS SOON = the earnings date is among today plus the next 10 sessions (today = 0 … 10 in, 11 out).
+  - Breakout levels are exact Decimals; §11.1 directional rounding happens in core/risk (T6/T7).
+  - Expiry = the next session's date (09:25 ET applied in T7).
+- **Golden candidates (T4 Done-when):** proposing ≥ 3 positive and 3 negative historical goldens per strategy needs real replay data. That's blocked until the Actions secrets exist and bootstrap runs, so it's deferred to a follow-up.
+- **Trader-approved test change:** T3's placeholder tests in `tests/unit/app/test_strategy_loader.py` asserted that BRK/LBO/VCP/FORMING/MOVERS raise `NotImplementedError`. T4 replaced them by design. With the trader's OK, the "detect raises" case now covers only the catalyst placeholders (until T5), and the feeder test keeps its key/code checks without the raise. No assertion about existing behaviour was weakened.
+- **Float tolerance at thresholds (audit fix):** prices are floats, so a value exactly at a SPEC limit in cents could compute a hair on the wrong side (e.g. 13.52/10.40 − 1 = 29.999…%). Every breakout/MOVERS threshold uses `core/features/compare.py` with `features.compare_rel_tol` (1e-9): inclusive bounds pass at the limit, strict bounds fail at it.
+- **No look-ahead in plugins (audit fix):** plugin bar lookups are trimmed to `as_of` even if the history frame holds later rows.
+- **FORMING (audit fix):** a stock that is a full BRK/LBO/VCP setup is never FORMING. Otherwise it qualifies through any strategy whose run-up and base-length pass with 1–2 of {contraction, dry-up, near-pivot} missing. The route with the fewest missing wins (ties: BRK, LBO, VCP).
+- **Zigzag ties / final-volume window (agent readings):** on equal highs/lows the zigzag keeps the earliest bar. The VCP final-contraction volume is averaged from the final swing high to today. Both are in open questions.
+- **Plugins are stateless:** each candidate carries its evaluation and the full config in `Candidate.data`, so `levels`/`checklist`/`score_inputs` need no plugin state.
+- **Branching:** T4 is stacked on `t3-plugins` (PRs #5→#6→#7 await the trader's merge).
+
+**2026-10-09 · T5**
+- **Tickets:** `catalyst.ep` is not a strategy key. Detection is shared. EP2 and DEP are the only catalyst tickets. SYMPATHY, UNEXPLAINED and CATALYST UNVERIFIED are listed, not tickets.
+- **Source contract:** `None` means the call failed; a list means it succeeded (possibly empty). Failing names: `finnhub`, `massive_8k`, `massive_news`, `massive_disclosures`.
+- **Since the prior close:** `prior_session < filing_date <= as_of` (a weekend filing between sessions counts; the prior session itself does not).
+- **News window:** `as_of_ts − news_lookback_hours <= published_utc <= as_of_ts`. Tests anchor `as_of_ts` at 16:00 America/New_York on the scan date. SPEC names no clock (open question 11).
+- **Item 2.02** is a whitespace-separated token. `12.02` does not match.
+- **UNVERIFIED** when the earnings path or the news path could not be completed (a needed source failed and nothing else matched). A failed Finnhub call with a successful empty 8-K and empty news is UNEXPLAINED, and the failed source stays named.
+- **DEP geometry:** the post-gap high is the earliest highest close after day 1; `base_high` is that bar's high; `base_low` is the lowest low after it. A close equal to the day-1 low does not fail. Session 15 can still be TRACKING; session 16 is EXPIRED.
+- **Stops:** EP2 stop is the day-1 low. DEP stop is `max(today_low, pivot × (1 − ADR%/100))` with ADR parsed via `Decimal(str(...))`. WIDE STOP is strict: exactly 10% is not wide.
+- **Management tokens:** EP2 and DEP use `ADR_SPLIT` / `DAY3_OR_T1`, the same tokens as the breakouts. EP2 is not renewable and lasts one session. DEP is renewable with `max_sessions` None (the renew cap is T7).
+- **Test corrections (not weakenings):** `set(statuses)` in the EP2 checklist test was the rule names; it is `set(statuses.values())`. The look-ahead helper dated the earnings report on the future bar; an explicit `as_of` now dates that report too. `test_placeholders_raise.py` expected catalyst methods to raise until T5; they are real now, so the file asserts no configured plugin is still a placeholder.
+- **Goldens:** deferred, same as T4. `tests/golden/` was not edited.
+- **Branching:** T5 is stacked on `t4-breakouts`. Local gates 2026-10-09: ratio 2.69, line 97.81%, branch 93.63%, mutation n/a (no money code). ruff, mypy, import-linter green.
+- **Audit (2026-10-09):** the test-auditor's 19 holes were already implemented as specified. New tests lock them (60-session volume and each session's own ADV, 126- and 63-session returns, news at the scan instant, source-failure order, another ticker's earnings, a missing classifier key, DEP base low / wick / pivot high / last-3 contraction, `scan_dep` on session 15, a catalyst dated after day 1, FAILED before EXPIRED). `tests/regression/test_catalyst_on_synthetic.py` locks QNEG, QHOT, QSYM, QUNX, QSML, QDEL and QFLD, which the dry-run file still xfails. Reviewer APPROVE. Gates after the audit tests: ratio 2.75, line 97.84%, branch 93.75%, mutation n/a.
+
+
+**2026-10-11 · T6**
+- **Packages:** `scanner/core/scoring`, `allocation`, and `risk` were empty T0 packages. The functions live in each package's `__init__.py` so `import scanner.core.scoring` is the module the tests call.
+- **Test correction:** `test_half_and_defensive_budgets_use_the_level_multiplier` sent a breakout into the DEFENSIVE budget check. §10 step 3 keeps only High EP2/DEP eligible there, so that leg now uses EP2. The breakout-at-DEFENSIVE rule stays covered by `test_defensive_keeps_only_high_ep2_and_dep`. Not a weakening.
+- **Step-3 tag (open question 12):** a HALF breakout outside the top sector third, and a DEFENSIVE name that is not a High EP2/DEP, are Watch rows tagged `EXPOSURE`. HALF + Medium is the tag the spec names; the other two strings are this reading until you say otherwise.
+- **Scarce budget (open question 15):** candidates are considered in confidence order, then pack order. A ticket larger than the whole budget is `NO RISK ROOM`. A ticket that fits the budget but not its sleeve is `NO SLEEVE ROOM`.
+- **Sleeves (open question 14):** weights stay equal when any strategy in the set has fewer than 30 alerts, or when every expectancy is ≤ 0. No clamp loop yet; the tests only use weights already inside the band.
+- **Watch tags:** if the winning strategy for a ticker is later sent to Watch, the losing strategy keys stay on `WatchItem.tags`. They are not dropped.
+- **Gates (local, 2026-10-11):** ratio 2.91 overall, money 4.28; line 98.03%, branch 94.29%; money line/branch 100/100. Mutation 761 killed / 69 survived / 830 total = 91.69%. Survivors are error-message text, equivalent comparisons (`>` vs `>=` inside a `!=` guard), the unasserted step-3 tag string (question 12), and a per-sector focus increment that still exceeds the configured cap of 1. ruff, mypy, import-linter pass. Reviewer APPROVE.
+
+**2026-10-12 · T7**
+- **Rounding** is in `core/risk`: limit floors to `risk.price_tick`, every other price ceilings. The tick is a multiple, so 0.05 is a nickel, not another cent exponent.
+- **Test correction:** `test_earnings_exit_expires_before_0925_when_earnings_is_earlier` built the comparison entry from Friday, whose approval already expired Monday. The entry in that test is now created so its next session is Tuesday, and 08:00 ET is still before 09:25. Not a weakening of the Monday expiry.
+- **Renewal past the cap** returns a non-renewal `PENDING` with an empty text (open question 19). EP2 never renews, even if its config flag is forced true.
+
+**2026-11-20 · T8**
+- **OTO fallback** is the one-time `oto_rejected` flag from `verify_apis` (SPEC §12.3 a′). A 422 while posting an OTO entry does not place a second order. When the flag is true, the only order is the plain stop-limit and the notice is `⚠️ UNPROTECTED`.
+- **Failed OCO** patches the stop quantity back to the full quantity and raises `HttpError` (`POST /v2/orders failed: HTTP <status>`). That message is the alert reason. The spec says "alert" and does not give a separate sentence. A duplicate `client_order_id` is success and does not patch back.
+- **Stop price PATCH:** `patch_qty` sends `stop_price` when the caller gives one, as a decimal string, so breakeven and a raised stop can be sent.
+- **Worker gates** are in CI: Vitest coverage 100/100 and Stryker break threshold 90. Stryker 90.63%. The 9 survivors are equivalent (default HTTP 200, a null secret still fails the inequality, a missing callback piece still fails HMAC, `importKey` extractable does not change the signature).
+- **Python mutation** 2161 killed / 183 survived / 2344 = 92.19%. Alpaca survivors are equivalent under the libraries the tests use: header names and HTTP methods are case-insensitive, a missing account number still fails the PA check, `datetime` equality ignores the timezone display, a non-empty body makes `content or True` the same as `if content`, and the success-path arguments to `_require_ok` are unused because a status ≥ 400 has already raised. The earlier money-module survivors (error text, comparisons inside a `!=` guard, the step-3 tag, the per-sector focus increment) remain.
+- **Not run:** `smoke.yml` against the paper account, and a real tap in the test chat. Both need the trader's keys.
+- **2026-11-20 · v1 connections:** `smoke.yml` runs `scanner.app.paper_smoke` (paper guard, one SPY limit at last trade / `verify_far_mult`, then cancel). `setup-deploy-worker.yml` runs Wrangler 4 and pushes Worker secrets only (no Alpaca keys). `setup-set-webhook.yml` takes the Worker HTTPS URL and posts `✅ Setup complete` to the test chat. `approve.yml` answers `❌ REJECTED: no pending approval` and does not call Alpaca, because a tap still has no stored ticket. Live smoke, deploy, and webhook have not been clicked.
+- **Reviewer APPROVE** after the four findings (worker gates, one-time OTO decision, OCO failure reason, stop-price PATCH).
+
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
 3. **Rename the local folder** to drop the trailing space (`heman-auto-trade ` → `heman-auto-trade`). Python drops the space from the editable install, so gate scripts need `PYTHONPATH=.` locally. Close Claude Code first, rename in Finder, then reopen.
 4. **Market-cap freshness:** how old may a market cap be before the universe filter refreshes it? `data.market_cap_refresh_days` defaults to 7 days (Massive Ticker Overview, one call per eligible ticker).
+5. **Base geometry ties (§8.1):** (a) if two bars share the highest high after L, H is the *earliest* one, so the base counts more sessions; (b) the base low excludes H's own bar. Both are my reading. Confirm, or say whether H should be the latest tie and whether H's low should count.
+6. **Ties inside one pack (§10 step 1):** on an equal strategy rank between two strategies of the same pack, the strategy key decides (DEP beats EP2; BRK beats LBO/VCP). BRK over LBO matches §8.2. DEP over EP2 is only key order, so tell me if EP2 should win instead.
+7. **LBO/VCP upper base bound (§8.2 rule 1, §8.3), non-blocking (test-author, T4):** H is the highest high of the last 65 sessions *including today*, so at most 64 sessions can follow H and the "65" in "31–65" / "15–65" can never be reached. T4 tests assert 31 and 64 (pass) and 30 (fail) only. Say whether the window should be 66 bars (so 65 is reachable) or the bound is simply 64 in practice.
+8. **VCP details (§8.3):** (a) when two bars tie for a swing high/low, the zigzag uses the earliest one; (b) the final contraction's volume is averaged from its swing high to today, including any bounce after a confirmed low. Confirm, or say if (b) should stop at the final low.
+9. **T4 readings to confirm (§8):** (a) FORMING = not a full setup, and for some strategy its run-up + base length pass with 1–2 of {contraction, dry-up, near-pivot} missing (BRK move+base; LBO base+prior return; VCP stage-2 + base); (b) LBO's T2 uses L = lowest low in the 126 sessions before H; (c) EARNINGS SOON = earnings today or within the next 10 sessions; (d) a ticket's expiry date = the next session (09:25 ET applied in T7); (e) EARNINGS SOON and LEADER tags also apply to VCP and LBO.
+10. **T4 golden candidates:** TASKS T4 asks for ≥ 3 positive + 3 negative historical goldens per strategy from replay data. That needs the Actions secrets and a bootstrap first, so it is deferred. Do you accept T4 merging without them (goldens in a follow-up PR)? T5 goldens are deferred the same way.
+11. **News-window clock (§7.2):** "the last 18h" names no clock, and core has no Clock. Tests anchor the window on the scan session's 16:00 America/New_York close (`as_of_ts`). Confirm, or name a different anchor. The EP2/DEP management tokens `ADR_SPLIT` and `DAY3_OR_T1` are the T4 tokens reused here; confirm they are the §13 names you want.
+12. **Exposure-step tags (§10 step 3), T6:** HALF + Medium is `EXPOSURE` (tested). What tag should a HALF breakout outside the top sector third use, and what tag should DEFENSIVE use when the name is not a High EP2/DEP? Those rows are tested as Watch-only, not silently dropped. The tag string is not asserted.
+13. **Breakout news floor (§9), T6:** negative news is 5 and EARNINGS SOON is −10. Is the catalyst component −5, or floored at 0 because the column says 0–30? Tests subtract 10 only where the result stays positive (20 − 10 and 15 − 10).
+14. **Sleeve weights (§10 step 6), T6:** (a) Clamp once, then renormalize — which can push a weight back outside [sleeve_min, sleeve_max] — or repeat until the weights sum to 1 and stay inside the band? (b) If some PAPER strategies have ≥ 30 alerts and some have fewer, do all sleeves stay equal until every one has 30, or does each strategy switch on its own? (c) If every expectancy is ≤ 0, the proportions are 0/0. Tests only cover equal weights, and expectancy weights that already sit inside the band.
+15. **Scarce budget or sleeve (§10 steps 5–6), T6:** when two eligible candidates each fit alone but not together, which one is considered first? Tests check the caps, and that a set which fits all at once is all ticketed. They do not name a winner.
+16. **Brake clear (§11.2), T6:** the streak trigger and the month-to-date trigger are tested separately. If month-to-date P&L is still ≤ −5%, does one winning trade clear the whole brake? Does month start clear an intact losing streak, or only reset month-to-date P&L?
+17. **DEP decay index (§9), T6:** session 5 is not decayed and session 6 is −2 (tested). QDEL's case file says 9 sessions since day 1. The aging example passes that 9 in as the session (−8). If day 1 is session 1, the scan date is session 10 and the decay is −10. Which index should scoring use?
+18. **APPROVED → EXPIRED (T7, §12.2 vs §12.4):** the state list has only `PENDING → EXPIRED`. A renewed entry is `APPROVED`, and §12.4 expires approvals at 09:25 ET. Tests expire a `PENDING` approval from the Clock. They do not say whether an `APPROVED` approval can move to `EXPIRED`.
+19. **Renewal past the cap (T7, §12.5):** the attempt after `renew_max_sessions` (3) is not a renewal. The spec does not say whether that night is a new `PENDING` approval or a refusal with no approval. Tests only assert it is not renewed.
+20. **Budget and sleeve at revalidation (T7, §12.7 step 3):** `shares = min(ticket_shares, recomputed)` after recomputing §11.2 and §10.5–§10.6. Nightly allocation rejects a ticket that does not fit (`NO RISK ROOM` / `NO SLEEVE ROOM`) and does not trim shares. Tests keep the budget and the sleeve large enough not to bind, and they lock the §11.2 minimum only. They do not say whether a shortfall trims shares or rejects.
+21. **Prices under $1 (T7, §11.1):** the spec states the Alpaca rule for prices ≥ $1 (≤ 2 decimals). Tests use prices ≥ $1 and `risk.price_tick`. They do not define a tick below $1.
+22. **Several revalidation failures at once (T7, §12.7):** which reason is reported when more than one check fails? Tests fail one check at a time.
+23. **Sub-cent level change (T7, §12.5):** "identical to the cent" is locked for numerically equal prices, including trailing zeros (`58.190` and `58.19`). A proposal that differs by less than one cent (for example `58.194` vs `58.19`) is not asserted.
+24. **Alpaca JSON keys the spec does not name (T8, §2.1, §12.3).** Tests lock the Trading API names: entry `symbol`, `side=buy`, `qty` as a decimal string, `stop_price`, `limit_price`; OCO `take_profit.limit_price` and `stop_loss` with only `stop_price`; headers `APCA-API-KEY-ID` and `APCA-API-SECRET-KEY`; clock field `timestamp`, parsed to UTC. Confirm, or name different keys.
+25. **Worker tap and command payload (T8, §12.2, §16.3).** Tests use callback data `approve:<approval_id>:<hex>`, HMAC-SHA256 of the approval id alone. Dispatch `client_payload` is `{approval_id, action, timestamp}` for a tap and `{text, chat_id}` for a slash command. Commands are checked with the webhook secret and `TELEGRAM_CHAT_ID` only (no HMAC). Does the worker also accept `TELEGRAM_TEST_CHAT_ID`?
+26. **Re-placed stop order type (T8, §12.3).** After DELETE succeeds and the next POST fails, tests expect a later POST `type=stop`, `side=sell`, no `limit_price`, carrying the original qty and stop price. The spec says the original protection is re-placed and does not name that JSON type.
+27. **smoke.yml weekly cron (T8, §3).** The table says weekly and manual, and names no cron. Tests require `workflow_dispatch` only.
+
