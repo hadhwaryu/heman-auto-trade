@@ -142,6 +142,7 @@ function command(text: string, chatId: number = Number(CHAT)) {
 
 async function post(body: unknown, secret: string | null): Promise<{
   status: number;
+  text: string;
   calls: Call[];
 }> {
   const calls = installFetch();
@@ -152,7 +153,7 @@ async function post(body: unknown, secret: string | null): Promise<{
     execution as unknown as ExecutionContext,
   );
   await execution.flush();
-  return { status: response.status, calls };
+  return { status: response.status, text: await response.text(), calls };
 }
 
 function github(calls: Call[]): Call[] {
@@ -175,8 +176,9 @@ afterEach(() => {
 });
 
 it("rejects a tap with no webhook secret and does not dispatch", async () => {
-  const { status, calls } = await post(tap("ap-100", sign("ap-100")), null);
+  const { status, text, calls } = await post(tap("ap-100", sign("ap-100")), null);
   expect(status).toBe(401);
+  expect(text).toBe("forbidden");
   expect(github(calls)).toEqual([]);
   assertNoBroker(calls);
 });
@@ -201,11 +203,17 @@ it("rejects a tap whose HMAC is not the approval id", async () => {
 });
 
 it("accepts a valid tap, answers instantly, and dispatches approval", async () => {
-  const { status, calls } = await post(tap("ap-100", sign("ap-100")), SECRET);
+  const { status, text, calls } = await post(tap("ap-100", sign("ap-100")), SECRET);
   expect(status).toBe(200);
+  expect(text).toBe("ok");
   const telegram = calls.filter((call) => call.url.includes("api.telegram.org"));
-  expect(telegram.length).toBeGreaterThan(0);
-  expect(telegram.some((call) => call.body.includes(INSTANT))).toBe(true);
+  expect(telegram).toHaveLength(1);
+  expect(telegram[0]?.method).toBe("POST");
+  expect(telegram[0]?.url).toBe(
+    "https://api.telegram.org/bot123456:test-bot-token/answerCallbackQuery",
+  );
+  expect(header(telegram[0]?.headers ?? {}, "content-type")).toBe("application/json");
+  expect(telegram[0]?.body).toContain(INSTANT);
   expect(telegram.every((call) => !call.body.includes(DISPATCH))).toBe(true);
   const dispatched = github(calls);
   expect(dispatched).toHaveLength(1);
@@ -214,6 +222,8 @@ it("accepts a valid tap, answers instantly, and dispatches approval", async () =
     "https://api.github.com/repos/hadhwaryu/heman-auto-trade/dispatches",
   );
   expect(header(dispatched[0]?.headers ?? {}, "authorization")).toBe(`Bearer ${DISPATCH}`);
+  expect(header(dispatched[0]?.headers ?? {}, "accept")).toBe("application/vnd.github+json");
+  expect(header(dispatched[0]?.headers ?? {}, "content-type")).toBe("application/json");
   const payload = JSON.parse(dispatched[0]?.body ?? "{}") as {
     event_type: string;
     client_payload: { approval_id: string; action: string; timestamp: string };
@@ -237,8 +247,9 @@ it.each([
   "/took QNEG 58.18 10",
   "/closed QNEG 63.50",
 ])("dispatches %s as a command with no broker material", async (text) => {
-  const { status, calls } = await post(command(text), SECRET);
+  const { status, text: body, calls } = await post(command(text), SECRET);
   expect(status).toBe(200);
+  expect(body).toBe("ok");
   const dispatched = github(calls);
   expect(dispatched).toHaveLength(1);
   const payload = JSON.parse(dispatched[0]?.body ?? "{}") as {
@@ -342,4 +353,48 @@ it("keeps secrets out of outbound URLs on a valid tap", async () => {
       expect(call.url).not.toContain("123456:test-bot-token");
     }
   }
+});
+
+it("rejects a tap whose callback has no approval id", async () => {
+  const body = {
+    update_id: 1,
+    callback_query: {
+      id: "cq-1",
+      data: "approve",
+      message: { chat: { id: Number(CHAT) } },
+    },
+  };
+  const { status, calls } = await post(body, SECRET);
+  expect(status).toBe(403);
+  expect(calls).toEqual([]);
+});
+
+it("does not dispatch a message that has no text", async () => {
+  const body = { update_id: 1, message: { chat: { id: Number(CHAT) } } };
+  const { status, calls } = await post(body, SECRET);
+  expect(status).toBe(200);
+  expect(github(calls)).toEqual([]);
+});
+
+it("rejects a tap whose message has no chat", async () => {
+  const body = {
+    update_id: 1,
+    callback_query: { id: "cq-1", data: `approve:ap-100:${sign("ap-100")}`, message: {} },
+  };
+  const { status, calls } = await post(body, SECRET);
+  expect(status).toBe(403);
+  expect(calls).toEqual([]);
+});
+
+it("rejects a message that has no chat", async () => {
+  const { status, calls } = await post({ update_id: 1, message: { text: "/halt" } }, SECRET);
+  expect(status).toBe(403);
+  expect(calls).toEqual([]);
+});
+
+it("rejects an update that is neither a tap nor a message", async () => {
+  const { status, text, calls } = await post({ update_id: 1 }, SECRET);
+  expect(status).toBe(403);
+  expect(text).toBe("forbidden");
+  expect(calls).toEqual([]);
 });

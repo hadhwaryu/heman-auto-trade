@@ -50,6 +50,7 @@ def _entry(broker: AlpacaPaper, **overrides: Any) -> Any:
         "stop_loss": Decimal("55.52"),
         "client_order_id": "ms-prop-a",
         "fallback_client_order_id": "ms-prop-aprime",
+        "oto_rejected": False,
     }
     fields.update(overrides)
     return broker.submit_entry(**fields)
