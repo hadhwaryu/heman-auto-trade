@@ -124,11 +124,13 @@ def test_failed_order_after_cancel_restores_the_original_stop(
     rsps.add(
         responses.POST,
         ORDERS,
-        json={"id": "stop-2", "client_order_id": "ms-restore", "status": "new"},
+        json={"id": "stop-2", "status": "new"},
     )
     result = _restore(broker)
+    assert result.order_id == "stop-2"
+    assert result.client_order_id == "ms-restore"
     assert result.restored is True
-    assert RESTORED in result.notice
+    assert result.notice == RESTORED
     mutating = [c for c in rsps.calls if c.request.method in {"DELETE", "POST"}]
     assert [c.request.method for c in mutating] == ["DELETE", "POST", "POST"]
     assert urlsplit(mutating[0].request.url).path == "/v2/orders/oco-1"
@@ -165,11 +167,13 @@ def test_exhausted_sell_retries_then_restore_the_original_stop(
     rsps.add(
         responses.POST,
         ORDERS,
-        json={"id": "stop-2", "client_order_id": "ms-restore", "status": "new"},
+        json={"id": "stop-2", "status": "new"},
     )
     result = _restore(broker)
+    assert result.order_id == "stop-2"
+    assert result.client_order_id == "ms-restore"
     assert result.restored is True
-    assert RESTORED in result.notice
+    assert result.notice == RESTORED
     posts = [c for c in rsps.calls if c.request.method == "POST"]
     assert len(posts) == POLICY.max_attempts + 1
     sell_types = [_json(c)["type"] for c in posts[: POLICY.max_attempts]]
@@ -188,13 +192,28 @@ def test_successful_sell_after_cancel_does_not_restore(
     rsps.add(
         responses.POST,
         ORDERS,
-        json={"id": "sell-1", "client_order_id": "ms-day3-sell", "status": "new"},
+        json={"id": "sell-1", "status": "new"},
     )
     result = _restore(broker)
+    assert result.order_id == "sell-1"
+    assert result.client_order_id == "ms-day3-sell"
     assert result.restored is False
     posts = [c for c in rsps.calls if c.request.method == "POST"]
     assert len(posts) == 1
     assert _json(posts[0])["type"] == "market"
+
+
+def test_a_400_cancel_does_not_sell(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    # 400 is the first failing status. A strict "> 400" check would sell anyway.
+    _paper(rsps)
+    rsps.add(responses.DELETE, f"{ORDERS}/oco-1", json={"message": "bad"}, status=400)
+    with pytest.raises(HttpError) as ei:
+        _restore(broker)
+    assert ei.value.status == 400
+    assert str(ei.value) == "DELETE /v2/orders/oco-1 failed: HTTP 400"
+    assert not any(c.request.method == "POST" for c in rsps.calls)
 
 
 def test_failed_cancel_does_not_sell_or_restore(
@@ -205,6 +224,7 @@ def test_failed_cancel_does_not_sell_or_restore(
     with pytest.raises(HttpError) as ei:
         _restore(broker)
     assert ei.value.status == 404
+    assert str(ei.value) == "DELETE /v2/orders/oco-1 failed: HTTP 404"
     assert not any(c.request.method == "POST" for c in rsps.calls)
     assert sleep.delays == []
 
@@ -220,3 +240,91 @@ def test_non_paper_account_does_not_cancel(
     with pytest.raises(PaperGuardError):
         _restore(broker)
     assert [c.request.method for c in rsps.calls] == ["GET"]
+
+
+def test_a_400_after_cancel_restores_the_stop(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    _paper(rsps)
+    rsps.add(responses.DELETE, f"{ORDERS}/oco-1", status=204)
+    rsps.add(responses.POST, ORDERS, json={"message": "invalid"}, status=400)
+    rsps.add(
+        responses.POST,
+        ORDERS,
+        json={"id": "stop-2", "status": "new"},
+    )
+    result = _restore(broker)
+    assert result.order_id == "stop-2"
+    assert result.client_order_id == "ms-restore"
+    assert result.restored is True
+    assert result.notice == RESTORED
+    posts = [c for c in rsps.calls if c.request.method == "POST"]
+    assert _json(posts[1])["type"] == "stop"
+    assert _json(posts[1])["qty"] == "10"
+    assert _json(posts[1])["stop_price"] == "55.52"
+
+
+def test_a_duplicate_sell_after_cancel_does_not_restore(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    _paper(rsps)
+    rsps.add(responses.DELETE, f"{ORDERS}/oco-1", status=204)
+    rsps.add(
+        responses.POST,
+        ORDERS,
+        json={"id": "dup-sell", "message": "client_order_id must be unique"},
+        status=422,
+    )
+    result = _restore(broker)
+    assert result.order_id == "dup-sell"
+    assert result.client_order_id == "ms-day3-sell"
+    assert result.duplicate is True
+    assert result.restored is False
+    assert "PROTECTION RESTORED" not in result.notice
+    assert len([c for c in rsps.calls if c.request.method == "POST"]) == 1
+
+
+def test_a_failed_restore_is_not_reported_as_restored(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    _paper(rsps)
+    rsps.add(responses.DELETE, f"{ORDERS}/oco-1", status=204)
+    rsps.add(responses.POST, ORDERS, json={"message": "insufficient qty"}, status=422)
+    rsps.add(responses.POST, ORDERS, json={"message": "forbidden"}, status=403)
+    with pytest.raises(HttpError) as ei:
+        _restore(broker)
+    assert ei.value.status == 403
+    assert str(ei.value) == "POST /v2/orders failed: HTTP 403"
+
+
+def test_a_duplicate_restore_order_is_success(
+    rsps: responses.RequestsMock, broker: AlpacaPaper
+) -> None:
+    _paper(rsps)
+    rsps.add(responses.DELETE, f"{ORDERS}/oco-1", status=204)
+    rsps.add(responses.POST, ORDERS, json={"message": "insufficient qty"}, status=422)
+    rsps.add(
+        responses.POST,
+        ORDERS,
+        json={"id": "dup-restore", "message": "client_order_id must be unique"},
+        status=422,
+    )
+    result = _restore(broker)
+    assert result.order_id == "dup-restore"
+    assert result.client_order_id == "ms-restore"
+    assert result.duplicate is True
+    assert result.restored is False
+    assert len([c for c in rsps.calls if c.request.method == "POST"]) == 2
+
+
+def test_an_exhausted_cancel_does_not_sell(
+    rsps: responses.RequestsMock, broker: AlpacaPaper, sleep: SleepRecorder
+) -> None:
+    _paper(rsps)
+    for _ in range(POLICY.max_attempts):
+        rsps.add(responses.DELETE, f"{ORDERS}/oco-1", json={"message": "down"}, status=500)
+    with pytest.raises(HttpError) as ei:
+        _restore(broker)
+    assert ei.value.status == 500
+    assert sleep.delays == [1.0, 2.0]
+    assert not any(c.request.method == "POST" for c in rsps.calls)
