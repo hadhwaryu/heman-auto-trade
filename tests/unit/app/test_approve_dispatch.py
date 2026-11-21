@@ -9,10 +9,19 @@ import pytest
 import requests
 import responses
 
-from scanner.app.approve_dispatch import approval_id_from_event, main, notify_rejected
+from scanner.app.approve_dispatch import (
+    DRY_RUN_APPROVED,
+    DRY_RUN_SKIPPED,
+    approval_id_from_event,
+    main,
+    notify_rejected,
+)
+from scanner.app.dry_run_pending_store import load_pending, save_pending
+from scanner.app.dry_run_ticket_message import DryRunTicket
 
 TOKEN = "test-telegram-token"
 CHAT = "-100555"
+APPROVAL_ID = "dry-qbrk-1"
 
 
 def test_missing_approval_id_is_rejected() -> None:
@@ -64,3 +73,89 @@ def test_main_rejects_a_dispatch(
     )
     assert main() == 0
     assert capsys.readouterr().out.strip() == "\u274c REJECTED: no pending approval"
+
+
+def _seed_pending(root: Path) -> None:
+    save_pending(
+        root,
+        DryRunTicket(
+            approval_id=APPROVAL_ID,
+            ticker="QBRK",
+            strategy="BRK",
+            buy="52.50",
+            stop="47.50",
+            target="55.00",
+            shares=100,
+        ),
+    )
+
+
+@responses.activate
+def test_dry_run_approve_notifies_and_skips_broker(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    state_root = tmp_path / "state"
+    _seed_pending(state_root)
+    event = tmp_path / "event.json"
+    event.write_text(
+        json.dumps(
+            {
+                "client_payload": {
+                    "approval_id": APPROVAL_ID,
+                    "action": "approve",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", TOKEN)
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", CHAT)
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("DRY_RUN_STATE_ROOT", str(state_root))
+    monkeypatch.delenv("ALPACA_API_KEY_ID", raising=False)
+    monkeypatch.delenv("ALPACA_API_SECRET_KEY", raising=False)
+    responses.add(
+        responses.POST,
+        f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+        json={"ok": True},
+    )
+    assert main() == 0
+    assert capsys.readouterr().out.strip() == DRY_RUN_APPROVED
+    body = json.loads(responses.calls[0].request.body or b"")
+    assert body["text"] == DRY_RUN_APPROVED
+    assert "alpaca" not in body["text"].lower()
+    assert load_pending(state_root, APPROVAL_ID) is not None
+    assert load_pending(state_root, APPROVAL_ID).state == "APPROVED"  # type: ignore[union-attr]
+    assert not any("alpaca" in (c.request.url or "") for c in responses.calls)
+
+
+@responses.activate
+def test_dry_run_skip_notifies_and_skips_broker(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    state_root = tmp_path / "state"
+    _seed_pending(state_root)
+    event = tmp_path / "event.json"
+    event.write_text(
+        json.dumps(
+            {"client_payload": {"approval_id": APPROVAL_ID, "action": "skip"}}
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", TOKEN)
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", CHAT)
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("DRY_RUN_STATE_ROOT", str(state_root))
+    responses.add(
+        responses.POST,
+        f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+        json={"ok": True},
+    )
+    assert main() == 0
+    assert capsys.readouterr().out.strip() == DRY_RUN_SKIPPED
+    assert load_pending(state_root, APPROVAL_ID).state == "SKIPPED"  # type: ignore[union-attr]
+    assert not any("alpaca" in (c.request.url or "") for c in responses.calls)
