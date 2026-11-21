@@ -41,6 +41,7 @@ jobs:
           APPROVAL_HMAC_SECRET: ${{ secrets.APPROVAL_HMAC_SECRET }}
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          DASHBOARD_ACCESS_SECRET: ${{ secrets.DASHBOARD_ACCESS_SECRET }}
         run: |
           set -euo pipefail
           python3 - <<'PY' | npx wrangler secret bulk
@@ -51,6 +52,10 @@ jobs:
               "APPROVAL_HMAC_SECRET",
               "GH_DISPATCH_TOKEN",
               "TELEGRAM_BOT_TOKEN",
+              "DASHBOARD_ACCESS_SECRET",
           ]
+          missing = [name for name in names if not os.environ.get(name)]
+          if missing:
+              raise SystemExit(f"missing Worker secrets: {', '.join(missing)}")
           print(json.dumps({name: os.environ[name] for name in names}))
           PY
