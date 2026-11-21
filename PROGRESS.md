@@ -39,7 +39,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T9 Reconcile + event log | **done** (on main) | REVIEW | #26 | local mut ~91.65% | Merged after #16/#17 |
 | T10 Telegram + positions | **not started** | REVIEW | | | Blocks real nightly message + stored tickets |
 | T11 Journal + digest | **done** (on main) | AUTO | #16 / #27 | 2.87 / 98.09% / 94.37% local | #27: entry-close trail + mypy + mutmut gitleaks |
-| T12 Workflows | **in review** | REVIEW | (opening) | ratio 2.68 / line 95.85% / branch 90.80% / mut n/a (money unchanged) | nightly/preopen/weekly + guards; T10 stub |
+| T12 Workflows | **in review** | REVIEW | #32 | ratio 2.68 / line 95.85% / branch 90.80% / mut n/a (money unchanged) | nightly/preopen/weekly + guards; T10 stub |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
 
 **2026-11-20 · Status check:** `main` at `#26` holds T0–T9 + T11 + dry-run. CI on `main` was red on ruff (`.cursor/hooks` E501 + `tests/security` S603/S607); hotfix on `fix/ci-ruff-main-green`. Deploy workflow still a stub (`scripts/deploy.sh` exits 1). T10 and T12 remain before a full paper night.
