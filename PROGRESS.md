@@ -58,6 +58,10 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 - Tickets are clickable `<details>` with pivot/limit/checklist/headlines + TradingView link (no JS). Dummy `reports/2026-11-21.json` already on `state`.
 - Vitest worker coverage 100%. REVIEW PR (touches `worker/`). After merge: set `DASHBOARD_GITHUB_TOKEN` in GitHub secrets, run **setup-deploy-worker**, refresh `/dashboard`.
 
+**2026-11-21 · Dashboard GitHub diag (PR #46)**
+- Normalize pasted PATs; try dedicated then dispatch on auth/HTTP failures; desk shows `(HTTP NNN via dedicated|dispatch)` without token values. R8 401 canary added.
+- Vitest 97 tests / 100% coverage. Local Stryker **81.35%** (under §20.1 90% — dashboard-render already weak; justify survivors on PR). setup-deploy-worker overwrites CF secret from GH Actions.
+
 ## Decisions log
 Record any implementation decision not spelled out in SPEC.md (with date and task). Decisions here never override SPEC.md.
 

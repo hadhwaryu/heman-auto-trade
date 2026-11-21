@@ -12,6 +12,8 @@ Tags: bug · gap · debt · security · refactor · ops. Priority: P1 (next) →
 | P2 | ops | After T12: 12-month replay → 20 chart reviews → paper (§19) | trader | |
 | P2 | ops | Replace `scripts/deploy.sh` stub | `scripts/deploy.sh` | Deploy workflow exits 1 |
 | P3 | debt | Live Massive path inside nightly (bootstrap/update before features) | `nightly.yml` / `data_update` | Fixture path works without it |
+| P2 | security | Allowlist `http`/`https` for dashboard headline hrefs | `dashboard-render.ts` | Bugbot #46; escape-only today |
+| P2 | ops | Raise Worker Stryker on dashboard modules to §20.1 90% | `worker/` | ~81% after desk feature |
 
 ## Tool notes
 How the AI tools behaved (surprised, failed, impressed). /ship asks once per change. Becomes rules, habits, and product opinions.
