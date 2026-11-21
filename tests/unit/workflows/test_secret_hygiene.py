@@ -79,23 +79,36 @@ def test_gitignore_covers_secret_files(path: str) -> None:
 
 
 def test_env_example_not_ignored() -> None:
-    # Always lock the gitignore negation (works under mutmut's gitignored mutants/ cwd).
-    text = (ROOT / ".gitignore").read_text(encoding="utf-8")
-    assert ".env.*" in text
-    assert "!.env.example" in text
-    # mutmut runs pytest inside mutants/, which .gitignore ignores entirely, so
-    # check-ignore on any path under that cwd is true and this assertion is meaningless.
-    if ROOT.name == "mutants":
-        return
+    """Check from the real repo root.
+
+    Mutmut runs tests with ROOT under ``mutants/``, and that whole tree is
+    gitignored, so a cwd there would make every path look ignored.
+    """
     _tracked_files()
-    ignored = _git("check-ignore", "-q", "--no-index", ".env.example").returncode == 0
+    top = _git("rev-parse", "--show-toplevel")
+    if top.returncode != 0:
+        pytest.skip("not a git repository")
+    git = shutil.which("git")
+    assert git is not None
+    ignored = (
+        subprocess.run(  # noqa: S603
+            [git, "check-ignore", "-q", "--no-index", ".env.example"],
+            cwd=top.stdout.strip(),
+            capture_output=True,
+            text=True,
+            check=False,
+        ).returncode
+        == 0
+    )
     assert not ignored, ".env.example must stay committable"
 
 
 def test_gitleaks_config_allows_fake_test_keys_only() -> None:
-    path = ROOT / ".gitleaks.toml"
-    if not path.is_file():
-        pytest.skip("gitleaks config not copied into mutmut working tree")
+    """Read from the real repo root — mutmut's ROOT is under ``mutants/``."""
+    top = _git("rev-parse", "--show-toplevel")
+    if top.returncode != 0:
+        pytest.skip("not a git repository")
+    path = Path(top.stdout.strip()) / ".gitleaks.toml"
     text = path.read_text(encoding="utf-8")
     assert "useDefault = true" in text
     assert "tests/" in text

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeReadFile": [
+      { "command": "python3 .cursor/hooks/guard_read.py", "timeout": 5 }
+    ],
+    "beforeShellExecution": [
+      { "command": "python3 .cursor/hooks/guard_shell.py", "timeout": 5 }
+    ]
+  }
+}

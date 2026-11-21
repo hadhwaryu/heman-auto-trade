@@ -1,0 +1,43 @@
+---
+description: Required structure for every plan written in Plan mode
+alwaysApply: true
+---
+
+When writing a plan (Plan mode or any implementation plan):
+1. Read AGENTS.md, docs/architecture.md, and docs/security.md.
+2. If the request names a spec (docs/features/<feature>.md), read it. Its status must be `approved`; if it's `proposed` or has open questions, stop and say so. The spec owns the "what": don't restate its requirements, reference them by ID (R1, R2…).
+3. If there's no spec and the change is Feature-sized (a new capability), suggest /spec first.
+4. Ask clarifying questions only about the "how", and only when the answer changes the plan.
+
+Use these sections, in order. Scale depth to the change; write "None: <reason>" rather than dropping a section.
+
+## Goal
+One or two sentences. Link the spec if there is one; otherwise state what changes and why.
+
+## Done when
+With a spec: every requirement ID, each mapped to the test that will prove it (R1 → test name). Without a spec: checkable outcomes (tests, commands, observable behavior).
+
+## Design
+Only when the change spans components, changes data shapes, or touches auth, secrets, or external services: two options with tradeoffs (including security), the recommendation, and a mermaid diagram if components interact. Otherwise "None: single-component change".
+
+## Security
+New or changed inputs, outputs, secrets, and external writes not already covered by the spec; the threat, the mitigation, and the docs/security.md category.
+
+## Tasks
+A checklist executed in order. Rules:
+- One behavior per task, touching about 1–3 files, finishable and checkable in one agent run.
+- Tests first: a "write failing tests for <behavior>" task comes before its "implement <behavior>" task.
+- Every task has a Check: a command or test that proves it's done.
+- Ordered by dependency. Mark tasks with no shared files [parallel]. Mark tasks touching high-risk paths from AGENTS.md with ⚠.
+- Refactors: the first task adds characterization tests that pin current behavior; they must pass before any code moves.
+- New env vars, secrets, migrations, or deploy changes get their own task (.env.example, docs/operations.md; migrations must work with the previous version still running).
+- One change type per plan: dependency upgrades, formatting, refactors, and behavior changes are separate plans.
+- More than about 8 tasks: propose splitting into separate plans and PRs.
+
+## Docs to update
+Which of these /ship should update: docs/features/<feature>.md, docs/architecture.md (structure or decisions), docs/security.md, docs/operations.md, AGENTS.md.
+
+## Notes
+Empty at first. The agent records blockers here during Build.
+
+Save the plan to the workspace as .cursor/plans/<short-name>.md so it's committed with the change.

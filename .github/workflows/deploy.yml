@@ -1,0 +1,72 @@
+# CD: after CI passes on main → staging (automatic) → production (waits for your approval).
+# Roll back: Actions → Deploy → Run workflow → ref = last good tag/commit → environment = production.
+#
+# One-time GitHub setup (Settings → Environments):
+#   staging:    variable APP_URL, secret DEPLOY_TOKEN (or whatever scripts/deploy.sh needs)
+#   production: same, plus "Required reviewers" = you  ← this is the approval gate
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag, or commit to deploy (an older one rolls back)
+        required: true
+        default: main
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: deploy-staging
+    environment:
+      name: staging
+      url: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.ref }}
+      - name: Deploy
+        run: ./scripts/deploy.sh staging
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+      - name: Smoke test
+        run: ./scripts/smoke.sh "${{ vars.APP_URL }}"
+
+  production:
+    needs: staging
+    if: >-
+      always() &&
+      ((github.event_name == 'workflow_run' && needs.staging.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.environment == 'production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: deploy-production
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.ref }}
+      - name: Deploy
+        run: ./scripts/deploy.sh production
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+      - name: Smoke test
+        run: ./scripts/smoke.sh "${{ vars.APP_URL }}"
