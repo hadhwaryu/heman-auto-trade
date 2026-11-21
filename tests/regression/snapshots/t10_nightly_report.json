@@ -1,0 +1,89 @@
+{
+  "actions": [
+    {
+      "approval": "tap",
+      "level": "49.99",
+      "rule": "raise_stop",
+      "ticker": "QFAI"
+    }
+  ],
+  "breadth50": "31",
+  "date": "2026-11-20",
+  "forming": [
+    {
+      "missing": [
+        "contraction",
+        "dry-up"
+      ],
+      "strategy": "BRK",
+      "ticker": "QFRM"
+    }
+  ],
+  "index_trend": "UP",
+  "level": "HALF",
+  "movers": [
+    {
+      "change_pct": "8",
+      "ticker": "QMOV"
+    }
+  ],
+  "open_risk": "250",
+  "positions": [
+    {
+      "qty": 100,
+      "stop": "49.99",
+      "ticker": "QFAI"
+    }
+  ],
+  "risk_budget": "500",
+  "schema_version": 1,
+  "sector_thirds": {
+    "bottom": [],
+    "middle": [],
+    "top": [
+      "XLK"
+    ]
+  },
+  "shadow_counts": {
+    "tonight": 2
+  },
+  "tickets": [
+    {
+      "catalyst": "earnings",
+      "checklist": [
+        {
+          "name": "gap",
+          "ok": true
+        }
+      ],
+      "confidence": {
+        "news": "20",
+        "total": "80"
+      },
+      "finnhub": {
+        "actual": "1.20",
+        "estimate": "0.90",
+        "growth": "0.15"
+      },
+      "headlines": [
+        {
+          "text": "Firm lifts guidance",
+          "url": "https://example.test/qneg"
+        }
+      ],
+      "levels": {
+        "buy_stop": "12.40",
+        "limit": "12.80",
+        "reward_to_risk": "2.5",
+        "stop_loss": "11.00",
+        "t1": "15.20",
+        "t2": "16.00"
+      },
+      "pivot": "12.40",
+      "strategy": "EP2",
+      "ticker": "QNEG",
+      "tier": "High"
+    }
+  ],
+  "uptrend_ratio": "13"
+}
