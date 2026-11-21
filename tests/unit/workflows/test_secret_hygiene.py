@@ -104,7 +104,12 @@ def test_env_example_not_ignored() -> None:
 
 
 def test_gitleaks_config_allows_fake_test_keys_only() -> None:
-    text = (ROOT / ".gitleaks.toml").read_text(encoding="utf-8")
+    """Read from the real repo root — mutmut's ROOT is under ``mutants/``."""
+    top = _git("rev-parse", "--show-toplevel")
+    if top.returncode != 0:
+        pytest.skip("not a git repository")
+    path = Path(top.stdout.strip()) / ".gitleaks.toml"
+    text = path.read_text(encoding="utf-8")
     assert "useDefault = true" in text
     assert "tests/" in text
 

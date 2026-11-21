@@ -223,7 +223,8 @@ def simulate(
                         elif (
                             earn_left is not None
                             and earn_left <= earn_n
-                            and (not half_sold or stop < entry_price)  # type: ignore[operator]
+                            and entry_price is not None
+                            and (not half_sold or stop < entry_price)
                         ):
                             pending = ("exit_earnings", qty)
                     continue
