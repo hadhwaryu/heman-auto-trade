@@ -35,13 +35,14 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T6 Scoring + allocation | **done** (on main via #12) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28 |
 | T7 Execution core | **done** (on main via #13) | REVIEW | | | Bundled with T8 |
 | T8 Alpaca adapter + Worker | **done** (on main via #13) | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Stryker 90.63% |
-| T9 Reconcile + event log | not started | REVIEW | | | |
-| T10 Telegram + positions | not started | REVIEW | | | |
-| T11 Journal + digest | PR open, unmerged (await CI) | AUTO | #16 | 2.87 / 98.13% / 94.44% / (CI; money modules unchanged from T8 92.19%) | See T11 decisions |
-| T12 Workflows | not started | REVIEW | | | |
+| feat/telegram-dry-run-ticket | **done** (on main) | — | #17 | | Manual Actions: dry-run-ticket |
+| T9 Reconcile + event log | **done** (on main) | REVIEW | #26 | local mut ~91.65% | Merged after #16/#17 |
+| T10 Telegram + positions | **not started** | REVIEW | | | Blocks real nightly message + stored tickets |
+| T11 Journal + digest | **done** (on main) | AUTO | #16 / #27 | 2.87 / 98.09% / 94.37% local | #27: entry-close trail + mypy + mutmut gitleaks |
+| T12 Workflows | **not started** | REVIEW | | | No `nightly.yml` / `preopen.yml` / `weekly.yml` yet |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
 
-**2026-11-20 · Parallel push:** main already holds T0–T8. Dry-run ticket finishing on `feat/telegram-dry-run-ticket`. T9 and T11 started in isolated worktrees (T10/T12 held to avoid REVIEW-path thrash).
+**2026-11-20 · Status check:** `main` at `#26` holds T0–T9 + T11 + dry-run. CI on `main` was red on ruff (`.cursor/hooks` E501 + `tests/security` S603/S607); hotfix on `fix/ci-ruff-main-green`. Deploy workflow still a stub (`scripts/deploy.sh` exits 1). T10 and T12 remain before a full paper night.
 
 ## Decisions log
 Record any implementation decision not spelled out in SPEC.md (with date and task). Decisions here never override SPEC.md.
