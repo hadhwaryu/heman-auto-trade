@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470" viewBox="0 0 880 470" role="img">
+  <title>Where a night runs</title>
+  <desc>Market data feeds the nightly job. Telegram reaches a worker that only verifies the tap. The approve job re-checks the ticket and is the only path to the Alpaca paper account. Both jobs share the state branch.</desc>
+  <defs>
+    <linearGradient id="archPlate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef4fb"/>
+      <stop offset="100%" stop-color="#e4edf7"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .plate { fill: url(#archPlate); stroke: #c5d4e6; }
+    .c1 { fill: #ffffff; stroke: #93c5fd; }
+    .c2 { fill: #ffffff; stroke: #5eead4; }
+    .c3 { fill: #ffffff; stroke: #c4b5fd; }
+    .c4 { fill: #ffffff; stroke: #fdba74; }
+    .state { fill: #ffffff; stroke: #94a3b8; }
+    .core { fill: #ccfbf1; stroke: #14b8a6; }
+    .ink { fill: #0f172a; }
+    .muted { fill: #5b6b7c; }
+    .t1 { fill: #1d4ed8; }
+    .t2 { fill: #0f766e; }
+    .t3 { fill: #6d28d9; }
+    .t4 { fill: #c2410c; }
+    .line { stroke: #94a3b8; fill: none; }
+    .sans { font-family: "IBM Plex Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif; }
+    @media (prefers-color-scheme: dark) {
+      .plate { fill: #0b1220; stroke: #243247; }
+      .c1 { fill: #111827; stroke: #3b82f6; }
+      .c2 { fill: #111827; stroke: #14b8a6; }
+      .c3 { fill: #111827; stroke: #8b5cf6; }
+      .c4 { fill: #111827; stroke: #f59e0b; }
+      .state { fill: #111827; stroke: #475569; }
+      .core { fill: #134e4a; stroke: #2dd4bf; }
+      .ink { fill: #e8eef8; }
+      .muted { fill: #9aa8b8; }
+      .t1 { fill: #93c5fd; }
+      .t2 { fill: #5eead4; }
+      .t3 { fill: #c4b5fd; }
+      .t4 { fill: #fdba74; }
+      .line { stroke: #475569; }
+    }
+  </style>
+  <rect class="plate" x="0.5" y="0.5" width="879" height="469" rx="20"/>
+  <text class="sans muted" x="28" y="36" font-size="12" letter-spacing="2.2" font-weight="600">WHERE A NIGHT RUNS</text>
+
+  <rect class="c1" x="24" y="56" width="196" height="250" rx="14"/>
+  <rect class="c2" x="244" y="56" width="196" height="250" rx="14"/>
+  <rect class="c3" x="464" y="56" width="196" height="250" rx="14"/>
+  <rect class="c4" x="684" y="56" width="172" height="250" rx="14"/>
+
+  <path class="line" d="M220 150 H244" stroke-width="2"/>
+  <path class="line" d="M440 150 H464" stroke-width="2"/>
+  <path class="line" d="M660 150 H684" stroke-width="2"/>
+  <path class="t1" d="M238 146 l6 4 l-6 4 z"/>
+  <path class="t2" d="M458 146 l6 4 l-6 4 z"/>
+  <path class="t3" d="M678 146 l6 4 l-6 4 z"/>
+
+  <g class="sans">
+    <text class="t1" x="40" y="84" font-size="11" letter-spacing="1.6" font-weight="600">DATA</text>
+    <text class="ink" x="40" y="116" font-size="15" font-weight="600">Massive</text>
+    <text class="muted" x="40" y="136" font-size="12">Bars, news, 8-Ks</text>
+    <text class="ink" x="40" y="168" font-size="15" font-weight="600">Finnhub</text>
+    <text class="muted" x="40" y="188" font-size="12">Earnings and growth</text>
+    <text class="ink" x="40" y="220" font-size="15" font-weight="600">Uptrend</text>
+    <text class="muted" x="40" y="240" font-size="12">Header only. Never sizes.</text>
+
+    <text class="t2" x="260" y="84" font-size="11" letter-spacing="1.6" font-weight="600">NIGHTLY JOB</text>
+    <rect class="core" x="260" y="104" width="164" height="92" rx="11"/>
+    <text class="t2" x="276" y="136" font-size="16" font-weight="600">core</text>
+    <text class="ink" x="276" y="158" font-size="12">Rules and arithmetic.</text>
+    <text class="muted" x="276" y="176" font-size="12">No network. No clock.</text>
+    <text class="ink" x="260" y="230" font-size="14" font-weight="600">One message</text>
+    <text class="muted" x="260" y="250" font-size="12">Tickets and watch list.</text>
+    <text class="muted" x="260" y="278" font-size="12">Writes the state branch.</text>
+
+    <text class="t3" x="480" y="84" font-size="11" letter-spacing="1.6" font-weight="600">THE TAP</text>
+    <text class="ink" x="480" y="116" font-size="15" font-weight="600">Telegram</text>
+    <text class="muted" x="480" y="136" font-size="12">The only screen you open.</text>
+    <text class="ink" x="480" y="176" font-size="15" font-weight="600">Worker</text>
+    <text class="muted" x="480" y="196" font-size="12">Checks the signature.</text>
+    <text class="muted" x="480" y="214" font-size="12">Answers at once.</text>
+    <text class="muted" x="480" y="242" font-size="12">Never calls the broker.</text>
+    <text class="muted" x="480" y="270" font-size="12">Dispatches the job.</text>
+
+    <text class="t4" x="700" y="84" font-size="11" letter-spacing="1.6" font-weight="600">THE ORDER</text>
+    <text class="ink" x="700" y="116" font-size="15" font-weight="600">Approve job</text>
+    <text class="muted" x="700" y="136" font-size="12">Still pending.</text>
+    <text class="muted" x="700" y="154" font-size="12">Still paper.</text>
+    <text class="muted" x="700" y="172" font-size="12">Size can only fall.</text>
+    <text class="t4" x="700" y="210" font-size="15" font-weight="600">Alpaca paper</text>
+    <text class="muted" x="700" y="230" font-size="12">The only order path.</text>
+    <text class="muted" x="700" y="258" font-size="12">Account starts with PA.</text>
+  </g>
+
+  <rect class="state" x="24" y="330" width="832" height="110" rx="14"/>
+  <g class="sans">
+    <text class="muted" x="44" y="362" font-size="11" letter-spacing="1.6" font-weight="600">STATE BRANCH</text>
+    <text class="ink" x="44" y="392" font-size="16" font-weight="600">Cache, tickets, approvals, journal</text>
+    <text class="muted" x="44" y="416" font-size="13">The nightly job writes it. The approve job reads it again before any order leaves.</text>
+  </g>
+</svg>
