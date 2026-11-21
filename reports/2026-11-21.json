@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-21",
+  "breadth50": "42",
+  "level": "HALF",
+  "uptrend_ratio": "18",
+  "index_trend": "UP",
+  "sector_thirds": {
+    "top": ["XLK", "XLY"],
+    "middle": ["XLF"],
+    "bottom": ["XLE"]
+  },
+  "open_risk": "1.5",
+  "risk_budget": "4",
+  "tickets": [
+    {
+      "ticker": "DUMY",
+      "strategy": "BRK",
+      "pivot": "100",
+      "tier": "FOCUS",
+      "checklist": [
+        {"name": "dummy", "ok": true}
+      ],
+      "confidence": {
+        "total": "70"
+      },
+      "levels": {
+        "buy_stop": "101",
+        "limit": "102",
+        "stop_loss": "95",
+        "t1": "110",
+        "t2": "120",
+        "reward_to_risk": "2.0"
+      },
+      "catalyst": "dummy dashboard fixture",
+      "headlines": [
+        {"text": "Dummy report for night desk smoke test", "url": "https://example.com"}
+      ],
+      "finnhub": {
+        "actual": "1.00",
+        "estimate": "0.90",
+        "growth": "11"
+      }
+    }
+  ],
+  "forming": [],
+  "movers": [],
+  "positions": [
+    {
+      "ticker": "HOLD",
+      "qty": 10,
+      "stop": "90"
+    }
+  ],
+  "actions": [
+    {
+      "ticker": "HOLD",
+      "rule": "trail",
+      "approval": "none",
+      "level": "92"
+    }
+  ],
+  "shadow_counts": {
+    "tonight": 0
+  }
+}
