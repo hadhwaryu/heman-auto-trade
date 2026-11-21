@@ -160,13 +160,20 @@ it("parses checklist pass/fail and headline urls", () => {
 });
 
 it("explains GitHub auth failures clearly", () => {
-  const view = buildDashboardView({ kind: "fetch_error", reason: "auth" });
+  const view = buildDashboardView({
+    kind: "fetch_error",
+    reason: "auth",
+    detail: "HTTP 401 via dedicated",
+  });
   expect(view.state).toBe("error");
   if (view.state === "error") {
-    expect(view.message).toMatch(/Contents: Read/i);
+    expect(view.message).toMatch(/DASHBOARD_GITHUB_TOKEN/);
+    expect(view.message).toContain("HTTP 401 via dedicated");
   }
   expect(buildDashboardView({ kind: "fetch_error", reason: "network" }).state).toBe("error");
   expect(buildDashboardView({ kind: "fetch_error", reason: "size" }).state).toBe("error");
   expect(buildDashboardView({ kind: "fetch_error", reason: "parse" }).state).toBe("error");
-  expect(buildDashboardView({ kind: "fetch_error", reason: "http" }).state).toBe("error");
+  expect(
+    buildDashboardView({ kind: "fetch_error", reason: "http", detail: "HTTP 500" }).state,
+  ).toBe("error");
 });
