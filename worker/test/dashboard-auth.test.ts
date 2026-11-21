@@ -1,0 +1,178 @@
+/**
+ * Dashboard auth + web hardening (docs/features/dashboard.md R6, R8, R9).
+ *
+ * Routes under test (once implemented):
+ *   GET /dashboard  — HTML night desk
+ *   GET /api/report — JSON view of the same report
+ *
+ * Auth: Authorization: Bearer <DASHBOARD_ACCESS_SECRET>
+ * Telegram webhook secret must NOT unlock these routes.
+ */
+import { afterEach, expect, it, vi } from "vitest";
+
+import worker from "../src/index.ts";
+
+const WEBHOOK_SECRET = "test-webhook-secret";
+const DASHBOARD_SECRET = "test-dashboard-access-secret";
+const HMAC_SECRET = "test-hmac-secret-value";
+const BOT_TOKEN = "123456:test-bot-token-canary";
+const DISPATCH = "test-dispatch-token-canary";
+const BROKER_KEY = "broker-key-canary";
+const BROKER_SECRET = "broker-secret-canary";
+
+type Env = {
+  TELEGRAM_WEBHOOK_SECRET: string;
+  TELEGRAM_CHAT_ID: string;
+  APPROVAL_HMAC_SECRET: string;
+  GH_DISPATCH_TOKEN: string;
+  GITHUB_REPOSITORY: string;
+  TELEGRAM_BOT_TOKEN: string;
+  ALPACA_API_KEY_ID: string;
+  ALPACA_API_SECRET_KEY: string;
+  DASHBOARD_ACCESS_SECRET: string;
+};
+
+const handler = worker as {
+  fetch: (request: Request, env: Env, ctx?: ExecutionContext) => Promise<Response>;
+};
+
+function env(overrides: Partial<Env> = {}): Env {
+  return {
+    TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    TELEGRAM_CHAT_ID: "-100555",
+    APPROVAL_HMAC_SECRET: HMAC_SECRET,
+    GH_DISPATCH_TOKEN: DISPATCH,
+    GITHUB_REPOSITORY: "hadhwaryu/heman-auto-trade",
+    TELEGRAM_BOT_TOKEN: BOT_TOKEN,
+    ALPACA_API_KEY_ID: BROKER_KEY,
+    ALPACA_API_SECRET_KEY: BROKER_SECRET,
+    DASHBOARD_ACCESS_SECRET: DASHBOARD_SECRET,
+    ...overrides,
+  };
+}
+
+function dashboardRequest(
+  path: string,
+  headers: Record<string, string> = {},
+): Request {
+  return new Request(`https://worker.example${path}`, {
+    method: "GET",
+    headers,
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it("rejects GET /dashboard without Authorization (R6)", async () => {
+  const response = await handler.fetch(dashboardRequest("/dashboard"), env());
+  expect(response.status).toBeGreaterThanOrEqual(401);
+  expect(response.status).toBeLessThan(500);
+  const body = await response.text();
+  expect(body).not.toMatch(/breadth|tickets|QBRK|open_risk/i);
+});
+
+it("rejects GET /api/report with wrong Bearer token (R6)", async () => {
+  const response = await handler.fetch(
+    dashboardRequest("/api/report", {
+      Authorization: "Bearer wrong-token",
+    }),
+    env(),
+  );
+  expect(response.status).toBeGreaterThanOrEqual(401);
+  expect(response.status).toBeLessThan(500);
+  const body = await response.text();
+  expect(body).not.toMatch(/breadth|tickets|schema_version/i);
+});
+
+it("does not treat Telegram webhook secret as dashboard auth (R6)", async () => {
+  const response = await handler.fetch(
+    dashboardRequest("/dashboard", {
+      "X-Telegram-Bot-Api-Secret-Token": WEBHOOK_SECRET,
+    }),
+    env(),
+  );
+  expect(response.status).toBeGreaterThanOrEqual(401);
+  expect(response.status).toBeLessThan(500);
+});
+
+it("never echoes env secrets in dashboard responses (R8)", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      new Response(JSON.stringify({ message: "Not Found" }), { status: 404 }),
+    ),
+  );
+  const response = await handler.fetch(
+    dashboardRequest("/dashboard", {
+      Authorization: `Bearer ${DASHBOARD_SECRET}`,
+    }),
+    env(),
+  );
+  const body = await response.text();
+  for (const secret of [
+    DASHBOARD_SECRET,
+    HMAC_SECRET,
+    BOT_TOKEN,
+    DISPATCH,
+    BROKER_KEY,
+    BROKER_SECRET,
+    WEBHOOK_SECRET,
+  ]) {
+    expect(body).not.toContain(secret);
+  }
+});
+
+it("sends CSP and does not allow wide-open CORS on /dashboard (R9)", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      new Response(JSON.stringify({ message: "Not Found" }), { status: 404 }),
+    ),
+  );
+  const response = await handler.fetch(
+    dashboardRequest("/dashboard", {
+      Authorization: `Bearer ${DASHBOARD_SECRET}`,
+    }),
+    env(),
+  );
+  expect(response.status).toBeLessThan(500);
+  const csp = response.headers.get("Content-Security-Policy");
+  expect(csp).toBeTruthy();
+  expect(csp).toMatch(/default-src/i);
+  expect(csp).not.toMatch(/script-src[^;]*\*/i);
+  const acao = response.headers.get("Access-Control-Allow-Origin");
+  expect(acao === null || acao !== "*").toBe(true);
+});
+
+it("fails closed when DASHBOARD_ACCESS_SECRET is missing", async () => {
+  const response = await handler.fetch(
+    dashboardRequest("/dashboard", {
+      Authorization: "Bearer anything",
+    }),
+    env({ DASHBOARD_ACCESS_SECRET: "" }),
+  );
+  expect(response.status).toBeGreaterThanOrEqual(401);
+  const body = await response.text();
+  expect(body).not.toMatch(/breadth|tickets/i);
+});
+
+it("rejects non-GET methods on dashboard paths without falling through to webhook", async () => {
+  const response = await handler.fetch(
+    new Request("https://worker.example/dashboard", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${DASHBOARD_SECRET}`,
+        "X-Telegram-Bot-Api-Secret-Token": WEBHOOK_SECRET,
+      },
+      body: "{}",
+    }),
+    env(),
+  );
+  expect(response.status).toBe(405);
+  const body = await response.text();
+  expect(body).not.toMatch(/breadth|tickets/i);
+  expect(response.headers.get("Content-Security-Policy")).toBeTruthy();
+});
