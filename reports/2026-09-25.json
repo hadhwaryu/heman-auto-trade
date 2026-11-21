@@ -1,0 +1,190 @@
+{
+  "actions": [],
+  "breadth50": "62.82051282051282",
+  "date": "2026-09-25",
+  "forming": [
+    {
+      "missing": [
+        "needs volume dry-up: 1.38 vs 1.00"
+      ],
+      "strategy": "breakout.brk",
+      "ticker": "QVOL"
+    },
+    {
+      "missing": [
+        "needs tighter range: 1.01 vs 0.70"
+      ],
+      "strategy": "breakout.brk",
+      "ticker": "QLSE"
+    }
+  ],
+  "index_trend": "UP",
+  "level": "FULL",
+  "movers": [
+    {
+      "change_pct": "6",
+      "ticker": "QHOT"
+    },
+    {
+      "change_pct": "11",
+      "ticker": "QSYM"
+    },
+    {
+      "change_pct": "12",
+      "ticker": "QUNX"
+    },
+    {
+      "change_pct": "8",
+      "ticker": "QSML"
+    }
+  ],
+  "open_risk": "0",
+  "positions": [],
+  "risk_budget": "500.00",
+  "schema_version": 1,
+  "sector_thirds": {
+    "bottom": [
+      "Consumer Discretionary",
+      "Health Care",
+      "Real Estate"
+    ],
+    "middle": [
+      "Consumer Staples",
+      "Financials",
+      "Materials",
+      "Utilities"
+    ],
+    "top": [
+      "Communication Services",
+      "Energy",
+      "Industrials",
+      "Technology"
+    ]
+  },
+  "shadow_counts": {
+    "tonight": 0
+  },
+  "tickets": [
+    {
+      "catalyst": "",
+      "checklist": [
+        {
+          "name": "gap",
+          "ok": true
+        },
+        {
+          "name": "hold_close",
+          "ok": true
+        },
+        {
+          "name": "hold_range",
+          "ok": true
+        },
+        {
+          "name": "volume",
+          "ok": true
+        },
+        {
+          "name": "catalyst",
+          "ok": true
+        }
+      ],
+      "confidence": {
+        "market": "15",
+        "news": "26",
+        "risk": "10",
+        "setup": "40",
+        "total": "91"
+      },
+      "finnhub": {
+        "actual": "0",
+        "estimate": "0",
+        "growth": null
+      },
+      "headlines": [],
+      "levels": {
+        "buy_stop": "48.0",
+        "limit": "49.20",
+        "reward_to_risk": "0.0",
+        "stop_loss": "45.0",
+        "t1": "54.0",
+        "t2": "56.0"
+      },
+      "pivot": "48.0",
+      "strategy": "EP2",
+      "ticker": "QNEG",
+      "tier": "FOCUS"
+    },
+    {
+      "catalyst": "",
+      "checklist": [
+        {
+          "name": "move",
+          "ok": true
+        },
+        {
+          "name": "base",
+          "ok": true
+        },
+        {
+          "name": "depth",
+          "ok": true
+        },
+        {
+          "name": "contraction",
+          "ok": true
+        },
+        {
+          "name": "trend",
+          "ok": true
+        },
+        {
+          "name": "dry_up",
+          "ok": true
+        },
+        {
+          "name": "adr",
+          "ok": true
+        },
+        {
+          "name": "rs",
+          "ok": true
+        },
+        {
+          "name": "near_pivot",
+          "ok": false
+        },
+        {
+          "name": "not_extended",
+          "ok": true
+        }
+      ],
+      "confidence": {
+        "market": "20",
+        "news": "15",
+        "risk": "10",
+        "setup": "38.00",
+        "total": "83.00"
+      },
+      "finnhub": {
+        "actual": "0",
+        "estimate": "0",
+        "growth": null
+      },
+      "headlines": [],
+      "levels": {
+        "buy_stop": "53.07",
+        "limit": "54.39",
+        "reward_to_risk": "0.0",
+        "stop_loss": "50.43",
+        "t1": "58.3668026049403404978",
+        "t2": "63.425"
+      },
+      "pivot": "53.07",
+      "strategy": "BRK",
+      "ticker": "QBRK",
+      "tier": "TIER2"
+    }
+  ],
+  "uptrend_ratio": null
+}
