@@ -10,7 +10,7 @@ dependencies = [
     "pyyaml>=6.0",
     "pandas-market-calendars>=4.4",
     "mplfinance>=0.12.10b0",
-    "pyarrow>=17",
+    "pyarrow>=26.0.1",
 ]
 
 [dependency-groups]
