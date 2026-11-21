@@ -1,10 +1,10 @@
 """Dry-run regression over the synthetic fixture suite (TASKS.md T0, T4, T5).
 
-Every test here is xfail(strict) until the pipeline lands in T4/T5. Expected results come
-from TASKS.md's fixture table and SPEC §4, §7, §8; the per-stock arithmetic is in
-tests/fixtures/synthetic/cases/*.md and is checked by test_synthetic_integrity.py.
+Expected results come from TASKS.md's fixture table and SPEC §4, §7, §8; the
+per-stock arithmetic is in tests/fixtures/synthetic/cases/*.md and is checked by
+test_synthetic_integrity.py.
 
-Contract (implemented in T4/T5):
+Contract:
     from scanner.app.dry_run import run_dry_run
     run_dry_run(fixture_dir: Path) -> dict with keys
       scan_date, alerts[{ticker, strategy, state, tags}] (display order),
@@ -21,8 +21,6 @@ from functools import cache
 from pathlib import Path
 
 import pytest
-
-pytestmark = pytest.mark.xfail(strict=True, reason="pipeline lands in T4/T5")
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "synthetic"
 SCAN_DATE = "2026-09-25"
