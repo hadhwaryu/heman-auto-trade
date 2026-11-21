@@ -66,12 +66,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("rejects GET /dashboard without Authorization (R6)", async () => {
+it("shows login form on GET /dashboard without Authorization (browser path)", async () => {
   const response = await handler.fetch(dashboardRequest("/dashboard"), env());
-  expect(response.status).toBeGreaterThanOrEqual(401);
-  expect(response.status).toBeLessThan(500);
+  expect(response.status).toBe(200);
   const body = await response.text();
-  expect(body).not.toMatch(/breadth|tickets|QBRK|open_risk/i);
+  expect(body).toMatch(/Access secret/i);
+  expect(body).toMatch(/<form/i);
+  expect(body).not.toMatch(/QBRK|open_risk|breadth50/i);
 });
 
 it("rejects GET /api/report with wrong Bearer token (R6)", async () => {
@@ -94,8 +95,9 @@ it("does not treat Telegram webhook secret as dashboard auth (R6)", async () => 
     }),
     env(),
   );
-  expect(response.status).toBeGreaterThanOrEqual(401);
-  expect(response.status).toBeLessThan(500);
+  const body = await response.text();
+  expect(body).toMatch(/Access secret/i);
+  expect(body).not.toMatch(/QBRK|Act now/i);
 });
 
 it("never echoes env secrets in dashboard responses (R8)", async () => {
@@ -159,7 +161,7 @@ it("fails closed when DASHBOARD_ACCESS_SECRET is missing", async () => {
   expect(body).not.toMatch(/breadth|tickets/i);
 });
 
-it("rejects non-GET methods on dashboard paths without falling through to webhook", async () => {
+it("rejects POST on /dashboard without falling through to webhook", async () => {
   const response = await handler.fetch(
     new Request("https://worker.example/dashboard", {
       method: "POST",
@@ -175,4 +177,52 @@ it("rejects non-GET methods on dashboard paths without falling through to webhoo
   const body = await response.text();
   expect(body).not.toMatch(/breadth|tickets/i);
   expect(response.headers.get("Content-Security-Policy")).toBeTruthy();
+});
+
+it("accepts login form POST and sets session cookie for browser", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify({ message: "Not Found" }), { status: 404 })),
+  );
+  const login = await handler.fetch(
+    new Request("https://worker.example/dashboard/login", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: `password=${encodeURIComponent(DASHBOARD_SECRET)}`,
+    }),
+    env(),
+  );
+  expect(login.status).toBe(303);
+  expect(login.headers.get("Location")).toBe("/dashboard");
+  const setCookie = login.headers.get("Set-Cookie") ?? "";
+  expect(setCookie).toMatch(/heman_desk=/);
+  expect(setCookie).toMatch(/HttpOnly/i);
+  expect(setCookie).toMatch(/Secure/i);
+  expect(setCookie).not.toContain(DASHBOARD_SECRET);
+
+  const cookie = setCookie.split(";")[0] ?? "";
+  const desk = await handler.fetch(
+    dashboardRequest("/dashboard", { Cookie: cookie }),
+    env(),
+  );
+  expect(desk.status).toBe(200);
+  const body = await desk.text();
+  expect(body).toMatch(/Night desk/i);
+  expect(body).toMatch(/No scan tonight/i);
+  expect(body).not.toContain(DASHBOARD_SECRET);
+});
+
+it("rejects wrong password on login form", async () => {
+  const response = await handler.fetch(
+    new Request("https://worker.example/dashboard/login", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "password=wrong",
+    }),
+    env(),
+  );
+  expect(response.status).toBe(401);
+  const body = await response.text();
+  expect(body).toMatch(/Wrong secret/i);
+  expect(response.headers.get("Set-Cookie")).toBeNull();
 });

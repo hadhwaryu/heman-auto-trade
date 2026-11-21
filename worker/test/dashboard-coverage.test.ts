@@ -528,6 +528,94 @@ it("handleDashboardRequest treats missing secret binding as misconfigured", asyn
   expect(response.status).toBe(503);
 });
 
+it("covers login edge paths and GET /dashboard/login redirect", async () => {
+  const { handleDashboardLogin, readCookie, cookieMatches, sessionToken } = await import(
+    "../src/dashboard.ts"
+  );
+  expect(readCookie(null, "heman_desk")).toBeNull();
+  expect(readCookie("", "heman_desk")).toBeNull();
+  expect(readCookie("a=1; heman_desk=abc", "heman_desk")).toBe("abc");
+  expect(readCookie("=bad; x=y", "x")).toBe("y");
+  expect(readCookie("other=1", "heman_desk")).toBeNull();
+  expect(await cookieMatches(null, DASHBOARD_SECRET)).toBe(false);
+  expect(await cookieMatches("heman_desk=nope", DASHBOARD_SECRET)).toBe(false);
+  expect(await cookieMatches(`heman_desk=${await sessionToken(DASHBOARD_SECRET)}`, "")).toBe(false);
+  const token = await sessionToken(DASHBOARD_SECRET);
+  expect(await cookieMatches(`heman_desk=${token}`, DASHBOARD_SECRET)).toBe(true);
+
+  const throwingReq = new Request("https://worker.example/dashboard/login", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "password=x",
+  });
+  throwingReq.formData = async () => {
+    throw new Error("bad form");
+  };
+  const badForm = await handleDashboardLogin(throwingReq, {
+    DASHBOARD_ACCESS_SECRET: DASHBOARD_SECRET,
+    GH_DISPATCH_TOKEN: DISPATCH,
+    GITHUB_REPOSITORY: REPO,
+  });
+  expect(badForm.status).toBe(400);
+
+  const fileForm = new FormData();
+  fileForm.append("password", new Blob(["x"]), "x.txt");
+  const nonString = await handleDashboardLogin(
+    new Request("https://worker.example/dashboard/login", {
+      method: "POST",
+      body: fileForm,
+    }),
+    {
+      DASHBOARD_ACCESS_SECRET: DASHBOARD_SECRET,
+      GH_DISPATCH_TOKEN: DISPATCH,
+      GITHUB_REPOSITORY: REPO,
+    },
+  );
+  expect(nonString.status).toBe(401);
+
+  const missingSecret = await handleDashboardLogin(
+    new Request("https://worker.example/dashboard/login", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "password=x",
+    }),
+    { GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO },
+  );
+  expect(missingSecret.status).toBe(503);
+
+  const redirect = await handler.fetch(
+    new Request("https://worker.example/dashboard/login", { method: "GET" }),
+    env(),
+  );
+  expect(redirect.status).toBe(303);
+  expect(redirect.headers.get("Location")).toBe("/dashboard");
+
+  const loginPut = await handler.fetch(
+    new Request("https://worker.example/dashboard/login", { method: "PUT" }),
+    env(),
+  );
+  expect(loginPut.status).toBe(405);
+  expect(loginPut.headers.get("Allow")).toBe("POST");
+
+  // Hit chatAllowed when TELEGRAM_TEST_CHAT_ID is undefined (not just "").
+  const noTestChat = { ...env() } as Env & { TELEGRAM_TEST_CHAT_ID?: string };
+  delete noTestChat.TELEGRAM_TEST_CHAT_ID;
+  const denied = await handler.fetch(
+    new Request("https://worker.example/", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "X-Telegram-Bot-Api-Secret-Token": "wh",
+      },
+      body: JSON.stringify({
+        message: { text: "/halt", chat: { id: -999 } },
+      }),
+    }),
+    noTestChat,
+  );
+  expect(denied.status).toBe(403);
+});
+
 it("worker GET /api/report is authorized end-to-end", async () => {
   vi.stubGlobal(
     "fetch",
