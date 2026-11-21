@@ -1,0 +1,13 @@
+# Weekly update PRs for vulnerable or outdated dependencies and Actions.
+# The onboard-repo skill swaps "pip" for the repo's ecosystem (npm, gomod, etc.).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
