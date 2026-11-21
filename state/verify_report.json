@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-21T15:55:08.504605Z",
-  "ok": false,
+  "generated_at": "2026-11-21T16:14:06.576222Z",
+  "ok": true,
   "summary": {
-    "PASS": 31,
-    "FAIL": 1,
+    "PASS": 32,
+    "FAIL": 0,
     "SKIP": 2
   },
   "checks": [
@@ -148,11 +148,9 @@
     },
     {
       "name": "anthropic:key",
-      "status": "FAIL",
-      "detail": "HTTP 401",
-      "data": {
-        "status": 401
-      }
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "data": {}
     },
     {
       "name": "telegram:bot",
