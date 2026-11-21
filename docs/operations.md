@@ -28,10 +28,11 @@ Then fix forward with a normal Plan → Build → /ship.
      Database migrations: must work with the previous app version still running (add columns before using them; remove in a later release). -->
 
 ### Dashboard (Worker)
-- Secret name: `DASHBOARD_ACCESS_SECRET` (Cloudflare Worker secret; listed in `.env.example`).
-- Routes: `GET /dashboard` (HTML), `GET /api/report` (JSON). Telegram webhook routes are unchanged.
+- Secret name: `DASHBOARD_ACCESS_SECRET` — set in **GitHub Actions secrets** and pushed to Cloudflare by **setup-deploy-worker** (also listed in `.env.example`).
+- Routes: `GET /dashboard` (HTML), `GET /api/report` (JSON) on `WORKER_URL`. Telegram webhook routes are unchanged.
 - Auth: `Authorization: Bearer <DASHBOARD_ACCESS_SECRET>` only (no query-string token).
 - Data: Worker reads `reports/YYYY-MM-DD.json` from the GitHub `state` branch via Contents API using `GH_DISPATCH_TOKEN` (same pattern as the dead-man switch). No Alpaca/Massive/Finnhub from this path.
+- Go-live today: (1) add `DASHBOARD_ACCESS_SECRET` in GitHub → Settings → Secrets, (2) merge coverage fix if CI is red on main, (3) run Actions → **setup-deploy-worker**, (4) open with curl below.
 - Manual check after deploy:
   `curl -sS -H "Authorization: Bearer $DASHBOARD_ACCESS_SECRET" "$WORKER_URL/dashboard" | head`
   Without the header, expect 401 and no report body.
