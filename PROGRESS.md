@@ -26,18 +26,18 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 ## Task status
 | Task | Status | Merge | PR | Gates (ratio / cov / branch / mutation) | Notes |
 |---|---|---|---|---|---|
-| T0 Foundation | **done** (merged 2026-10-07 on the trader's explicit approval in chat) | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
-| T1 Data layer | PR ready, awaiting trader review (reviewer APPROVE) | AUTO → REVIEW (adds bootstrap.yml) | #5 | 3.25 / 98.6% / 94.8% / n/a (no money code) | Trader: add secrets to this repo, then bootstrap |
-| T2 Features | reviewer APPROVE; waits for #5 to merge first | AUTO (stacked on #5) | #6 | 3.39 / 98.8% / 95.6% / n/a (no money code) | |
-| T3 Plugin framework | not started | REVIEW | | | |
-| T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
-| T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
-| T6 Scoring + allocation | **done** (merged 2026-10-12 into `t4-breakouts`) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
-| T7 Execution core | on `t8-alpaca`; trader approved the move to T8 on 2026-10-12 | REVIEW | | | Included in the T8 branch. Rounding and approval intents. |
-| T8 Alpaca adapter + Worker | reviewer APPROVE; PR open, not merged | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Money coverage 100/100. Worker coverage 100/100. Stryker 90.63% (87/96). 3011 passed, 1 skipped, 26 xfailed. Live paper smoke and the real Telegram tap were not run. |
+| T0 Foundation | **done** (on main) | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a | |
+| T1 Data layer | **done** (on main via #12) | AUTO → REVIEW | #5 | 3.25 / 98.6% / 94.8% / n/a | |
+| T2 Features | **done** (on main via #12) | AUTO | #6 | 3.39 / 98.8% / 95.6% / n/a | |
+| T3 Plugin framework | **done** (on main via #12) | REVIEW | #7 | | |
+| T4 Breakout plugins | **done** (on main via #12) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a | Goldens deferred |
+| T5 Catalyst plugins | **done** (on main via #12) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a | Goldens deferred |
+| T6 Scoring + allocation | **done** (on main via #12) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28 |
+| T7 Execution core | **done** (on main via #13) | REVIEW | | | Bundled with T8 |
+| T8 Alpaca adapter + Worker | **done** (on main via #13) | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Stryker 90.63% |
 | T9 Reconcile + event log | not started | REVIEW | | | |
 | T10 Telegram + positions | not started | REVIEW | | | |
-| T11 Journal + digest | not started | AUTO | | | |
+| T11 Journal + digest | PR open, unmerged (await CI) | AUTO | #16 | 2.87 / 98.13% / 94.44% / (CI; money modules unchanged from T8 92.19%) | See T11 decisions |
 | T12 Workflows | not started | REVIEW | | | |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
 
@@ -172,6 +172,15 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - CI job `secrets` runs gitleaks 8.30.1 over the full history, redacted, using `.gitleaks.toml`. That file allowlists `tests/` because the contract tests use fake keys. `tests/unit/workflows/test_secret_hygiene.py` still fails the build on real token shapes and on key filenames, including inside tests. `.gitignore` now covers `.env`, key files, and private-key names. `.env.example` stays committable.
 - A scan with no allowlist reported 5 `generic-api-key` hits. All five are fake keys in contract tests. No real key.
 
+**2026-11-20 · T11**
+- **Package:** `scanner/core/journal/` — `simulate`, haircut, digest stats, promotion/kill verdicts, TradingView watchlist, `events_csv`/`trades_csv`, and a point-in-time `replay_universe_report`. Pure; money is Decimal. Not listed in SPEC §20.1 money modules, so not added to `money_modules` / mutmut (the gates test locks that list).
+- **QBRK/QFAI levels:** BRK stop = max(scan-day low, pivot × (1 − ADR%/100)), then §11.1 rounding. Hand paths use constructed forward bars (fixture CSVs end on the scan date).
+- **Slippage:** `journal.slippage_bps` on market and stop fills only; T1 limit fills are not haircut.
+- **Day-3:** `positions.sell_half_close_number` counts closes *after* the entry session (entry excluded). Signal on that close; fill at the next open.
+- **Trail EMA / T2:** supplied on `AlertPlan` (`trail_ema`, `t2`). Simulation does not recompute EMAs (keeps core free of feature coupling).
+- **Full pipeline `replay.py`:** only the PIT universe helper in core. Nightly/weekly orchestration stays for T12.
+- **Local gates (2026-11-20):** 3110 passed, 2 skipped, 26 xfailed. ratio 2.87 overall / 3.30 money; line 98.13% / branch 94.44%; money 100/100. ruff, mypy, import-linter green. Mutation: money-module sources unchanged from T8; CI re-runs mutmut.
+
 ## Open questions for the trader
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
@@ -200,4 +209,7 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 25. **Worker tap and command payload (T8, §12.2, §16.3).** Tests use callback data `approve:<approval_id>:<hex>`, HMAC-SHA256 of the approval id alone. Dispatch `client_payload` is `{approval_id, action, timestamp}` for a tap and `{text, chat_id}` for a slash command. Commands are checked with the webhook secret and `TELEGRAM_CHAT_ID` only (no HMAC). Does the worker also accept `TELEGRAM_TEST_CHAT_ID`?
 26. **Re-placed stop order type (T8, §12.3).** After DELETE succeeds and the next POST fails, tests expect a later POST `type=stop`, `side=sell`, no `limit_price`, carrying the original qty and stop price. The spec says the original protection is re-placed and does not name that JSON type.
 27. **smoke.yml weekly cron (T8, §3).** The table says weekly and manual, and names no cron. Tests require `workflow_dispatch` only.
+28. **Day-3 close count (T11, §13 / §18.1).** Tests treat `sell_half_close_number` as closes *after* entry (entry day excluded). Confirm, or say entry is close #1 (so day-3 is the second session after entry).
+29. **Journal vs money modules (T11, §20.1).** Journal does R and slippage math but is not in the SPEC money-module list. Left out of `money_modules` / mutmut so the gates contract stays exact. Say if it should be added in a SPEC revision.
+30. **Trail EMA at entry (T11, §13).** Simulation takes `AlertPlan.trail_ema` as the fixed-at-entry value. Confirm the caller (weekly/replay job) freezes EMA9 or EMA21 on the entry session.
 
