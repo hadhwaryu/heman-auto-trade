@@ -37,7 +37,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T8 Alpaca adapter + Worker | **done** (on main via #13) | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Stryker 90.63% |
 | feat/telegram-dry-run-ticket | **done** (on main) | — | #17 | | Manual Actions: dry-run-ticket |
 | T9 Reconcile + event log | **done** (on main) | REVIEW | #26 | local mut ~91.65% | Merged after #16/#17 |
-| T10 Telegram + positions | **not started** | REVIEW | | | Blocks real nightly message + stored tickets |
+| T10 Telegram + positions | **PR open (REVIEW)** | REVIEW | #33 | local T10 suite 128 green | Impl on task/t10-telegram-positions-impl; snapshot mock needs trader wording OK |
 | T11 Journal + digest | **done** (on main) | AUTO | #16 / #27 | 2.87 / 98.09% / 94.37% local | #27: entry-close trail + mypy + mutmut gitleaks |
 | T12 Workflows | **not started** | REVIEW | | | No `nightly.yml` / `preopen.yml` / `weekly.yml` yet |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
@@ -185,6 +185,8 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Local gates (2026-11-20):** 3110 passed, 2 skipped, 26 xfailed. ratio 2.87 overall / 3.30 money; line 98.13% / branch 94.44%; money 100/100. ruff, mypy, import-linter green. Mutation: money-module sources unchanged from T8; CI re-runs mutmut.
 
 ## Open questions for the trader
+31. **T10 nightly message mock (§16.1):** `tests/regression/snapshots/t10_nightly_message.html` is a proposed layout. Approve the wording/structure, or list edits, before treating the snapshot as locked.
+
 
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
