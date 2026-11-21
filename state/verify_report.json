@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-21T01:33:11.635042Z",
+  "generated_at": "2026-11-21T15:55:08.504605Z",
   "ok": false,
   "summary": {
     "PASS": 31,
@@ -137,7 +137,7 @@
     {
       "name": "finnhub:earnings_calendar",
       "status": "PASS",
-      "detail": "546 entries; all fields present",
+      "detail": "548 entries; all fields present",
       "data": {}
     },
     {
