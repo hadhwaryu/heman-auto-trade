@@ -26,8 +26,36 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --frozen --no-dev
 
+      - name: Checkout state branch
+        run: |
+          set -euo pipefail
+          wt="$RUNNER_TEMP/state-wt"
+          if git ls-remote --exit-code --heads origin state >/dev/null; then
+            git fetch --depth 1 origin state
+            git worktree add -B state "$wt" FETCH_HEAD
+          else
+            git worktree add --detach "$wt"
+            git -C "$wt" checkout --orphan state
+            git -C "$wt" rm -rfq . || true
+            mkdir -p "$wt/state"
+          fi
+          echo "STATE_WT=$wt" >> "$GITHUB_ENV"
+
       - name: Validate and submit
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN_STATE_ROOT: ${{ env.STATE_WT }}/state
         run: uv run python -m scanner.app.approve_dispatch
+
+      - name: Push dry-run state updates
+        if: always()
+        run: |
+          set -euo pipefail
+          wt="${STATE_WT:?}"
+          cd "$wt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/dry_run || true
+          git commit -m "dry-run approval update" || echo "nothing to commit"
+          git push origin state

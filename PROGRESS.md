@@ -26,20 +26,23 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 ## Task status
 | Task | Status | Merge | PR | Gates (ratio / cov / branch / mutation) | Notes |
 |---|---|---|---|---|---|
-| T0 Foundation | **done** (merged 2026-10-07 on the trader's explicit approval in chat) | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | Trader: run setup-telegram-discover, add chat IDs, then setup-verify-apis |
-| T1 Data layer | PR ready, awaiting trader review (reviewer APPROVE) | AUTO → REVIEW (adds bootstrap.yml) | #5 | 3.25 / 98.6% / 94.8% / n/a (no money code) | Trader: add secrets to this repo, then bootstrap |
-| T2 Features | reviewer APPROVE; waits for #5 to merge first | AUTO (stacked on #5) | #6 | 3.39 / 98.8% / 95.6% / n/a (no money code) | |
-| T3 Plugin framework | not started | REVIEW | | | |
-| T4 Breakout plugins | PR ready, reviewer APPROVE; awaiting trader (goldens deferred) | AUTO → REVIEW | #8 | 3.07 / 98.5% / 94.9% / n/a (no money code) | Trader: accept golden deferral (open question) |
-| T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
-| T6 Scoring + allocation | **done** (merged 2026-10-12 into `t4-breakouts`) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
-| T7 Execution core | on `t8-alpaca`; trader approved the move to T8 on 2026-10-12 | REVIEW | | | Included in the T8 branch. Rounding and approval intents. |
-| T8 Alpaca adapter + Worker | reviewer APPROVE; PR open, not merged | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Money coverage 100/100. Worker coverage 100/100. Stryker 90.63% (87/96). 3011 passed, 1 skipped, 26 xfailed. Live paper smoke and the real Telegram tap were not run. |
-| T9 Reconcile + event log | not started | REVIEW | | | |
-| T10 Telegram + positions | not started | REVIEW | | | |
-| T11 Journal + digest | not started | AUTO | | | |
-| T12 Workflows | not started | REVIEW | | | |
+| T0 Foundation | **done** (on main) | REVIEW | #1 | 3.43 / 97.9% / 94.2% / n/a (no money code yet) | |
+| T1 Data layer | **done** (on main via later stack) | AUTO | #5 | see historical | Merged through breakout/alpaca stack |
+| T2 Features | **done** (on main via later stack) | AUTO | #6 | see historical | |
+| T3 Plugin framework | **done** (on main via #12) | REVIEW | #7 | see historical | |
+| T4 Breakout plugins | **done** (merged #12) | REVIEW | #12 | see historical | Goldens deferred |
+| T5 Catalyst plugins | **done** | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a | Goldens deferred |
+| T6 Scoring + allocation | **done** | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | |
+| T7 Execution core | **done** (in #11/#13) | REVIEW | | | |
+| T8 Alpaca adapter + Worker | **done** (merged #13) | REVIEW | #11/#13 | 2.99 / 98.20% / 94.76% / 92.19% | Live smoke/tap still trader |
+| feat/telegram-dry-run-ticket | **built locally**, awaiting /ship | — | | 17 dry-run unit tests + worker 32 green | Manual Actions: dry-run-ticket |
+| T9 Reconcile + event log | **in progress** (parallel worktree) | REVIEW | | | branch `task/t9-reconcile-events` |
+| T10 Telegram + positions | queued after dry-run + T9 | REVIEW | | | Conflicts with dry-run/worker if parallel |
+| T11 Journal + digest | PR open, awaiting CI (AUTO) | AUTO | #16 | 2.87 / 98.13% / 94.44% / n/a local (money mods unchanged) | Money 100/100. branch `task/t11-journal-digest`. Open Q 28–30 in worktree PROGRESS |
+| T12 Workflows | queued after T9–T11 | REVIEW | | | Needs workflows from earlier tasks |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
+
+**2026-11-20 · Parallel push:** main already holds T0–T8. Dry-run ticket finishing on `feat/telegram-dry-run-ticket`. T9 and T11 started in isolated worktrees (T10/T12 held to avoid REVIEW-path thrash).
 
 ## Decisions log
 Record any implementation decision not spelled out in SPEC.md (with date and task). Decisions here never override SPEC.md.
