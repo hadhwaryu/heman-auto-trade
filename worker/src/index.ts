@@ -3,6 +3,11 @@
  * Scheduled: dead-man's switch (SPEC §21).
  */
 
+import {
+  dashboardSecurityHeaders,
+  handleDashboardRequest,
+  isDashboardPath,
+} from "./dashboard.ts";
 import { scheduledDeadman } from "./deadman.ts";
 
 export interface Env {
@@ -14,6 +19,7 @@ export interface Env {
   TELEGRAM_BOT_TOKEN: string;
   ALPACA_API_KEY_ID?: string;
   ALPACA_API_SECRET_KEY?: string;
+  DASHBOARD_ACCESS_SECRET?: string;
 }
 
 const INSTANT = "\u23f3 Approved \u2014 sending\u2026";
@@ -62,6 +68,16 @@ function chatAllowed(env: Env, chatId: number | string): boolean {
 
 const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (isDashboardPath(url.pathname)) {
+      if (request.method !== "GET") {
+        const headers = dashboardSecurityHeaders();
+        headers.set("Allow", "GET");
+        headers.set("content-type", "text/plain; charset=utf-8");
+        return new Response("method not allowed", { status: 405, headers });
+      }
+      return handleDashboardRequest(request, env, url.pathname);
+    }
     const secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
     if (secret === null || secret !== env.TELEGRAM_WEBHOOK_SECRET) {
       return unauthorized(401);

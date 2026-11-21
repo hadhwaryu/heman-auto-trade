@@ -27,6 +27,16 @@ Then fix forward with a normal Plan → Build → /ship.
 <!-- New env vars: add to .env.example, both GitHub environments, and the table above, in the same PR.
      Database migrations: must work with the previous app version still running (add columns before using them; remove in a later release). -->
 
+### Dashboard (Worker)
+- Secret name: `DASHBOARD_ACCESS_SECRET` (Cloudflare Worker secret; listed in `.env.example`).
+- Routes: `GET /dashboard` (HTML), `GET /api/report` (JSON). Telegram webhook routes are unchanged.
+- Auth: `Authorization: Bearer <DASHBOARD_ACCESS_SECRET>` only (no query-string token).
+- Data: Worker reads `reports/YYYY-MM-DD.json` from the GitHub `state` branch via Contents API using `GH_DISPATCH_TOKEN` (same pattern as the dead-man switch). No Alpaca/Massive/Finnhub from this path.
+- Manual check after deploy:
+  `curl -sS -H "Authorization: Bearer $DASHBOARD_ACCESS_SECRET" "$WORKER_URL/dashboard" | head`
+  Without the header, expect 401 and no report body.
+- If the secret is unset, dashboard routes return 503 (fail closed).
+
 ## Health and monitoring
 - Health check: `GET /health` returns 200 when the app can serve requests. The smoke test calls it after every deploy.
 - Logs: <!-- where to read them -->
