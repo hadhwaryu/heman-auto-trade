@@ -5,6 +5,7 @@
 
 import {
   dashboardSecurityHeaders,
+  handleDashboardLogin,
   handleDashboardRequest,
   isDashboardPath,
 } from "./dashboard.ts";
@@ -89,11 +90,19 @@ const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (isDashboardPath(url.pathname)) {
+      if (url.pathname === "/dashboard/login" && request.method === "POST") {
+        return handleDashboardLogin(request, env);
+      }
       if (request.method !== "GET") {
         const headers = dashboardSecurityHeaders();
-        headers.set("Allow", "GET");
+        headers.set("Allow", url.pathname === "/dashboard/login" ? "POST" : "GET");
         headers.set("content-type", "text/plain; charset=utf-8");
         return new Response("method not allowed", { status: 405, headers });
+      }
+      if (url.pathname === "/dashboard/login") {
+        const headers = dashboardSecurityHeaders();
+        headers.set("Location", "/dashboard");
+        return new Response(null, { status: 303, headers });
       }
       return handleDashboardRequest(request, env, url.pathname);
     }
