@@ -37,7 +37,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T8 Alpaca adapter + Worker | **done** (on main via #13) | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Stryker 90.63% |
 | feat/telegram-dry-run-ticket | **done** (on main) | — | #17 | | Manual Actions: dry-run-ticket |
 | T9 Reconcile + event log | **done** (on main) | REVIEW | #26 | local mut ~91.65% | Merged after #16/#17 |
-| T10 Telegram + positions | **done** (on main) | REVIEW | #33 | | Merged; nightly mock still open Q31 |
+| T10 Telegram + positions | **done** (on main) | REVIEW | #33 | 2.78 / 97.46% / 93.18% / 92.07% | Merged; mock Q31 + trail Q32 still open |
 | T11 Journal + digest | **done** (on main) | AUTO | #16 / #27 | 2.87 / 98.09% / 94.37% local | #27: entry-close trail + mypy + mutmut gitleaks |
 | T12 Workflows | **done** (on main) | REVIEW | #32 | | nightly/preopen/weekly on main; live Actions prove still needed |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
@@ -45,6 +45,13 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 **2026-11-21 · After T10+T12 merge:** `main` at `#32`/`#33`. `nightly.py` imports `post_nightly_message`, which T10's `nightly_post` dropped — restored on `fix/nightly-post-t10-t12-wire` alongside T10's `post_nightly`. Next: run setup-verify-apis → deploy-worker → set-webhook → smoke → manual nightly.
 
 **2026-11-21 · Status check:** `main` holds T0–T12. CI after #32/#33 broke on missing `post_nightly_message` (T10 replaced the T12 stub with `post_nightly` only). Hotfix restores both APIs. Deploy workflow still a stub (`scripts/deploy.sh` exits 1). Full scan→`NightlyView`→post still not wired inside `nightly.py`. T13 + Actions `workflow_dispatch` + §19 replay/paper are trader steps.
+
+**2026-11-21 · Nightly pipeline · REVIEW PR #35**
+- `scanner.app.dry_run.run_dry_run` implements the T0/T4/T5 fixture contract; `tests/regression/test_dry_run.py` xfail removed (28 green).
+- `scanner.app.nightly_pipeline.publish_nightly` writes `reports/YYYY-MM-DD.json` at the state-branch worktree root before `poster`; holidays return `skipped_reason="not_a_session"`.
+- `nightly.yml` commit step now `git add reports state` for the Worker dead-man path.
+- Hotfix #34 (`post_nightly_message`) is on main.
+- Still open (also in `docs/backlog.md`): assemble `NightlyView` from scan and wire `run_nightly` → `publish_nightly`/`post_nightly`; real pending-approval store; weekly digest from reports; trader Actions prove + T13 + §19 replay; `deploy.sh` stub.
 
 ## Decisions log
 Record any implementation decision not spelled out in SPEC.md (with date and task). Decisions here never override SPEC.md.
@@ -200,8 +207,15 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - Restore T12 `post_nightly_message(messenger=…, chat_id=…, session_day=…, config=…, render=…)` used by `scanner.app.nightly`.
 - Without `render`, posts a dated placeholder so Actions can prove test-chat delivery before the full scan builds a `NightlyView`.
 
+**2026-11-21 · T10 reviewer follow-up** (post-merge; [reviewer](f4d2b64d-d11e-4abd-b9f6-6be3c4741bdb) CHANGES REQUIRED → process docs)
+- **Gates (CI #33):** ratio 2.78 / money 3.59; line 97.46% / branch 93.18%; money 100/100; mutmut **92.07%** (2764 killed / 238 survived / 3002).
+- **Surviving mutants:** same class as T6/T8 money runs — equivalent comparisons inside `!=` guards (`>` vs `>=`), error-message / display strings the tests do not lock, and no-op paths already covered by status ≥ 400 or earlier returns. None change §13 stop math or share counts when the surrounding guard holds. Comment mirrored on PR #33.
+- **§13 trail vs `half_sold`:** `evaluate_management` enables trail when `half_sold` **or** `t1_fired` the same night, selling only the remainder (`qty - qty//2`) while state still holds full qty. That matches §18 same-bar simulation (`test_same_night_t1_and_trail_sell_only_the_remainder`). Literal §13 table says “After the half is sold” — recorded as open question 32; code unchanged pending your call.
+- **Snapshot mock:** still Q31 (trader wording OK required for TASKS Done-when).
+
 ## Open questions for the trader
 31. **T10 nightly message mock (§16.1):** `tests/regression/snapshots/t10_nightly_message.html` is a proposed layout. Approve the wording/structure, or list edits, before treating the snapshot as locked.
+32. **§13 trail same night as T1:** Keep allowing trail when `t1_fired` even if `half_sold` is still false (current code + §18 same-bar), or require `half_sold` only (literal table)?
 
 
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
