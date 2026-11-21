@@ -73,10 +73,30 @@ def test_gitignore_covers_secret_files(path):
 
 
 def test_env_example_not_ignored():
+    """Check from the real repo root.
+
+    Mutmut runs tests with ROOT under ``mutants/``, and that whole tree is
+    gitignored, so a cwd there would make every path look ignored.
+    """
     _tracked_files()
-    assert _git("check-ignore", "-q", "--no-index", ".env.example").returncode != 0, (
-        ".env.example must stay committable"
+    top = _git("rev-parse", "--show-toplevel")
+    if top.returncode != 0:
+        pytest.skip("not a git repository")
+    git = shutil.which("git")
+    assert git is not None
+    # Keep trailing path characters; only drop the newline git prints.
+    repo_root = top.stdout.rstrip("\n\r")
+    ignored = (
+        subprocess.run(  # noqa: S603
+            [git, "check-ignore", "-q", "--no-index", ".env.example"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        ).returncode
+        == 0
     )
+    assert not ignored, ".env.example must stay committable"
 
 
 def test_no_secret_patterns_in_tracked_files():
