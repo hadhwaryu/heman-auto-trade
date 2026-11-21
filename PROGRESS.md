@@ -46,11 +46,12 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 
 **2026-11-21 · Status check:** `main` holds T0–T12. CI after #32/#33 broke on missing `post_nightly_message` (T10 replaced the T12 stub with `post_nightly` only). Hotfix restores both APIs. Deploy workflow still a stub (`scripts/deploy.sh` exits 1). Full scan→`NightlyView`→post still not wired inside `nightly.py`. T13 + Actions `workflow_dispatch` + §19 replay/paper are trader steps.
 
-**2026-11-21 · Nightly pipeline (in progress on `feat/nightly-scan-pipeline`)**
+**2026-11-21 · Nightly pipeline · REVIEW PR #35**
 - `scanner.app.dry_run.run_dry_run` implements the T0/T4/T5 fixture contract; `tests/regression/test_dry_run.py` xfail removed (28 green).
 - `scanner.app.nightly_pipeline.publish_nightly` writes `reports/YYYY-MM-DD.json` at the state-branch worktree root before `poster`; holidays return `skipped_reason="not_a_session"`.
 - `nightly.yml` commit step now `git add reports state` for the Worker dead-man path.
-- Still open: wire `run_nightly` to build `NightlyView` + call `publish_nightly` / `post_nightly` (live or `NIGHTLY_FIXTURE_DIR`); real pending-approval store for taps (still dry-run store); weekly digest from reports; trader Actions prove + T13 + §19 replay.
+- Hotfix #34 (`post_nightly_message`) is on main.
+- Still open (also in `docs/backlog.md`): assemble `NightlyView` from scan and wire `run_nightly` → `publish_nightly`/`post_nightly`; real pending-approval store; weekly digest from reports; trader Actions prove + T13 + §19 replay; `deploy.sh` stub.
 
 ## Decisions log
 Record any implementation decision not spelled out in SPEC.md (with date and task). Decisions here never override SPEC.md.
