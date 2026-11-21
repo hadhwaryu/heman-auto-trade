@@ -1,134 +1,96 @@
 # heman-auto-trade
 
-A low-touch swing scanner for US stocks, in the style of Kullamägi, Martin Luk, and Stockbee. Each night it reads the whole market, finds a few long setups, sizes them, and sends **one Telegram message**. You check the chart and tap **Approve**. The order goes to an **Alpaca paper** account. Every later change to that position is either part of the plan you already approved, or it waits for another tap.
+A low-touch swing scanner for US stocks, in the style of Kullamägi, Martin Luk, and Stockbee. Each night it reads the market, sizes a few long setups, and sends **one Telegram message**. You check the chart and tap **Approve**. The order goes to an **Alpaca paper** account, and that tap covers the whole plan: the buy, the stop, half off at the first target, and the rest to breakeven.
 
-You spend about fifteen minutes after the close. The system does the scanning, the arithmetic, and the paperwork. It does not trade while you are away, and it does not trade live.
+You spend about fifteen minutes after the close. The arithmetic is in this repo. The discretion is the tap. It does not trade while you are away, and it does not trade live.
 
 Rules live in [`SPEC.md`](SPEC.md) (v4.3). This page is the map. If the two disagree, the spec wins.
 
-## What a night looks like
+## The night
 
-```mermaid
-flowchart TD
-  close["US close"] --> bars["Pull the day's bars, splits, earnings, news"]
-  bars --> universe["Keep liquid US common stocks"]
-  universe --> features["Features: ADR, EMAs, RS, breadth"]
-  features --> gate{"Breadth gate"}
-  gate -->|FULL| scan["Run every strategy plugin"]
-  gate -->|HALF| scan
-  gate -->|DEFENSIVE| scan
-  scan --> rank["Score, drop conflicts, spend the risk budget"]
-  rank --> message["One Telegram message: tickets and the watch list"]
-  message --> tap{"You tap Approve"}
-  tap -->|yes| paper["Alpaca paper: entry plus its protective plan"]
-  tap -->|skip or 09:25 ET| journal["Journal it as not taken"]
-  paper --> manage["Fills, stops, and later taps until the trade is closed"]
+<img alt="Eight steps from the close to your tap: data, universe, features, the breadth gate, allocation, one message, then approve or let it expire." src="docs/readme/night.svg" width="880">
+
+Breadth is the share of today's universe with a close above its 50-day average, counting only names with at least 50 sessions.
+
+| Breadth | Level | Risk multiplier |
+|---|---|---|
+| above 50% | FULL | 1.00 |
+| 30% to 50% | HALF | 0.50 |
+| below 30% | DEFENSIVE | 0.25 |
+
+At HALF, a medium-confidence idea is watch-only, and a breakout has to sit in the top third of its sector. At DEFENSIVE, only a high-confidence episodic pivot stays eligible. If breadth itself cannot be computed, the night fails closed to DEFENSIVE.
+
+A public uptrend-ratio print sits in the header. It flags a disagreement. It never changes a size.
+
+The universe floor is config, not a buried constant: last close at least $10, average dollar volume at least $20M, market cap at least $300M. NYSE, Nasdaq, and NYSE American common stocks, ADRs included.
+
+Two definitions sit under every later number. Average dollar volume is the prior 20 sessions and excludes today. Relative strength is
+
+```text
+0.4 × return(63) + 0.2 × return(126) + 0.2 × return(189) + 0.2 × return(252)
 ```
 
-Breadth sets how much risk the night may use. Above 50% of the universe over its 50-day average is **FULL**. Between 30% and 50% is **HALF**. Below 30% is **DEFENSIVE**, and only the strongest episodic-pivot ideas stay eligible. A public uptrend-ratio print sits in the header as a second opinion. It never changes the size.
+turned into a 1–99 rank inside the universe. Under 63 sessions there is no rank, so the name can still be an episodic pivot and cannot be a breakout.
 
-The universe floor is in config: price at least $10, average dollar volume at least $20M, market cap at least $300M. NYSE, Nasdaq, and NYSE American common stocks, ADRs included.
+## The machine
 
-## How the pieces fit
+The trading system runs in the cloud. The Mac is where the code is written.
 
-The trading system runs in the cloud. The Mac is only where the code is written.
+<img alt="Market data feeds the nightly job. Telegram reaches a worker that only verifies the tap. The approve job re-checks the ticket and is the only path to Alpaca paper. Both jobs share the state branch." src="docs/readme/architecture.svg" width="880">
 
-```mermaid
-flowchart LR
-  subgraph sources["Market data"]
-    massive["Massive\ndaily bars, news, 8-Ks"]
-    finnhub["Finnhub\nearnings and growth"]
-    uptrend["Uptrend CSV\ndisplay only"]
-  end
+<img alt="Four layers. App runs the jobs. Adapters talk to the network. Ports are the contracts. Core holds the rules and cannot import an adapter." src="docs/readme/layers.svg" width="880">
 
-  subgraph actions["GitHub Actions"]
-    nightly["nightly job"]
-    approve["approve job"]
-    reconcile["reconcile"]
-  end
+`core` is deterministic. Time arrives through the clock port. Money is `Decimal`. A calculation for date D reads bars only through D. Every threshold lives in [`scanner/config.yaml`](scanner/config.yaml).
 
-  subgraph code["This repo"]
-    core["scanner/core\npure rules"]
-    adapters["adapters\nHTTP and files"]
-  end
+Only the Alpaca adapter turns an order intent into HTTP. The paper URL is a constant. On every run it reads the account and stops unless the account number starts with `PA` and the account is active.
 
-  state["state branch\ncache, tickets, journal"]
-  telegram["Telegram"]
-  worker["Cloudflare Worker\nverify and dispatch"]
-  alpaca["Alpaca paper"]
+## The arithmetic
 
-  massive --> nightly
-  finnhub --> nightly
-  uptrend --> nightly
-  nightly --> core
-  core --> adapters
-  nightly --> state
-  nightly --> telegram
-  telegram --> worker
-  worker --> approve
-  approve --> core
-  approve --> alpaca
-  alpaca --> reconcile
-  reconcile --> state
-  reconcile --> telegram
+Four calculations decide whether a setup becomes a ticket. All of them are pure functions. None of them is a forecast.
+
+### One position
+
+Risk on a trade starts at 0.50% of equity, scaled by the breadth multiplier and, if the brake is on, by one half. It never drops below 0.125%. The brake comes on after three losing closes, or when the month is down 5% or more.
+
+Per-share risk uses the limit, not the trigger. The limit is the worst fill you are willing to take, so the share count is sized on that.
+
+<img alt="Sizing floors, and a specimen. A 100,000 dollar book at FULL, limit 52.50 and stop 47.50, buys 100 shares. The same levels are 50 shares at HALF and 25 at DEFENSIVE." src="docs/readme/ticket.svg" width="880">
+
+On that specimen the 20% position cap would still have allowed 380 shares. Risk is what binds, at 100. The same levels at HALF are 0.25% and 50 shares. At DEFENSIVE they are 0.125% and 25 shares. A zero share count is not a ticket. The tag says whether it was too small, no room, or no buying power.
+
+The night's book is separate from the single-trade risk. Open risk plus this ticket has to fit:
+
+```text
+book = equity × 4% × breadth multiplier
 ```
 
-The Worker answers the tap in a second. It never sees the broker and it never does the math. GitHub Actions is the only place an order can be built, and only after it has re-checked the ticket against a fresh account.
+So the $100,000 specimen has $4,000 of room at FULL, $2,000 at HALF, and $1,000 at DEFENSIVE. Each PAPER strategy then gets a sleeve of that book. Sleeves stay equal until a strategy has 30 journaled alerts. After that, weight follows expectancy, held between 15% and 50% of the book. A ticket that fits the book but not its sleeve is `NO SLEEVE ROOM`.
 
-### Code, from the outside in
+Planning R is the buy stop minus the stop. The first target on the ticket is the buy stop plus 2R. On the specimen that is 50.00 − 47.50 = 2.50, so T1 is 55.00. After a fill, both are recomputed from the actual average price.
 
-```mermaid
-flowchart TB
-  app["app\njobs: scan, approve, reconcile, setup"]
-  adapters["adapters\nMassive, Finnhub, Alpaca paper, clock, cache"]
-  ports["ports\nthe interfaces those adapters must satisfy"]
-  core["core\nfeatures, strategies, scoring, allocation, risk, execution"]
+Rounding is directional, so it cannot make the trade riskier. The buy stop, the stop, and T1 round up to the cent. The limit rounds down. After that, the stop has to sit at least one cent under the buy stop, and the buy stop cannot sit above the limit.
 
-  app --> core
-  app --> ports
-  adapters --> ports
-  core --> ports
-```
+### Confidence
 
-`core` is deterministic. It does not open a socket, read the clock, or touch the disk. Time arrives through the `Clock` port. Money is `Decimal`. A calculation for date D reads bars only through D. Every threshold lives in [`scanner/config.yaml`](scanner/config.yaml), so a rule change is a config change, not a buried constant.
+<img alt="Confidence adds to 100: setup 40, catalyst 30, market 20, risk 10. High is 75 or above. A clean example scores 90." src="docs/readme/confidence.svg" width="880">
 
-Only the Alpaca adapter turns an order intent into HTTP. The paper URL is a constant. On every run the adapter reads the account and stops unless the account number starts with `PA` and the account is active.
+The checklist never shows a failure. A failed rule means there is no candidate. A pass with margin scores 1, a pass within 10% of the threshold scores 0.5, and setup quality is 40 times the average. Breakout news is 20 for a positive item in the last 7 days, 15 for none or neutral, 5 for negative, and 10 points come off for earnings soon. An episodic pivot uses the earnings surprise instead. A leader adds 10, on breakouts only. The total caps at 100.
 
-## From a tap to a fill
+Low confidence is watch-only. It does not get a button.
 
-Approving an entry approves the whole plan: the buy, the stop, the first target on half the shares, and the move of the remaining stop to breakeven. Anything outside that plan needs its own tap.
+## The tap
 
-```mermaid
-sequenceDiagram
-  participant You
-  participant Telegram
-  participant Worker as Cloudflare Worker
-  participant Job as approve job
-  participant Alpaca as Alpaca paper
+<img alt="Five steps. You, Telegram, the worker, the approve job, then Alpaca. A failed check never reaches the broker." src="docs/readme/tap.svg" width="880">
 
-  You->>Telegram: Approve
-  Telegram->>Worker: webhook
-  Note over Worker: Check the webhook secret,<br/>the chat, and the button signature
-  Worker->>Telegram: Approved — sending
-  Worker->>Job: repository dispatch
-  Note over Job: Still pending? Not expired?<br/>Still paper? Size may fall, never rise
-  alt checks pass
-    Job->>Alpaca: stop-limit entry with a protective stop
-    Job->>Telegram: PLACED
-  else a check fails
-    Job->>Telegram: REJECTED, with the reason
-  end
-```
+After the fill, a position of at least two shares is split. Half rests as a target-or-stop pair. The rest stays stopped. If the target fills, the remaining stop moves to breakeven. Raising a stop, selling half on day 3, or exiting before earnings each need their own tap.
 
-After the fill, reconcile splits the protection when the position is at least two shares: half rests as a target-or-stop pair, the rest stays stopped. If the target fills, the remaining stop moves to breakeven. Raising a stop, selling half on day 3, or exiting before earnings each show up as their own button.
-
-A breakout or a delayed episodic pivot that does not fill can renew for the next session when the levels are unchanged, up to three times. A day-2 episodic pivot never renews. Unfilled approvals expire at 09:25 ET.
+A breakout or a delayed episodic pivot that does not fill can renew when the levels are unchanged, up to three times. A day-2 episodic pivot never renews. Unfilled approvals expire at 09:25 ET.
 
 `/halt` blocks new entries and cancels unfilled buys. It leaves stop-losses in place.
 
 ## Strategies
 
-Each strategy is a plugin. It detects, it prices the levels, and it explains every rule as a check. Allocation then decides which of those ideas may spend risk. Two ideas on the same ticker collapse to one ticket.
+Each strategy is a plugin. It detects, it prices the levels, and it explains every rule as a check. Two ideas on the same ticker collapse to one ticket.
 
 | Code | What it looks for | State |
 |---|---|---|
@@ -137,14 +99,14 @@ Each strategy is a plugin. It detects, it prices the levels, and it explains eve
 | BRK | A 30%+ run, then a tight base of 5–30 sessions. Buy the pivot. | PAPER |
 | VCP | Minervini volatility contraction: successively tighter pullbacks near a pivot. | SHADOW |
 | LBO | A longer base, roughly 6–12 weeks, then the breakout. | SHADOW |
-| FORMING | Names that are close to a base but missing one or two pieces. | Watch list |
-| MOVERS | Names already in motion. Context, not a ticket. | Watch list |
+| FORMING | Close to a base, missing one or two pieces. | Watch list |
+| MOVERS | Already in motion. Context, not a ticket. | Watch list |
 
-**PAPER** means a ticket, a size, and a button. **SHADOW** means the idea is scored and journaled, and it stays out of the message until the journal says it has earned a promotion. **PARKED** means it does not run. **LIVE** is a reserved word with no code path. The weekly digest may recommend a state change. Only you edit `config.yaml` to apply one. A new idea starts as SHADOW.
+**PAPER** means a ticket, a size, and a button. **SHADOW** means the idea is scored and journaled, and it stays out of the message until you promote it. **PARKED** means it does not run. **LIVE** is a reserved word with no code path. The weekly digest may recommend a change. Only you edit `config.yaml` to apply one. A new idea starts as SHADOW.
 
 Claude reads catalyst text and writes the digests. It does not pick levels, sizes, or orders.
 
-## What the repo holds today
+## What is in the tree
 
 T0–T9 and T11 are on `main`: scan, sizing, approval rules, paper adapter, Worker (including dead-man), reconcile + event log, journal/digest/verdicts, and a Telegram dry-run ticket that never hits the broker. Still ahead: **T10** (nightly Telegram message, report JSON, position management) and **T12** (`nightly.yml` / `preopen.yml` / `weekly.yml` and the reliability guards). Until T10 stores a real ticket, `approve.yml` still answers that there is nothing pending for a live paper fill.
 
@@ -153,7 +115,7 @@ T0–T9 and T11 are on `main`: scan, sizing, approval rules, paper adapter, Work
 | Bars, splits, universe | `scanner/core/data`, `scanner/adapters/massive.py` |
 | Features and breadth | `scanner/core/features` |
 | Plugins | `scanner/core/strategies` |
-| Score, budget, sleeves | `scanner/core/scoring`, `scanner/core/allocation` |
+| Score, book, sleeves | `scanner/core/scoring`, `scanner/core/allocation` |
 | Tickets, approvals, intents | `scanner/core/risk`, `scanner/core/execution` |
 | Paper broker | `scanner/adapters/alpaca_paper.py` |
 | Reconcile + event log | `scanner/core/positions`, `scanner/core/events`, `scanner/app/reconcile.py` |
@@ -163,16 +125,16 @@ T0–T9 and T11 are on `main`: scan, sizing, approval rules, paper adapter, Work
 | Thresholds | `scanner/config.yaml` |
 | Tests | `tests/` — unit, property, contract, scenario, regression |
 
-Progress, open questions, and which pull request is waiting are in [`PROGRESS.md`](PROGRESS.md). Build order is [`TASKS.md`](TASKS.md).
+Progress and open questions are in [`PROGRESS.md`](PROGRESS.md). Build order is [`TASKS.md`](TASKS.md).
 
-## Accounts and a first run
+## Accounts
 
 Accounts, secret names, and the one-time setup are in [`SETUP.md`](SETUP.md). Nothing secret belongs in the repo. Keys come from GitHub Actions and Cloudflare.
 
-Roughly **$31 a month**: Massive Stocks Starter at $29, plus a few dollars of Claude API. Alpaca paper, Finnhub, GitHub Actions, Cloudflare Workers, and Telegram are on free tiers.
+About **$31 a month**: Massive Stocks Starter at $29, plus a few dollars of Claude API. Alpaca paper, Finnhub, GitHub Actions, Cloudflare Workers, and Telegram are on free tiers.
 
 Standing orders for anyone changing the code are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Left out of v1
 
-Options, shorts, intraday trading, buying the gap on day 1, and any live-money path. Those are listed in SPEC §23 so they do not sneak back in as a configuration flag.
+Options, shorts, intraday trading, buying the gap on day 1, and any live-money path. Those are listed in SPEC §23 so they do not come back as a setting.

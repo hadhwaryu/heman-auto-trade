@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="660" viewBox="0 0 880 660" role="img">
+  <title>Eight steps from the close to a tap</title>
+  <desc>Close, data, universe, features, breadth gate, allocation, one Telegram message, then approve or let it expire.</desc>
+  <defs>
+    <linearGradient id="plateGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef4fb"/>
+      <stop offset="100%" stop-color="#e4edf7"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .plate { fill: url(#plateGrad); stroke: #c5d4e6; }
+    .ink { fill: #0f172a; }
+    .muted { fill: #5b6b7c; }
+    .line { stroke: #b7c7db; fill: none; }
+    .dot1 { fill: #ccfbf1; stroke: #14b8a6; }
+    .dot2 { fill: #e0e7ff; stroke: #6366f1; }
+    .dot3 { fill: #dbeafe; stroke: #3b82f6; }
+    .dot4 { fill: #fce7f3; stroke: #db2777; }
+    .dot5 { fill: #ffedd5; stroke: #ea580c; }
+    .dot6 { fill: #d1fae5; stroke: #059669; }
+    .dot7 { fill: #ede9fe; stroke: #7c3aed; }
+    .dot8 { fill: #fef3c7; stroke: #d97706; }
+    .n1 { fill: #0f766e; }
+    .n2 { fill: #4338ca; }
+    .n3 { fill: #1d4ed8; }
+    .n4 { fill: #be185d; }
+    .n5 { fill: #c2410c; }
+    .n6 { fill: #047857; }
+    .n7 { fill: #6d28d9; }
+    .n8 { fill: #b45309; }
+    .full { fill: #ccfbf1; stroke: #14b8a6; }
+    .half { fill: #ffedd5; stroke: #f59e0b; }
+    .def { fill: #ffe4e6; stroke: #fb7185; }
+    .fullt { fill: #0f766e; }
+    .halft { fill: #b45309; }
+    .deft { fill: #be123c; }
+    .sans { font-family: "IBM Plex Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif; }
+    .mono { font-family: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, monospace; }
+    @media (prefers-color-scheme: dark) {
+      .plate { fill: #0b1220; stroke: #243247; }
+      .ink { fill: #e8eef8; }
+      .muted { fill: #9aa8b8; }
+      .line { stroke: #2a3b52; }
+      .dot1 { fill: #134e4a; stroke: #2dd4bf; }
+      .dot2 { fill: #1e1b4b; stroke: #818cf8; }
+      .dot3 { fill: #1e3a5f; stroke: #60a5fa; }
+      .dot4 { fill: #4a044e; stroke: #f472b6; }
+      .dot5 { fill: #7c2d12; stroke: #fb923c; }
+      .dot6 { fill: #064e3b; stroke: #34d399; }
+      .dot7 { fill: #2e1065; stroke: #a78bfa; }
+      .dot8 { fill: #78350f; stroke: #fbbf24; }
+      .n1 { fill: #5eead4; }
+      .n2 { fill: #a5b4fc; }
+      .n3 { fill: #93c5fd; }
+      .n4 { fill: #f9a8d4; }
+      .n5 { fill: #fdba74; }
+      .n6 { fill: #6ee7b7; }
+      .n7 { fill: #c4b5fd; }
+      .n8 { fill: #fcd34d; }
+      .full { fill: #134e4a; stroke: #2dd4bf; }
+      .half { fill: #78350f; stroke: #fbbf24; }
+      .def { fill: #4c0519; stroke: #fb7185; }
+      .fullt { fill: #5eead4; }
+      .halft { fill: #fbbf24; }
+      .deft { fill: #fb7185; }
+    }
+  </style>
+  <rect class="plate" x="0.5" y="0.5" width="879" height="659" rx="20"/>
+  <text class="sans muted" x="36" y="40" font-size="12" letter-spacing="2.2" font-weight="600">FROM THE CLOSE TO THE TAP</text>
+  <line class="line" x1="58" y1="86" x2="58" y2="612" stroke-width="2"/>
+
+  <g class="sans">
+    <circle class="dot1" cx="58" cy="86" r="14"/>
+    <text class="mono n1" x="58" y="91" text-anchor="middle" font-size="12" font-weight="600">1</text>
+    <text class="ink" x="90" y="82" font-size="17" font-weight="600">Close</text>
+    <text class="muted" x="90" y="103" font-size="13">4:00 PM Mountain. The cash session is over. Nothing runs while the market is open.</text>
+
+    <circle class="dot2" cx="58" cy="156" r="14"/>
+    <text class="mono n2" x="58" y="161" text-anchor="middle" font-size="12" font-weight="600">2</text>
+    <text class="ink" x="90" y="152" font-size="17" font-weight="600">Data</text>
+    <text class="muted" x="90" y="173" font-size="13">The day's bars, splits, earnings, and news. A missing session fails the night.</text>
+
+    <circle class="dot3" cx="58" cy="226" r="14"/>
+    <text class="mono n3" x="58" y="231" text-anchor="middle" font-size="12" font-weight="600">3</text>
+    <text class="ink" x="90" y="222" font-size="17" font-weight="600">Universe</text>
+    <text class="muted" x="90" y="243" font-size="13">US common stocks. Price ≥ $10, dollar volume ≥ $20M, cap ≥ $300M.</text>
+
+    <circle class="dot4" cx="58" cy="296" r="14"/>
+    <text class="mono n4" x="58" y="301" text-anchor="middle" font-size="12" font-weight="600">4</text>
+    <text class="ink" x="90" y="292" font-size="17" font-weight="600">Features</text>
+    <text class="muted" x="90" y="313" font-size="13">ADR, EMAs, relative strength. Average dollar volume uses the prior 20 sessions, not today.</text>
+
+    <circle class="dot5" cx="58" cy="378" r="14"/>
+    <text class="mono n5" x="58" y="383" text-anchor="middle" font-size="12" font-weight="600">5</text>
+    <text class="ink" x="90" y="370" font-size="17" font-weight="600">Breadth</text>
+    <text class="muted" x="90" y="391" font-size="13">Share of the universe above its 50-day average. That share sets the night's risk.</text>
+  </g>
+
+  <g class="sans" font-size="12" font-weight="600">
+    <rect class="full" x="90" y="408" width="152" height="32" rx="9"/>
+    <text class="fullt" x="166" y="429" text-anchor="middle">FULL × 1.00</text>
+    <rect class="half" x="254" y="408" width="152" height="32" rx="9"/>
+    <text class="halft" x="330" y="429" text-anchor="middle">HALF × 0.50</text>
+    <rect class="def" x="418" y="408" width="188" height="32" rx="9"/>
+    <text class="deft" x="512" y="429" text-anchor="middle">DEFENSIVE × 0.25</text>
+  </g>
+
+  <g class="sans">
+    <circle class="dot6" cx="58" cy="486" r="14"/>
+    <text class="mono n6" x="58" y="491" text-anchor="middle" font-size="12" font-weight="600">6</text>
+    <text class="ink" x="90" y="482" font-size="17" font-weight="600">Allocate</text>
+    <text class="muted" x="90" y="503" font-size="13">One ticker, one ticket. Then the book, the sleeve, and the sector cap.</text>
+
+    <circle class="dot7" cx="58" cy="556" r="14"/>
+    <text class="mono n7" x="58" y="561" text-anchor="middle" font-size="12" font-weight="600">7</text>
+    <text class="ink" x="90" y="552" font-size="17" font-weight="600">One message</text>
+    <text class="muted" x="90" y="573" font-size="13">Tickets and the watch list. About fifteen minutes.</text>
+
+    <circle class="dot8" cx="58" cy="612" r="14"/>
+    <text class="mono n8" x="58" y="617" text-anchor="middle" font-size="12" font-weight="600">8</text>
+    <text class="ink" x="90" y="608" font-size="17" font-weight="600">Your tap</text>
+    <text class="muted" x="90" y="629" font-size="13">Approve sends the whole plan. Skip it, or leave it until 09:25 ET, and it is not taken.</text>
+  </g>
+</svg>

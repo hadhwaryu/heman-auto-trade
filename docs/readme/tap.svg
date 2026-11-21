@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="310" viewBox="0 0 880 310" role="img">
+  <title>From a tap to a paper order</title>
+  <desc>You tap Approve. Telegram calls the worker, which checks the signature and answers immediately. The approve job re-checks the ticket. Only then does Alpaca paper receive the entry and its stop.</desc>
+  <defs>
+    <linearGradient id="tapPlate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef4fb"/>
+      <stop offset="100%" stop-color="#e4edf7"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .plate { fill: url(#tapPlate); stroke: #c5d4e6; }
+    .ink { fill: #0f172a; }
+    .muted { fill: #5b6b7c; }
+    .line { stroke: #b7c7db; fill: none; }
+    .d1 { fill: #ffedd5; stroke: #f59e0b; }
+    .d2 { fill: #dbeafe; stroke: #3b82f6; }
+    .d3 { fill: #ede9fe; stroke: #8b5cf6; }
+    .d4 { fill: #ccfbf1; stroke: #14b8a6; }
+    .d5 { fill: #ffe4e6; stroke: #fb7185; }
+    .n1 { fill: #c2410c; }
+    .n2 { fill: #1d4ed8; }
+    .n3 { fill: #6d28d9; }
+    .n4 { fill: #0f766e; }
+    .n5 { fill: #be123c; }
+    .sans { font-family: "IBM Plex Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif; }
+    .mono { font-family: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, monospace; }
+    @media (prefers-color-scheme: dark) {
+      .plate { fill: #0b1220; stroke: #243247; }
+      .ink { fill: #e8eef8; }
+      .muted { fill: #9aa8b8; }
+      .line { stroke: #2a3b52; }
+      .d1 { fill: #78350f; stroke: #fbbf24; }
+      .d2 { fill: #1e3a5f; stroke: #60a5fa; }
+      .d3 { fill: #2e1065; stroke: #a78bfa; }
+      .d4 { fill: #134e4a; stroke: #2dd4bf; }
+      .d5 { fill: #4c0519; stroke: #fb7185; }
+      .n1 { fill: #fdba74; }
+      .n2 { fill: #93c5fd; }
+      .n3 { fill: #c4b5fd; }
+      .n4 { fill: #5eead4; }
+      .n5 { fill: #fb7185; }
+    }
+  </style>
+  <rect class="plate" x="0.5" y="0.5" width="879" height="309" rx="20"/>
+  <text class="sans muted" x="28" y="36" font-size="12" letter-spacing="2.2" font-weight="600">A TAP IS NOT YET AN ORDER</text>
+  <line class="line" x1="78" y1="84" x2="802" y2="84" stroke-width="2"/>
+
+  <g class="mono" font-size="12" font-weight="600" text-anchor="middle">
+    <circle class="d1" cx="78" cy="84" r="15"/>
+    <text class="n1" x="78" y="89">1</text>
+    <circle class="d2" cx="259" cy="84" r="15"/>
+    <text class="n2" x="259" y="89">2</text>
+    <circle class="d3" cx="440" cy="84" r="15"/>
+    <text class="n3" x="440" y="89">3</text>
+    <circle class="d4" cx="621" cy="84" r="15"/>
+    <text class="n4" x="621" y="89">4</text>
+    <circle class="d5" cx="802" cy="84" r="15"/>
+    <text class="n5" x="802" y="89">5</text>
+  </g>
+
+  <g class="sans" text-anchor="middle">
+    <text class="ink" x="78" y="128" font-size="15" font-weight="600">You</text>
+    <text class="muted" x="78" y="150" font-size="12">Approve</text>
+
+    <text class="ink" x="259" y="128" font-size="15" font-weight="600">Telegram</text>
+    <text class="muted" x="259" y="150" font-size="12">Signed button</text>
+
+    <text class="ink" x="440" y="128" font-size="15" font-weight="600">Worker</text>
+    <text class="muted" x="440" y="150" font-size="12">Secret, chat, HMAC</text>
+    <text class="muted" x="440" y="168" font-size="12">Replies at once</text>
+
+    <text class="ink" x="621" y="128" font-size="15" font-weight="600">Approve job</text>
+    <text class="muted" x="621" y="150" font-size="12">Pending and unexpired</text>
+    <text class="muted" x="621" y="168" font-size="12">Paper account</text>
+    <text class="muted" x="621" y="186" font-size="12">Shares may fall</text>
+
+    <text class="n5" x="802" y="128" font-size="15" font-weight="600">Alpaca</text>
+    <text class="muted" x="802" y="150" font-size="12">Stop-limit entry</text>
+    <text class="muted" x="802" y="168" font-size="12">Protective stop</text>
+  </g>
+
+  <text class="sans muted" x="28" y="250" font-size="13">A failed check never reaches step 5. The reply names the reason. The order is not sent.</text>
+  <text class="sans muted" x="28" y="274" font-size="13">Approving the entry approves the plan: the buy, the stop, half off at the first target, then the rest to breakeven.</text>
+</svg>
