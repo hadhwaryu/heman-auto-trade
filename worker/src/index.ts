@@ -23,6 +23,7 @@ export interface Env {
   ALPACA_API_KEY_ID?: string;
   ALPACA_API_SECRET_KEY?: string;
   DASHBOARD_ACCESS_SECRET?: string;
+  DASHBOARD_GITHUB_TOKEN?: string;
 }
 
 const INSTANT = "\u23f3 Approved \u2014 sending\u2026";

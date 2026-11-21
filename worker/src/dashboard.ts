@@ -18,6 +18,7 @@ export type DashboardEnv = {
   DASHBOARD_ACCESS_SECRET?: string;
   GH_DISPATCH_TOKEN: string;
   GITHUB_REPOSITORY: string;
+  DASHBOARD_GITHUB_TOKEN?: string;
 };
 
 export function isDashboardPath(pathname: string): boolean {

@@ -53,6 +53,11 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 - `nightly.yml`: `git add reports state`. Hotfix #34 on main.
 - Still open: live Massive path; real pending-approval store; weekly digest; trader Actions prove + T13 + §19; `deploy.sh` stub.
 
+**2026-11-21 · Dashboard report detail (fix/dashboard-report-detail)**
+- Desk showed “Report unavailable” when the Worker token lacked Contents: Read on `state`. Prefer optional `DASHBOARD_GITHUB_TOKEN`; clear auth error in HTML; 7-day lookback.
+- Tickets are clickable `<details>` with pivot/limit/checklist/headlines + TradingView link (no JS). Dummy `reports/2026-11-21.json` already on `state`.
+- Vitest worker coverage 100%. REVIEW PR (touches `worker/`). After merge: set `DASHBOARD_GITHUB_TOKEN` in GitHub secrets, run **setup-deploy-worker**, refresh `/dashboard`.
+
 ## Decisions log
 Record any implementation decision not spelled out in SPEC.md (with date and task). Decisions here never override SPEC.md.
 

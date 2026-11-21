@@ -1,9 +1,9 @@
 /**
- * Night-desk HTML from a DashboardView (escaped text only).
+ * Night-desk HTML from a DashboardView (escaped text only; no JS — use <details>).
  */
 
 import { escapeHtml } from "./dashboard.ts";
-import type { DashboardView } from "./dashboard-view.ts";
+import type { DashboardTicket, DashboardView } from "./dashboard-view.ts";
 
 const STYLES = `
 :root { color-scheme: dark; --bg:#0c1118; --ink:#e8eef7; --muted:#8b9bb4; --line:#243044; --accent:#7eb8ff; }
@@ -16,7 +16,7 @@ body {
     radial-gradient(900px 500px at 90% 0%, #152033 0%, transparent 50%),
     var(--bg);
 }
-main { max-width: 44rem; margin: 0 auto; padding: 3.25rem 1.5rem 4rem; }
+main { max-width: 48rem; margin: 0 auto; padding: 3.25rem 1.5rem 4rem; }
 .brand { font-size: 0.75rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--accent); margin: 0; }
 h1 { font-weight: 400; font-size: 2rem; margin: 0.7rem 0 1.25rem; }
 .strip {
@@ -32,6 +32,25 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 th { text-align: left; color: var(--muted); font-weight: 500; padding: 0.35rem 0.5rem 0.5rem 0; border-bottom: 1px solid var(--line); }
 td { padding: 0.55rem 0.5rem 0.55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .muted { color: var(--muted); }
+a { color: var(--accent); }
+.ticket {
+  border-bottom: 1px solid var(--line);
+  padding: 0.85rem 0;
+}
+.ticket summary {
+  cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem;
+  align-items: baseline; font-variant-numeric: tabular-nums;
+}
+.ticket summary::-webkit-details-marker { display: none; }
+.ticket summary .sym { font-size: 1.15rem; min-width: 4rem; }
+.ticket .detail {
+  margin-top: 0.85rem; padding: 0.85rem 0 0.25rem;
+  border-top: 1px dashed var(--line); color: var(--muted); font-size: 0.95rem;
+}
+.ticket .detail dl { display: grid; grid-template-columns: 7rem 1fr; gap: 0.35rem 0.75rem; margin: 0 0 0.75rem; }
+.ticket .detail dt { color: var(--muted); }
+.ticket .detail dd { margin: 0; color: var(--ink); }
+.ticket ul { margin: 0.35rem 0 0.75rem; padding-left: 1.1rem; }
 `;
 
 function shell(body: string): string {
@@ -52,6 +71,48 @@ ${body}
 </html>`;
 }
 
+function renderTicket(t: DashboardTicket): string {
+  const headlines =
+    t.headlines.length === 0
+      ? `<p class="muted">No headlines</p>`
+      : `<ul>${t.headlines
+          .map((h) => {
+            const label = escapeHtml(h.text);
+            if (h.url) {
+              return `<li><a href="${escapeHtml(h.url)}" rel="noopener noreferrer" target="_blank">${label}</a></li>`;
+            }
+            return `<li>${label}</li>`;
+          })
+          .join("")}</ul>`;
+  const checks =
+    t.checklist.length === 0
+      ? ""
+      : `<p>Checklist</p><ul>${t.checklist.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>`;
+  return `<details class="ticket">
+<summary>
+  <span class="sym"><strong>${escapeHtml(t.ticker)}</strong></span>
+  <span class="muted">${escapeHtml(t.strategy)} · conf ${escapeHtml(t.confidence)}</span>
+  <span>Buy ${escapeHtml(t.buyStop)}</span>
+  <span>Stop ${escapeHtml(t.stopLoss)}</span>
+  <span>T1 ${escapeHtml(t.t1)}</span>
+  <span>R:R ${escapeHtml(t.rewardToRisk)}</span>
+</summary>
+<div class="detail">
+  <dl>
+    <dt>Pivot</dt><dd>${escapeHtml(t.pivot || "—")}</dd>
+    <dt>Limit</dt><dd>${escapeHtml(t.limit || "—")}</dd>
+    <dt>Stop</dt><dd>${escapeHtml(t.stopLoss)}</dd>
+    <dt>T1 / T2</dt><dd>${escapeHtml(t.t1)} / ${escapeHtml(t.t2)}</dd>
+    <dt>Catalyst</dt><dd>${escapeHtml(t.catalyst || "—")}</dd>
+  </dl>
+  ${checks}
+  <p>Headlines</p>
+  ${headlines}
+  <p><a href="${escapeHtml(t.chartUrl)}" rel="noopener noreferrer" target="_blank">Open chart on TradingView →</a></p>
+</div>
+</details>`;
+}
+
 export function renderDashboardHtml(view: DashboardView): string {
   if (view.state === "empty") {
     return shell(`
@@ -66,24 +127,15 @@ export function renderDashboardHtml(view: DashboardView): string {
 `);
   }
 
-  const ticketRows = view.tickets
-    .map(
-      (t) => `<tr>
-<td>${escapeHtml(t.ticker)}<div class="muted">${escapeHtml(t.strategy)} · conf ${escapeHtml(t.confidence)}</div>
-${t.headline ? `<div class="muted">${escapeHtml(t.headline)}</div>` : ""}</td>
-<td>${escapeHtml(t.buyStop)}</td>
-<td>${escapeHtml(t.stopLoss)}</td>
-<td>${escapeHtml(t.t1)}</td>
-<td>${escapeHtml(t.t2)}</td>
-<td>${escapeHtml(t.rewardToRisk)}</td>
-</tr>`,
-    )
-    .join("");
+  const tickets =
+    view.tickets.length === 0
+      ? `<p class="muted">None</p>`
+      : view.tickets.map((t) => renderTicket(t)).join("");
 
   const positionRows = view.positions
     .map(
       (p) =>
-        `<tr><td>${escapeHtml(p.ticker)}</td><td>${escapeHtml(String(p.qty))}</td><td>${escapeHtml(p.stop)}</td></tr>`,
+        `<tr><td><a href="${escapeHtml(p.chartUrl)}" rel="noopener noreferrer" target="_blank">${escapeHtml(p.ticker)}</a></td><td>${escapeHtml(String(p.qty))}</td><td>${escapeHtml(p.stop)}</td></tr>`,
     )
     .join("");
 
@@ -106,10 +158,8 @@ ${t.headline ? `<div class="muted">${escapeHtml(t.headline)}</div>` : ""}</td>
 </div>
 <p class="status">${escapeHtml(view.statusLine)}</p>
 <h2>Focus tickets</h2>
-<table>
-<thead><tr><th>Ticker</th><th>Buy</th><th>Stop</th><th>T1</th><th>T2</th><th>R:R</th></tr></thead>
-<tbody>${ticketRows || `<tr><td colspan="6" class="muted">None</td></tr>`}</tbody>
-</table>
+<p class="muted">Click a ticker to expand levels, catalyst, headlines, and chart.</p>
+${tickets}
 <h2>Positions</h2>
 <table>
 <thead><tr><th>Ticker</th><th>Qty</th><th>Stop</th></tr></thead>

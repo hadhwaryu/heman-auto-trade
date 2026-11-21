@@ -2,22 +2,34 @@
  * Pure report → view model for the night desk (no network).
  */
 
+export type DashboardHeadline = {
+  text: string;
+  url: string;
+};
+
 export type DashboardTicket = {
   ticker: string;
   strategy: string;
   confidence: string;
   buyStop: string;
+  limit: string;
   stopLoss: string;
   t1: string;
   t2: string;
   rewardToRisk: string;
+  pivot: string;
+  catalyst: string;
   headline: string;
+  headlines: DashboardHeadline[];
+  checklist: string[];
+  chartUrl: string;
 };
 
 export type DashboardPosition = {
   ticker: string;
   qty: number;
   stop: string;
+  chartUrl: string;
 };
 
 export type DashboardAction = {
@@ -48,7 +60,10 @@ export type DashboardView =
 export type DashboardInput =
   | { kind: "missing"; sessionDate: string }
   | { kind: "ok"; report: unknown }
-  | { kind: "fetch_error" };
+  | {
+      kind: "fetch_error";
+      reason?: "auth" | "network" | "http" | "parse" | "size";
+    };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -56,6 +71,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function moneyStr(value: unknown): string | null {
   return typeof value === "string" ? value : null;
+}
+
+function tradingViewUrl(ticker: string): string {
+  return `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(ticker)}`;
 }
 
 function parseTicket(raw: unknown): DashboardTicket | null {
@@ -71,10 +90,13 @@ function parseTicket(raw: unknown): DashboardTicket | null {
   const strategy = typeof raw.strategy === "string" ? raw.strategy : null;
   const conf = moneyStr(confidence.total);
   const buyStop = moneyStr(levels.buy_stop);
+  const limit = moneyStr(levels.limit) ?? "";
   const stopLoss = moneyStr(levels.stop_loss);
   const t1 = moneyStr(levels.t1);
   const t2 = moneyStr(levels.t2);
   const rewardToRisk = moneyStr(levels.reward_to_risk);
+  const pivot = moneyStr(raw.pivot) ?? "";
+  const catalyst = typeof raw.catalyst === "string" ? raw.catalyst : "";
   if (
     ticker === null ||
     strategy === null ||
@@ -87,11 +109,24 @@ function parseTicket(raw: unknown): DashboardTicket | null {
   ) {
     return null;
   }
-  let headline = "";
-  if (Array.isArray(raw.headlines) && raw.headlines.length > 0) {
-    const first = raw.headlines[0];
-    if (isRecord(first) && typeof first.text === "string") {
-      headline = first.text;
+  const headlines: DashboardHeadline[] = [];
+  if (Array.isArray(raw.headlines)) {
+    for (const item of raw.headlines) {
+      if (isRecord(item) && typeof item.text === "string") {
+        headlines.push({
+          text: item.text,
+          url: typeof item.url === "string" ? item.url : "",
+        });
+      }
+    }
+  }
+  const checklist: string[] = [];
+  if (Array.isArray(raw.checklist)) {
+    for (const item of raw.checklist) {
+      if (isRecord(item) && typeof item.name === "string") {
+        const ok = item.ok === true ? "✓" : "✗";
+        checklist.push(`${ok} ${item.name}`);
+      }
     }
   }
   return {
@@ -99,11 +134,17 @@ function parseTicket(raw: unknown): DashboardTicket | null {
     strategy,
     confidence: conf,
     buyStop,
+    limit,
     stopLoss,
     t1,
     t2,
     rewardToRisk,
-    headline,
+    pivot,
+    catalyst,
+    headline: headlines[0]?.text ?? "",
+    headlines,
+    checklist,
+    chartUrl: tradingViewUrl(ticker),
   };
 }
 
@@ -118,7 +159,12 @@ function parsePosition(raw: unknown): DashboardPosition | null {
   if (stop === null) {
     return null;
   }
-  return { ticker: raw.ticker, qty: raw.qty, stop };
+  return {
+    ticker: raw.ticker,
+    qty: raw.qty,
+    stop,
+    chartUrl: tradingViewUrl(raw.ticker),
+  };
 }
 
 function parseAction(raw: unknown): DashboardAction | null {
@@ -150,9 +196,7 @@ function validateReport(report: unknown): DashboardView | null {
   const breadth50 = moneyStr(report.breadth50);
   const level = typeof report.level === "string" ? report.level : null;
   const uptrendRatio =
-    report.uptrend_ratio === null
-      ? "—"
-      : moneyStr(report.uptrend_ratio);
+    report.uptrend_ratio === null ? "—" : moneyStr(report.uptrend_ratio);
   const indexTrend = typeof report.index_trend === "string" ? report.index_trend : null;
   const openRisk = moneyStr(report.open_risk);
   const riskBudget = moneyStr(report.risk_budget);
@@ -212,6 +256,22 @@ function validateReport(report: unknown): DashboardView | null {
   };
 }
 
+function errorMessage(reason: "auth" | "network" | "http" | "parse" | "size" | undefined): string {
+  if (reason === "auth") {
+    return "GitHub blocked reading reports. Give GH_DISPATCH_TOKEN (or DASHBOARD_GITHUB_TOKEN) Contents: Read on this repo, then redeploy the Worker.";
+  }
+  if (reason === "network") {
+    return "Could not reach GitHub for tonight’s report. Try again in a minute.";
+  }
+  if (reason === "size") {
+    return "Report file is too large to display.";
+  }
+  if (reason === "parse") {
+    return "Report file on the state branch is not valid JSON.";
+  }
+  return "Report unavailable";
+}
+
 export function buildDashboardView(input: DashboardInput): DashboardView {
   if (input.kind === "missing") {
     return {
@@ -221,11 +281,14 @@ export function buildDashboardView(input: DashboardInput): DashboardView {
     };
   }
   if (input.kind === "fetch_error") {
-    return { state: "error", message: "Report unavailable" };
+    return { state: "error", message: errorMessage(input.reason) };
   }
   const ready = validateReport(input.report);
   if (ready === null) {
-    return { state: "error", message: "Report unavailable" };
+    return {
+      state: "error",
+      message: "Report on the state branch failed validation (schema or fields).",
+    };
   }
   return ready;
 }
