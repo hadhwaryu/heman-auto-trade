@@ -54,15 +54,20 @@ async function telegram(env: Env, method: string, body: Record<string, unknown>)
 }
 
 async function dispatch(env: Env, eventType: string, clientPayload: Record<string, unknown>): Promise<void> {
-  await fetch(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/dispatches`, {
+  const response = await fetch(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/dispatches`, {
     method: "POST",
     headers: {
       authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
       accept: "application/vnd.github+json",
       "content-type": "application/json",
+      "x-github-api-version": "2022-11-28",
     },
     body: JSON.stringify({ event_type: eventType, client_payload: clientPayload }),
   });
+  // 204 No Content is success for repository_dispatch.
+  if (response.status !== 204) {
+    throw new Error(`repository_dispatch failed: HTTP ${response.status}`);
+  }
 }
 
 function chatAllowed(env: Env, chatId: number | string): boolean {
@@ -153,11 +158,20 @@ const worker = {
       if (messageId !== undefined) {
         await clearInlineKeyboard(env, chatId, messageId);
       }
-      await dispatch(env, "approval", {
-        approval_id: approvalId,
-        action,
-        timestamp: new Date().toISOString(),
-      });
+      try {
+        await dispatch(env, "approval", {
+          approval_id: approvalId,
+          action,
+          chat_id: String(chatId),
+          timestamp: new Date().toISOString(),
+        });
+      } catch {
+        await telegram(env, "sendMessage", {
+          chat_id: chatId,
+          text: "\u274c Could not start approval job (GitHub dispatch failed). Check GH_DISPATCH_TOKEN.",
+        });
+        return new Response("ok", { status: 200 });
+      }
       return new Response("ok", { status: 200 });
     }
     const text = update.message?.text ?? "";
@@ -166,7 +180,14 @@ const worker = {
       return unauthorized(403);
     }
     if (text.startsWith("/")) {
-      await dispatch(env, "command", { text, chat_id: String(chatId) });
+      try {
+        await dispatch(env, "command", { text, chat_id: String(chatId) });
+      } catch {
+        await telegram(env, "sendMessage", {
+          chat_id: chatId,
+          text: "\u274c Could not start command job (GitHub dispatch failed). Check GH_DISPATCH_TOKEN.",
+        });
+      }
     }
     return new Response("ok", { status: 200 });
   },

@@ -70,8 +70,9 @@ function signFull(approvalId: string): string {
   return createHmac("sha256", HMAC_SECRET).update(approvalId).digest("hex");
 }
 
-function installFetch(): Call[] {
+function installFetch(options: { dispatchStatus?: number } = {}): Call[] {
   const calls: Call[] = [];
+  const dispatchStatus = options.dispatchStatus ?? 204;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers: Record<string, string> = {};
     let url: string;
@@ -93,6 +94,9 @@ function installFetch(): Call[] {
       });
     }
     calls.push({ url, method, body, headers });
+    if (url.includes("api.github.com") && url.includes("/dispatches")) {
+      return new Response(dispatchStatus === 204 ? null : "error", { status: dispatchStatus });
+    }
     return new Response("{}", { status: 200 });
   });
   return calls;
@@ -169,12 +173,13 @@ async function post(
   body: unknown,
   secret: string | null,
   envOverrides: Partial<Env> = {},
+  fetchOptions: { dispatchStatus?: number } = {},
 ): Promise<{
   status: number;
   text: string;
   calls: Call[];
 }> {
-  const calls = installFetch();
+  const calls = installFetch(fetchOptions);
   const execution = ctx();
   const response = await handler.fetch(
     request(body, secret),
@@ -266,13 +271,38 @@ it("accepts a valid tap, answers instantly, clears buttons, and dispatches appro
   expect(header(dispatched[0]?.headers ?? {}, "content-type")).toBe("application/json");
   const payload = JSON.parse(dispatched[0]?.body ?? "{}") as {
     event_type: string;
-    client_payload: { approval_id: string; action: string; timestamp: string };
+    client_payload: {
+      approval_id: string;
+      action: string;
+      chat_id: string;
+      timestamp: string;
+    };
   };
   expect(payload.event_type).toBe("approval");
   expect(payload.client_payload.approval_id).toBe("ap-100");
   expect(payload.client_payload.action).toBe("approve");
+  expect(payload.client_payload.chat_id).toBe(CHAT);
   expect(Number.isNaN(Date.parse(payload.client_payload.timestamp))).toBe(false);
   expect(calls.indexOf(telegram[0] as Call)).toBeLessThan(calls.indexOf(dispatched[0] as Call));
+  assertNoBroker(calls);
+});
+
+it("notifies Telegram when repository_dispatch fails", async () => {
+  const { status, text, calls } = await post(
+    tap("ap-100", sign("ap-100")),
+    SECRET,
+    {},
+    { dispatchStatus: 401 },
+  );
+  expect(status).toBe(200);
+  expect(text).toBe("ok");
+  expect(github(calls)).toHaveLength(1);
+  const telegram = calls.filter((call) => call.url.includes("api.telegram.org"));
+  const notice = telegram.find((call) => call.url.includes("sendMessage"));
+  expect(notice).toBeDefined();
+  expect(notice?.body).toContain("GitHub dispatch failed");
+  expect(notice?.body).toContain("GH_DISPATCH_TOKEN");
+  expect(notice?.body.includes(DISPATCH)).toBe(false);
   assertNoBroker(calls);
 });
 
@@ -308,11 +338,12 @@ it("accepts a valid skip tap and dispatches action skip", async () => {
   expect(dispatched).toHaveLength(1);
   const payload = JSON.parse(dispatched[0]?.body ?? "{}") as {
     event_type: string;
-    client_payload: { approval_id: string; action: string };
+    client_payload: { approval_id: string; action: string; chat_id: string };
   };
   expect(payload.event_type).toBe("approval");
   expect(payload.client_payload.approval_id).toBe("ap-100");
   expect(payload.client_payload.action).toBe("skip");
+  expect(payload.client_payload.chat_id).toBe(CHAT);
   assertNoBroker(calls);
 });
 
