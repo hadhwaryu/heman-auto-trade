@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -213,8 +214,18 @@ def test_main_fails_when_overall_branch_low(tmp_path: Path) -> None:
     assert main(["--coverage", str(cov), "--pyproject", str(pyproject)]) == 1
 
 
-def test_main_defaults_to_cwd_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_main_defaults_to_cwd_files(tmp_path: Path) -> None:
     _write_cov(tmp_path, {"scanner/core/features/f.py": (10, 9, 10, 9)})  # 90% lines -> fail
     write_pyproject(tmp_path)
-    monkeypatch.chdir(tmp_path)
-    assert main([]) == 1
+    # Prefer os.chdir over monkeypatch.chdir: mutmut may replace the process cwd
+    # (mutants/) while the suite runs, and monkeypatch.chdir calls getcwd() first.
+    try:
+        previous = Path.cwd()
+    except FileNotFoundError:
+        previous = None
+    os.chdir(tmp_path)
+    try:
+        assert main([]) == 1
+    finally:
+        if previous is not None and previous.exists():
+            os.chdir(previous)

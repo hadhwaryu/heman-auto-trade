@@ -297,6 +297,59 @@ class AlpacaPaper:
         self._require_ok(response, "POST", "/v2/orders")
         return self._order_result(response.json(), oco_client_order_id)
 
+    def list_positions(self) -> list[dict[str, Any]]:
+        self._guard()
+        response = self._require_ok(self._send("GET", "/v2/positions"), "GET", "/v2/positions")
+        body = response.json()
+        return list(body) if isinstance(body, list) else []
+
+    def list_orders(self, *, status: str = "all", after: str | None = None) -> list[dict[str, Any]]:
+        self._guard()
+        path = f"/v2/orders?status={status}"
+        if after is not None:
+            path = f"{path}&after={after}"
+        response = self._require_ok(self._send("GET", path), "GET", "/v2/orders")
+        body = response.json()
+        return list(body) if isinstance(body, list) else []
+
+    def list_fills(self, *, after: str | None = None) -> list[dict[str, Any]]:
+        self._guard()
+        path = "/v2/account/activities/FILL"
+        if after is not None:
+            path = f"{path}?after={after}"
+        response = self._require_ok(self._send("GET", path), "GET", path.split("?", 1)[0])
+        body = response.json()
+        return list(body) if isinstance(body, list) else []
+
+    def place_stop_market(
+        self,
+        *,
+        symbol: str,
+        qty: int,
+        stop_price: Decimal,
+        client_order_id: str,
+    ) -> OrderResult:
+        """§14 auto-repair: re-place a missing stop-market at the recorded price."""
+        self._guard()
+        payload = {
+            "symbol": symbol,
+            "qty": _text(qty),
+            "side": "sell",
+            "type": "stop",
+            "time_in_force": "day",
+            "stop_price": _text(stop_price),
+            "client_order_id": client_order_id,
+        }
+        response = self._post_order(payload)
+        if self._duplicate(response):
+            return self._order_result(
+                response.json() if response.content else {},
+                client_order_id,
+                duplicate=True,
+            )
+        checked = self._require_ok(response, "POST", "/v2/orders")
+        return self._order_result(checked.json(), client_order_id)
+
     def restore_protection(
         self,
         *,

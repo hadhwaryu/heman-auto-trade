@@ -34,8 +34,8 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T5 Catalyst plugins | **done** (merged 2026-10-11 into `t4-breakouts`) | AUTO | #9 | 2.75 / 97.84% / 93.75% / n/a (no money code) | CI gates green. Goldens deferred (same as T4). |
 | T6 Scoring + allocation | **done** (merged 2026-10-12 into `t4-breakouts`) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
 | T7 Execution core | on `t8-alpaca`; trader approved the move to T8 on 2026-10-12 | REVIEW | | | Included in the T8 branch. Rounding and approval intents. |
-| T8 Alpaca adapter + Worker | reviewer APPROVE; PR open, not merged | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Money coverage 100/100. Worker coverage 100/100. Stryker 90.63% (87/96). 3011 passed, 1 skipped, 26 xfailed. Live paper smoke and the real Telegram tap were not run. |
-| T9 Reconcile + event log | not started | REVIEW | | | |
+| T8 Alpaca adapter + Worker | **done** (on main) | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Merged with T0–T7 onto main before T9. |
+| T9 Reconcile + event log | PR ready (REVIEW) | REVIEW | (opening) | 2.84 / ~96% / ~93% / **91.65%** | Money 100/100. Worker Vitest 100/100. Stryker 94.22%. 3114 passed. Do not merge. |
 | T10 Telegram + positions | not started | REVIEW | | | |
 | T11 Journal + digest | not started | AUTO | | | |
 | T12 Workflows | not started | REVIEW | | | |
@@ -172,7 +172,17 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - CI job `secrets` runs gitleaks 8.30.1 over the full history, redacted, using `.gitleaks.toml`. That file allowlists `tests/` because the contract tests use fake keys. `tests/unit/workflows/test_secret_hygiene.py` still fails the build on real token shapes and on key filenames, including inside tests. `.gitignore` now covers `.env`, key files, and private-key names. `.env.example` stays committable.
 - A scan with no allowlist reported 5 `generic-api-key` hits. All five are fake keys in contract tests. No real key.
 
+**2026-11-20 · T9**
+- **core/positions** (money): pure reconcile — working-sell qty (OCO parent counted once; child legs skipped), missing-stop `RepairStop` at recorded price (only auto-repair), mismatch notices, split/T1 flags, fill averaging. Entries blocked via `entries_blocked` / existing `revalidate(reconcile_mismatch=…)`.
+- **Events:** redaction, write-before-action (`run_with_event`), `/log` timeline filter, append-only buffer helpers. Schema unchanged (`schema_version` 1).
+- **Alpaca:** `list_positions` / `list_orders` / `list_fills` / `place_stop_market` for §14 auto-repair. Paper guard unchanged.
+- **app/reconcile.py** + `reconcile.yml` (state-writer concurrency). State positions persistence is still thin until T10; broker-only reconcile runs.
+- **Worker dead-man:** `scheduled` + `deadman.ts`; dual crons; ET hour 19 guard; embedded NYSE holiday set; quiet when not a session. Stryker 94.22%.
+- **mutmut also_copy:** added `.gitignore`, `.gitleaks.toml`, `.env.example`. `test_env_example_not_ignored` skips when `ROOT.name == "mutants"` because `mutants/` is gitignored so check-ignore is always true there.
+- **Gates (local, 2026-11-20):** mutation **91.65%** (2502 killed / 228 survived / 2730). Added `tests/unit/core/positions/test_mutation_kills.py` to kill T9 field/control-flow survivors. Remaining survivors are mostly pre-T9 risk/allocation/execution equivalents (error text, comparisons inside guards) plus a few alpaca header/status equivalents. Ratio overall ~2.84 / money ~3.15; money coverage 100/100; Worker Vitest 100/100; Stryker 94.22%. 3114 passed, 2 skipped, 26 xfailed. REVIEW — do not merge.
+
 ## Open questions for the trader
+
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
 3. **Rename the local folder** to drop the trailing space (`heman-auto-trade ` → `heman-auto-trade`). Python drops the space from the editable install, so gate scripts need `PYTHONPATH=.` locally. Close Claude Code first, rename in Finder, then reopen.
@@ -200,4 +210,7 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 25. **Worker tap and command payload (T8, §12.2, §16.3).** Tests use callback data `approve:<approval_id>:<hex>`, HMAC-SHA256 of the approval id alone. Dispatch `client_payload` is `{approval_id, action, timestamp}` for a tap and `{text, chat_id}` for a slash command. Commands are checked with the webhook secret and `TELEGRAM_CHAT_ID` only (no HMAC). Does the worker also accept `TELEGRAM_TEST_CHAT_ID`?
 26. **Re-placed stop order type (T8, §12.3).** After DELETE succeeds and the next POST fails, tests expect a later POST `type=stop`, `side=sell`, no `limit_price`, carrying the original qty and stop price. The spec says the original protection is re-placed and does not name that JSON type.
 27. **smoke.yml weekly cron (T8, §3).** The table says weekly and manual, and names no cron. Tests require `workflow_dispatch` only.
+28. **Dead-man holiday source (T9, §21).** Worker uses an embedded NYSE full-day holiday set for 2025–2027 plus weekend skip (no broker keys on the Worker). Prefer a `state`-branch sessions file instead?
+29. **Orphan order → plan_ref (T9, §14).** An open broker order maps to a plan when `client_order_id` starts with `ms-` or `plan_ref` is set. Is that the mapping you want until approvals are persisted?
+30. **Missing-stop vs mismatch (T9, §14).** A fully missing stop queues `RepairStop` and does **not** set `mismatch_open` (repair is the response). Under-sized stops and other qty drifts set `mismatch_open` and block entries. Confirm.
 
