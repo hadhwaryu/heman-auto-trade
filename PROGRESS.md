@@ -37,7 +37,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T8 Alpaca adapter + Worker | **done** (on main via #13) | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Stryker 90.63% |
 | T9 Reconcile + event log | not started | REVIEW | | | |
 | T10 Telegram + positions | not started | REVIEW | | | |
-| T11 Journal + digest | PR open | AUTO | | 2.87 / 98.13% / 94.44% / (CI; money modules unchanged from T8 92.19%) | See T11 decisions |
+| T11 Journal + digest | PR open, unmerged (await CI) | AUTO | #16 | 2.87 / 98.13% / 94.44% / (CI; money modules unchanged from T8 92.19%) | See T11 decisions |
 | T12 Workflows | not started | REVIEW | | | |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
 
