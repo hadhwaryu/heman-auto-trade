@@ -135,6 +135,23 @@ def test_worst_case_entry_and_stop_same_bar() -> None:
     assert got.fills[1].price == D("48.00")
 
 
+def test_entry_day_t1_when_high_reaches_target() -> None:
+    """SPEC §18.1 / §12.3: resting T1 can fill on the entry session.
+
+    Entry 50, stop 48, R_real=2, T1=54. Entry bar O=50 H=55 L=49.50 C=54.50
+    → fill entry at 50, then half at max(50, 54)=54 (stop not touched).
+    """
+    j = journal()
+    bars = [_bar(date(2026, 10, 1), "50.00", "55.00", "49.50", "54.50")]
+    got = j.simulate(_plan(), bars, config=CFG)
+    assert got.filled is True
+    assert got.reached_t1 is True
+    assert got.half_sold is True
+    assert [f.kind for f in got.fills] == ["entry", "t1"]
+    assert got.fills[1].price == D("54.00")
+    assert got.fills[1].qty == 50
+
+
 def test_stop_on_gap_down_fills_at_open() -> None:
     j = journal()
     bars = [

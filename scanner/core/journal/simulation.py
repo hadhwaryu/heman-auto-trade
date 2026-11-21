@@ -191,11 +191,30 @@ def simulate(
                         add_fill(bar.date, "stop", qty, sp)
                         close_out("stop")
                         break
+                    # Same-bar T1 after fill (§18.1; resting T1 in §12.3 / PDT note).
+                    if (
+                        not half_sold
+                        and t1_level is not None
+                        and plan.shares >= 2
+                        and bar.high >= t1_level
+                    ):
+                        half = plan.shares // 2
+                        px = plan_fill_price("t1", open=bar.open, level=t1_level)
+                        add_fill(bar.date, "t1", half, px)
+                        qty -= half
+                        half_sold = True
+                        half_via = "t1"
+                        reached_t1 = True
+                        pending_be = True
+                        if qty <= 0:
+                            close_out("t1")
+                            break
                     if plan.t2 is not None and bar.high >= plan.t2:
                         reached_t2 = True
                     # Earnings within window on entry night → exit next open.
                     if earn_left is not None and earn_left <= earn_n and qty > 0:
                         pending = ("exit_earnings", qty)
+                    # Entry session is not a "close after entry" for day-3.
                     continue
             if attempts >= window and not filled:
                 expired = True

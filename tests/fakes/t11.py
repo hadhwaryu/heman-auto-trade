@@ -28,9 +28,9 @@ scanner.core.journal.simulate(plan, bars, *, config) -> SimResult
            max(open, buy_stop) <= limit; fill = max(open, buy_stop).
     EP / non-renewable: one session. Renewable: 1 + renew_max_sessions.
     Stop: min(open, stop) when low <= stop (gap uses open).
-    T1: half = floor(shares/2) at max(open, T1) when high >= T1 after fill.
-        T1 after fill = avg_fill + t1_r_mult × (avg_fill − stop_loss), ceiled
-        via risk.round_price kind="t1".
+    T1: half = floor(shares/2) at max(open, T1) when high >= T1 after fill
+        (including the entry session). T1 after fill = avg_fill + t1_r_mult ×
+        (avg_fill − stop_loss), ceiled via risk.round_price kind="t1".
     Same-bar worst case: stop before T1; entry+stop same bar → stop out.
     Breakeven stop applies from the bar AFTER T1 fills.
     Day-3 / trail / exit-before-earnings: signal on the close, fill at the
