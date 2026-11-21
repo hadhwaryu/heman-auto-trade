@@ -1,7 +1,6 @@
-"""A tap with no stored ticket is rejected. No broker call (SPEC §12.1, §12.2).
+"""Handle approval dispatch: dry-run notices or reject when nothing is pending.
 
-Pending approvals arrive with a later task. Until then the dispatch still answers
-Telegram, and it never reads the Alpaca keys.
+Never reads Alpaca keys. Dry-run approvals update local state only.
 """
 
 from __future__ import annotations
@@ -15,9 +14,30 @@ from typing import Any
 import requests
 
 from scanner.app.config import load_config
+from scanner.app.dry_run_pending_store import load_pending, update_pending_state
 
 TELEGRAM_BASE = "https://api.telegram.org"
 REJECTED = "\u274c REJECTED: no pending approval"
+DRY_RUN_APPROVED = "\u2705 DRY-RUN approved — no broker order placed"
+DRY_RUN_SKIPPED = "\u23ed\ufe0f DRY-RUN skipped — no broker order placed"
+
+
+def notify_text(
+    session: requests.Session,
+    *,
+    token: str,
+    chat_id: str,
+    text: str,
+    timeout: float,
+) -> None:
+    response = session.post(
+        f"{TELEGRAM_BASE}/bot{token}/sendMessage",
+        json={"chat_id": chat_id, "text": text},
+        timeout=timeout,
+        allow_redirects=False,
+    )
+    if response.status_code != 200 or not response.json().get("ok"):
+        raise RuntimeError(f"telegram notice failed: HTTP {response.status_code}")
 
 
 def notify_rejected(
@@ -27,14 +47,7 @@ def notify_rejected(
     chat_id: str,
     timeout: float,
 ) -> None:
-    response = session.post(
-        f"{TELEGRAM_BASE}/bot{token}/sendMessage",
-        json={"chat_id": chat_id, "text": REJECTED},
-        timeout=timeout,
-        allow_redirects=False,
-    )
-    if response.status_code != 200 or not response.json().get("ok"):
-        raise RuntimeError(f"reject notice failed: HTTP {response.status_code}")
+    notify_text(session, token=token, chat_id=chat_id, text=REJECTED, timeout=timeout)
 
 
 def approval_id_from_event(event: dict[str, Any]) -> str:
@@ -47,10 +60,19 @@ def approval_id_from_event(event: dict[str, Any]) -> str:
     return approval_id
 
 
+def action_from_event(event: dict[str, Any]) -> str:
+    payload = event.get("client_payload")
+    if not isinstance(payload, dict):
+        return "approve"
+    action = str(payload.get("action", "approve")).strip().lower()
+    return action if action in {"approve", "skip"} else "approve"
+
+
 def main() -> int:
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
     event_path = os.environ.get("GITHUB_EVENT_PATH", "")
+    state_root = Path(os.environ.get("DRY_RUN_STATE_ROOT", "state"))
     missing = [
         name
         for name, value in (
@@ -64,10 +86,23 @@ def main() -> int:
         print("missing " + ", ".join(missing), file=sys.stderr)
         return 1
     event = json.loads(Path(event_path).read_text(encoding="utf-8"))
-    approval_id_from_event(event)
+    approval_id = approval_id_from_event(event)
+    action = action_from_event(event)
     timeout = float(load_config()["data"]["http_timeout_seconds"])
-    notify_rejected(requests.Session(), token=token, chat_id=chat_id, timeout=timeout)
-    print(REJECTED)
+    session = requests.Session()
+    pending = load_pending(state_root, approval_id)
+    if pending is None or pending.kind != "dry_run" or pending.state != "PENDING":
+        notify_rejected(session, token=token, chat_id=chat_id, timeout=timeout)
+        print(REJECTED)
+        return 0
+    if action == "skip":
+        update_pending_state(state_root, approval_id, "SKIPPED")
+        notify_text(session, token=token, chat_id=chat_id, text=DRY_RUN_SKIPPED, timeout=timeout)
+        print(DRY_RUN_SKIPPED)
+        return 0
+    update_pending_state(state_root, approval_id, "APPROVED")
+    notify_text(session, token=token, chat_id=chat_id, text=DRY_RUN_APPROVED, timeout=timeout)
+    print(DRY_RUN_APPROVED)
     return 0
 
 

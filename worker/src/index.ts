@@ -17,6 +17,8 @@ export interface Env {
 }
 
 const INSTANT = "\u23f3 Approved \u2014 sending\u2026";
+const SKIP_INSTANT = "\u23ed\ufe0f Skipped \u2014 recording\u2026";
+const CHART_ACK = "Open the chart in your usual tool";
 
 async function hmacHex(secret: string, message: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -78,19 +80,34 @@ const worker = {
         return unauthorized(403);
       }
       const parts = update.callback_query.data.split(":");
-      const approvalId = parts[1] ?? "";
-      const given = parts[2] ?? "";
-      const expected = await hmacHex(env.APPROVAL_HMAC_SECRET, approvalId);
-      if (given !== expected) {
+      const action = parts[0];
+      const approvalId = parts[1] || "";
+      if (action === "chart") {
+        if (!approvalId) {
+          return unauthorized(403);
+        }
+        await telegram(env, "answerCallbackQuery", {
+          callback_query_id: update.callback_query.id,
+          text: CHART_ACK,
+        });
+        return new Response("ok", { status: 200 });
+      }
+      if (action !== "approve" && action !== "skip") {
+        return unauthorized(403);
+      }
+      const given = parts[2] || "";
+      // Truncated MAC: Telegram callback_data max is 64 bytes (full hex is 64 alone).
+      const expected = (await hmacHex(env.APPROVAL_HMAC_SECRET, approvalId)).slice(0, 16);
+      if (!approvalId || given !== expected) {
         return unauthorized(403);
       }
       await telegram(env, "answerCallbackQuery", {
         callback_query_id: update.callback_query.id,
-        text: INSTANT,
+        text: action === "skip" ? SKIP_INSTANT : INSTANT,
       });
       await dispatch(env, "approval", {
         approval_id: approvalId,
-        action: "approve",
+        action,
         timestamp: new Date().toISOString(),
       });
       return new Response("ok", { status: 200 });
