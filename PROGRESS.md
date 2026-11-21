@@ -37,12 +37,14 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T8 Alpaca adapter + Worker | **done** (on main via #13) | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Money ratio 3.30. Stryker 90.63% |
 | feat/telegram-dry-run-ticket | **done** (on main) | — | #17 | | Manual Actions: dry-run-ticket |
 | T9 Reconcile + event log | **done** (on main) | REVIEW | #26 | local mut ~91.65% | Merged after #16/#17 |
-| T10 Telegram + positions | **PR open (REVIEW)** | REVIEW | #33 | local T10 suite 128 green | Impl on task/t10-telegram-positions-impl; snapshot mock needs trader wording OK |
+| T10 Telegram + positions | **done** (on main) | REVIEW | #33 | | Merged; nightly mock still open Q31 |
 | T11 Journal + digest | **done** (on main) | AUTO | #16 / #27 | 2.87 / 98.09% / 94.37% local | #27: entry-close trail + mypy + mutmut gitleaks |
-| T12 Workflows | **in review** | REVIEW | #32 | ratio 2.68 / line 95.85% / branch 90.80% / mut n/a (money unchanged) | nightly/preopen/weekly + guards; T10 stub |
+| T12 Workflows | **done** (on main) | REVIEW | #32 | | nightly/preopen/weekly on main; live Actions prove still needed |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
 
-**2026-11-20 · Status check:** `main` at `#26` holds T0–T9 + T11 + dry-run. CI on `main` was red on ruff (`.cursor/hooks` E501 + `tests/security` S603/S607); hotfix on `fix/ci-ruff-main-green`. Deploy workflow still a stub (`scripts/deploy.sh` exits 1). T10 and T12 remain before a full paper night.
+**2026-11-21 · After T10+T12 merge:** `main` at `#32`/`#33`. `nightly.py` imports `post_nightly_message`, which T10's `nightly_post` dropped — restored on `fix/nightly-post-t10-t12-wire` alongside T10's `post_nightly`. Next: run setup-verify-apis → deploy-worker → set-webhook → smoke → manual nightly.
+
+**2026-11-21 · Status check:** `main` holds T0–T12. CI after #32/#33 broke on missing `post_nightly_message` (T10 replaced the T12 stub with `post_nightly` only). Hotfix restores both APIs. Deploy workflow still a stub (`scripts/deploy.sh` exits 1). Full scan→`NightlyView`→post still not wired inside `nightly.py`. T13 + Actions `workflow_dispatch` + §19 replay/paper are trader steps.
 
 ## Decisions log
 Record any implementation decision not spelled out in SPEC.md (with date and task). Decisions here never override SPEC.md.
@@ -192,6 +194,11 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Nightly post:** calls `scanner.app.nightly_post` — stub until T10; manual dispatch defaults `force=true` and `use_test_chat=true` → `TELEGRAM_TEST_CHAT_ID`.
 - **Not done in this PR:** full scan/allocation pipeline inside nightly (needs T10 message + tickets); weekly digest reading real reports; trader must click Actions → nightly → Run workflow to prove test-chat delivery.
 - **Local gates (2026-11-21):** 3257 passed, 2 skipped, 26 xfailed before extra telegram_send tests. ratio 2.68 / money 3.39; line 95.85% / branch 90.80%; money 100/100. ruff, mypy, import-linter green. Mutation not re-run (money modules unchanged).
+
+**2026-11-21 · T10↔T12 wire hotfix**
+- Keep T10 `post_nightly(messages, dry_run=…)` (HTTP path for dry-run contract tests).
+- Restore T12 `post_nightly_message(messenger=…, chat_id=…, session_day=…, config=…, render=…)` used by `scanner.app.nightly`.
+- Without `render`, posts a dated placeholder so Actions can prove test-chat delivery before the full scan builds a `NightlyView`.
 
 ## Open questions for the trader
 31. **T10 nightly message mock (§16.1):** `tests/regression/snapshots/t10_nightly_message.html` is a proposed layout. Approve the wording/structure, or list edits, before treating the snapshot as locked.
