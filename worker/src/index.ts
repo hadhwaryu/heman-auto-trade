@@ -13,6 +13,8 @@ import { scheduledDeadman } from "./deadman.ts";
 export interface Env {
   TELEGRAM_WEBHOOK_SECRET: string;
   TELEGRAM_CHAT_ID: string;
+  /** Optional. Dry-run / nightly test posts use this chat; taps must be allowed too. */
+  TELEGRAM_TEST_CHAT_ID?: string;
   APPROVAL_HMAC_SECRET: string;
   GH_DISPATCH_TOKEN: string;
   GITHUB_REPOSITORY: string;
@@ -63,7 +65,24 @@ async function dispatch(env: Env, eventType: string, clientPayload: Record<strin
 }
 
 function chatAllowed(env: Env, chatId: number | string): boolean {
-  return String(chatId) === env.TELEGRAM_CHAT_ID;
+  const id = String(chatId);
+  if (id === env.TELEGRAM_CHAT_ID) {
+    return true;
+  }
+  const testChat = (env.TELEGRAM_TEST_CHAT_ID ?? "").trim();
+  return testChat.length > 0 && id === testChat;
+}
+
+async function clearInlineKeyboard(
+  env: Env,
+  chatId: number | string,
+  messageId: number,
+): Promise<void> {
+  await telegram(env, "editMessageReplyMarkup", {
+    chat_id: chatId,
+    message_id: messageId,
+    reply_markup: { inline_keyboard: [] },
+  });
 }
 
 const worker = {
@@ -86,12 +105,13 @@ const worker = {
       callback_query?: {
         id: string;
         data: string;
-        message?: { chat?: { id?: number } };
+        message?: { message_id?: number; chat?: { id?: number } };
       };
       message?: { text?: string; chat?: { id?: number } };
     };
     if (update.callback_query) {
       const chatId = update.callback_query.message?.chat?.id;
+      const messageId = update.callback_query.message?.message_id;
       if (chatId === undefined || !chatAllowed(env, chatId)) {
         return unauthorized(403);
       }
@@ -121,9 +141,13 @@ const worker = {
         callback_query_id: update.callback_query.id,
         text: action === "skip" ? SKIP_INSTANT : INSTANT,
       });
+      if (messageId !== undefined) {
+        await clearInlineKeyboard(env, chatId, messageId);
+      }
       await dispatch(env, "approval", {
         approval_id: approvalId,
         action,
+        chat_id: String(chatId),
         timestamp: new Date().toISOString(),
       });
       return new Response("ok", { status: 200 });

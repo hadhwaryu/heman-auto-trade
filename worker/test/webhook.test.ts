@@ -16,6 +16,7 @@ import worker from "../src/index.ts";
 const INSTANT = "\u23f3 Approved \u2014 sending\u2026";
 const SECRET = "test-webhook-secret";
 const CHAT = "-100555";
+const TEST_CHAT = "-100777";
 const HMAC_SECRET = "test-hmac";
 const DISPATCH = "test-dispatch-token";
 const BROKER_KEY = "broker-key-canary";
@@ -24,6 +25,7 @@ const BROKER_SECRET = "broker-secret-canary";
 type Env = {
   TELEGRAM_WEBHOOK_SECRET: string;
   TELEGRAM_CHAT_ID: string;
+  TELEGRAM_TEST_CHAT_ID?: string;
   APPROVAL_HMAC_SECRET: string;
   GH_DISPATCH_TOKEN: string;
   GITHUB_REPOSITORY: string;
@@ -43,16 +45,18 @@ const handler = worker as {
   fetch: (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
 };
 
-function env(): Env {
+function env(overrides: Partial<Env> = {}): Env {
   return {
     TELEGRAM_WEBHOOK_SECRET: SECRET,
     TELEGRAM_CHAT_ID: CHAT,
+    TELEGRAM_TEST_CHAT_ID: TEST_CHAT,
     APPROVAL_HMAC_SECRET: HMAC_SECRET,
     GH_DISPATCH_TOKEN: DISPATCH,
     GITHUB_REPOSITORY: "hadhwaryu/heman-auto-trade",
     TELEGRAM_BOT_TOKEN: "123456:test-bot-token",
     ALPACA_API_KEY_ID: BROKER_KEY,
     ALPACA_API_SECRET_KEY: BROKER_SECRET,
+    ...overrides,
   };
 }
 
@@ -161,7 +165,11 @@ function command(text: string, chatId: number = Number(CHAT)) {
   };
 }
 
-async function post(body: unknown, secret: string | null): Promise<{
+async function post(
+  body: unknown,
+  secret: string | null,
+  envOverrides: Partial<Env> = {},
+): Promise<{
   status: number;
   text: string;
   calls: Call[];
@@ -170,7 +178,7 @@ async function post(body: unknown, secret: string | null): Promise<{
   const execution = ctx();
   const response = await handler.fetch(
     request(body, secret),
-    env(),
+    env(envOverrides),
     execution as unknown as ExecutionContext,
   );
   await execution.flush();
@@ -223,18 +231,29 @@ it("rejects a tap whose HMAC is not the approval id", async () => {
   expect(github(calls)).toEqual([]);
 });
 
-it("accepts a valid tap, answers instantly, and dispatches approval", async () => {
+it("accepts a valid tap, answers instantly, clears buttons, and dispatches approval", async () => {
   const { status, text, calls } = await post(tap("ap-100", sign("ap-100")), SECRET);
   expect(status).toBe(200);
   expect(text).toBe("ok");
   const telegram = calls.filter((call) => call.url.includes("api.telegram.org"));
-  expect(telegram).toHaveLength(1);
+  expect(telegram).toHaveLength(2);
   expect(telegram[0]?.method).toBe("POST");
   expect(telegram[0]?.url).toBe(
     "https://api.telegram.org/bot123456:test-bot-token/answerCallbackQuery",
   );
   expect(header(telegram[0]?.headers ?? {}, "content-type")).toBe("application/json");
   expect(telegram[0]?.body).toContain(INSTANT);
+  expect(telegram[1]?.url).toBe(
+    "https://api.telegram.org/bot123456:test-bot-token/editMessageReplyMarkup",
+  );
+  const cleared = JSON.parse(telegram[1]?.body ?? "{}") as {
+    chat_id: number;
+    message_id: number;
+    reply_markup: { inline_keyboard: unknown[] };
+  };
+  expect(cleared.chat_id).toBe(Number(CHAT));
+  expect(cleared.message_id).toBe(10);
+  expect(cleared.reply_markup.inline_keyboard).toEqual([]);
   expect(telegram.every((call) => !call.body.includes(DISPATCH))).toBe(true);
   const dispatched = github(calls);
   expect(dispatched).toHaveLength(1);
@@ -247,14 +266,45 @@ it("accepts a valid tap, answers instantly, and dispatches approval", async () =
   expect(header(dispatched[0]?.headers ?? {}, "content-type")).toBe("application/json");
   const payload = JSON.parse(dispatched[0]?.body ?? "{}") as {
     event_type: string;
-    client_payload: { approval_id: string; action: string; timestamp: string };
+    client_payload: {
+      approval_id: string;
+      action: string;
+      chat_id: string;
+      timestamp: string;
+    };
   };
   expect(payload.event_type).toBe("approval");
   expect(payload.client_payload.approval_id).toBe("ap-100");
   expect(payload.client_payload.action).toBe("approve");
+  expect(payload.client_payload.chat_id).toBe(CHAT);
   expect(Number.isNaN(Date.parse(payload.client_payload.timestamp))).toBe(false);
   expect(calls.indexOf(telegram[0] as Call)).toBeLessThan(calls.indexOf(dispatched[0] as Call));
   assertNoBroker(calls);
+});
+
+it("accepts a valid tap from the test chat and clears buttons", async () => {
+  const { status, calls } = await post(
+    tap("ap-100", sign("ap-100"), Number(TEST_CHAT)),
+    SECRET,
+  );
+  expect(status).toBe(200);
+  expect(github(calls)).toHaveLength(1);
+  const telegram = calls.filter((call) => call.url.includes("api.telegram.org"));
+  expect(telegram.some((call) => call.url.includes("editMessageReplyMarkup"))).toBe(true);
+  const cleared = telegram.find((call) => call.url.includes("editMessageReplyMarkup"));
+  const body = JSON.parse(cleared?.body ?? "{}") as { chat_id: number };
+  expect(body.chat_id).toBe(Number(TEST_CHAT));
+  assertNoBroker(calls);
+});
+
+it("rejects a test-chat tap when TELEGRAM_TEST_CHAT_ID is unset", async () => {
+  const { status, calls } = await post(
+    tap("ap-100", sign("ap-100"), Number(TEST_CHAT)),
+    SECRET,
+    { TELEGRAM_TEST_CHAT_ID: "" },
+  );
+  expect(status).toBe(403);
+  expect(github(calls)).toEqual([]);
 });
 
 it("accepts a valid skip tap and dispatches action skip", async () => {

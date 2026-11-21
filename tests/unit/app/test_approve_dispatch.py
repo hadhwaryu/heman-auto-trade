@@ -159,3 +159,40 @@ def test_dry_run_skip_notifies_and_skips_broker(
     assert capsys.readouterr().out.strip() == DRY_RUN_SKIPPED
     assert load_pending(state_root, APPROVAL_ID).state == "SKIPPED"  # type: ignore[union-attr]
     assert not any("alpaca" in (c.request.url or "") for c in responses.calls)
+
+
+@responses.activate
+def test_reply_uses_tapped_chat_id_from_payload(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Worker sends chat_id so test-chat taps get the reply in the same chat."""
+    state_root = tmp_path / "state"
+    _seed_pending(state_root)
+    tapped = "-100777"
+    event = tmp_path / "event.json"
+    event.write_text(
+        json.dumps(
+            {
+                "client_payload": {
+                    "approval_id": APPROVAL_ID,
+                    "action": "approve",
+                    "chat_id": tapped,
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", TOKEN)
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", CHAT)
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("DRY_RUN_STATE_ROOT", str(state_root))
+    responses.add(
+        responses.POST,
+        f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+        json={"ok": True},
+    )
+    assert main() == 0
+    body = json.loads(responses.calls[0].request.body or b"")
+    assert body["chat_id"] == tapped
+    assert body["text"] == DRY_RUN_APPROVED

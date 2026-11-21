@@ -68,16 +68,26 @@ def action_from_event(event: dict[str, Any]) -> str:
     return action if action in {"approve", "skip"} else "approve"
 
 
+def chat_id_from_event(event: dict[str, Any], fallback: str) -> str:
+    """Prefer the chat that tapped (Worker sends chat_id); else Actions secret."""
+    payload = event.get("client_payload")
+    if isinstance(payload, dict):
+        tapped = str(payload.get("chat_id", "")).strip()
+        if tapped:
+            return tapped
+    return fallback
+
+
 def main() -> int:
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    fallback_chat = os.environ.get("TELEGRAM_CHAT_ID", "")
     event_path = os.environ.get("GITHUB_EVENT_PATH", "")
     state_root = Path(os.environ.get("DRY_RUN_STATE_ROOT", "state"))
     missing = [
         name
         for name, value in (
             ("TELEGRAM_BOT_TOKEN", token),
-            ("TELEGRAM_CHAT_ID", chat_id),
+            ("TELEGRAM_CHAT_ID", fallback_chat),
             ("GITHUB_EVENT_PATH", event_path),
         )
         if not value
@@ -88,6 +98,7 @@ def main() -> int:
     event = json.loads(Path(event_path).read_text(encoding="utf-8"))
     approval_id = approval_id_from_event(event)
     action = action_from_event(event)
+    chat_id = chat_id_from_event(event, fallback_chat)
     timeout = float(load_config()["data"]["http_timeout_seconds"])
     session = requests.Session()
     pending = load_pending(state_root, approval_id)
