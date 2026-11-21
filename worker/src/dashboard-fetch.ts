@@ -50,9 +50,10 @@ async function fetchOneReport(
   try {
     response = await fetch(url, {
       headers: {
+        // Same shape as deadman Contents checks (proven on this Worker).
         authorization: `Bearer ${token}`,
-        // Prefer raw bytes; fall back to JSON envelope if GitHub ignores Accept.
-        accept: "application/vnd.github.raw+json, application/vnd.github+json",
+        accept: "application/vnd.github+json",
+        "user-agent": "heman-scan-worker",
         "x-github-api-version": "2022-11-28",
       },
       signal: controller.signal,
