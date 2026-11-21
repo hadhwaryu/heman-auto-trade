@@ -43,6 +43,7 @@ jobs:
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           DASHBOARD_ACCESS_SECRET: ${{ secrets.DASHBOARD_ACCESS_SECRET }}
+          DASHBOARD_GITHUB_TOKEN: ${{ secrets.DASHBOARD_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           python3 - <<'PY' | npx wrangler secret bulk
@@ -59,5 +60,10 @@ jobs:
           missing = [name for name in names if not os.environ.get(name)]
           if missing:
               raise SystemExit(f"missing Worker secrets: {', '.join(missing)}")
-          print(json.dumps({name: os.environ[name] for name in names}))
+          payload = {name: os.environ[name] for name in names}
+          # Optional read token for state-branch reports (Contents: Read).
+          optional = os.environ.get("DASHBOARD_GITHUB_TOKEN", "").strip()
+          if optional:
+              payload["DASHBOARD_GITHUB_TOKEN"] = optional
+          print(json.dumps(payload))
           PY
