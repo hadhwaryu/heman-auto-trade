@@ -56,8 +56,13 @@ function env(): Env {
   };
 }
 
-// Sign the approval_id alone with HMAC-SHA256 and fake secret "test-hmac", hex-encoded.
+// Sign the approval_id alone with HMAC-SHA256; button payloads use the first 16 hex chars
+// so callback_data stays within Telegram's 64-byte limit.
 function sign(approvalId: string): string {
+  return createHmac("sha256", HMAC_SECRET).update(approvalId).digest("hex").slice(0, 16);
+}
+
+function signFull(approvalId: string): string {
   return createHmac("sha256", HMAC_SECRET).update(approvalId).digest("hex");
 }
 
@@ -118,13 +123,29 @@ function request(body: unknown, secret: string | null): Request {
   });
 }
 
-function tap(approvalId: string, hmac: string, chatId: number = Number(CHAT)) {
+function tap(
+  approvalId: string,
+  hmac: string,
+  chatId: number = Number(CHAT),
+  action: "approve" | "skip" = "approve",
+) {
   return {
     update_id: 1,
     callback_query: {
       id: "cq-1",
-      data: `approve:${approvalId}:${hmac}`,
+      data: `${action}:${approvalId}:${hmac}`,
       message: { message_id: 10, chat: { id: chatId, type: "supergroup" } },
+    },
+  };
+}
+
+function chartTap(approvalId: string, chatId: number = Number(CHAT)) {
+  return {
+    update_id: 1,
+    callback_query: {
+      id: "cq-chart",
+      data: `chart:${approvalId}`,
+      message: { message_id: 12, chat: { id: chatId, type: "supergroup" } },
     },
   };
 }
@@ -236,6 +257,59 @@ it("accepts a valid tap, answers instantly, and dispatches approval", async () =
   assertNoBroker(calls);
 });
 
+it("accepts a valid skip tap and dispatches action skip", async () => {
+  const { status, calls } = await post(tap("ap-100", sign("ap-100"), Number(CHAT), "skip"), SECRET);
+  expect(status).toBe(200);
+  const dispatched = github(calls);
+  expect(dispatched).toHaveLength(1);
+  const payload = JSON.parse(dispatched[0]?.body ?? "{}") as {
+    event_type: string;
+    client_payload: { approval_id: string; action: string };
+  };
+  expect(payload.event_type).toBe("approval");
+  expect(payload.client_payload.approval_id).toBe("ap-100");
+  expect(payload.client_payload.action).toBe("skip");
+  assertNoBroker(calls);
+});
+
+it("answers a chart tap without dispatching or calling the broker", async () => {
+  const { status, calls } = await post(chartTap("ap-100"), SECRET);
+  expect(status).toBe(200);
+  expect(github(calls)).toEqual([]);
+  const telegram = calls.filter((call) => call.url.includes("api.telegram.org"));
+  expect(telegram).toHaveLength(1);
+  expect(telegram[0]?.url).toContain("answerCallbackQuery");
+  assertNoBroker(calls);
+});
+
+it("rejects a chart tap with no approval id", async () => {
+  const body = {
+    update_id: 1,
+    callback_query: {
+      id: "cq-chart",
+      data: "chart:",
+      message: { chat: { id: Number(CHAT) } },
+    },
+  };
+  const { status, calls } = await post(body, SECRET);
+  expect(status).toBe(403);
+  expect(calls).toEqual([]);
+});
+
+it("rejects an unknown callback action", async () => {
+  const body = {
+    update_id: 1,
+    callback_query: {
+      id: "cq-x",
+      data: `other:ap-100:${sign("ap-100")}`,
+      message: { chat: { id: Number(CHAT) } },
+    },
+  };
+  const { status, calls } = await post(body, SECRET);
+  expect(status).toBe(403);
+  expect(calls).toEqual([]);
+});
+
 it.each([
   "/halt",
   "/resume",
@@ -285,11 +359,12 @@ const SECRETS = [
 ];
 
 it("rejects an empty or truncated HMAC and makes no outbound call", async () => {
-  const full = sign("ap-100");
+  const mac = sign("ap-100");
   const cases = [
     tap("ap-100", ""),
-    tap("ap-100", full.slice(0, 8)),
-    tap("ap-100", createHmac("sha256", SECRET).update("ap-100").digest("hex")),
+    tap("ap-100", mac.slice(0, 8)),
+    tap("ap-100", createHmac("sha256", SECRET).update("ap-100").digest("hex").slice(0, 16)),
+    tap("ap-100", signFull("ap-100")),
   ];
   for (const body of cases) {
     const { status, calls } = await post(body, SECRET);
