@@ -410,6 +410,11 @@ def test_preopen_times(cfg: dict[str, Any]) -> None:
     assert _get(cfg, "schedule.preopen_et") == ["08:30", "09:00"]
 
 
+def test_cron_match_window_minutes(cfg: dict[str, Any]) -> None:
+    # §3 dual UTC crons: local ET must fall inside this window of the ET slot.
+    assert _get(cfg, "schedule.cron_match_window_minutes") == 30
+
+
 def test_pct_keys_hold_percents_not_fractions(cfg: dict[str, Any]) -> None:
     # Convention: every *_pct key is a percent. Spot-check the ones whose SPEC value is a
     # whole percent: none may be written as a fraction (e.g. 0.08 instead of 8).
