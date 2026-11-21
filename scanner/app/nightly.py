@@ -105,6 +105,53 @@ class _EnvMessenger:
         )
 
 
+def _fixture_post(
+    *,
+    messenger: _Messenger,
+    chat_id: str,
+    session_day: object,
+    config: Mapping[str, Any],
+) -> str:
+    """Build fixture NightlyView, write report, post HTML via ``post_nightly``."""
+    del messenger, chat_id, session_day  # chat comes from TELEGRAM_* env for post_nightly
+    fixture_dir = Path(os.environ["NIGHTLY_FIXTURE_DIR"])
+    secret = os.environ.get("APPROVAL_HMAC_SECRET", "")
+    if not secret:
+        raise RuntimeError("APPROVAL_HMAC_SECRET required for fixture nightly")
+    from scanner.app.nightly_assemble import assemble_fixture_nightly
+    from scanner.app.nightly_pipeline import publish_nightly
+    from scanner.app.nightly_post import post_nightly
+
+    view, draft, messages = assemble_fixture_nightly(
+        fixture_dir, config=config, hmac_secret=secret
+    )
+    # STATE_WT is the state-branch worktree root; reports/ lives beside state/.
+    if os.environ.get("STATE_WT"):
+        worktree = Path(os.environ["STATE_WT"])
+    else:
+        worktree = Path(os.environ.get("STATE_ROOT", "state")).parent
+    dry_run = os.environ.get("NIGHTLY_DRY_RUN", "1").lower() in {"1", "true", "yes"}
+    session = requests.Session()
+
+    def poster(rendered: tuple[Any, ...]) -> int:
+        return post_nightly(
+            rendered,
+            dry_run=dry_run,
+            is_session=True,
+            session=session,
+        )
+
+    publish_nightly(
+        worktree_root=worktree,
+        view=view,
+        draft=draft,
+        messages=messages,
+        is_session=True,
+        poster=poster,
+    )
+    return messages[0].text if messages else ""
+
+
 def main(argv: list[str] | None = None) -> int:
     del argv  # reserved for future flags
     cfg = load_config()
@@ -122,6 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     session = requests.Session()
     messenger = _EnvMessenger(session, token, timeout)
     clock = SystemClock()
+    post = _fixture_post if os.environ.get("NIGHTLY_FIXTURE_DIR") else None
     result = run_nightly(
         state_root=state_root,
         calendar=XnysCalendar(),
@@ -130,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
         messenger=messenger,
         chat_id=chat_id,
         force=force,
+        post=post,
     )
     if result.skipped_reason:
         print(f"nightly skipped: {result.skipped_reason}")
