@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Momentum scanner with approval-gated Alpaca paper execution (SPEC v4.3)"
 requires-python = ">=3.11,<3.12"
 dependencies = [
-    "pandas>=2.2",
+    "pandas>=3.1.1",
     "numpy>=1.26",
     "requests>=2.32",
     "pyyaml>=6.0",
