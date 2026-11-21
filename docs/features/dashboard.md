@@ -34,6 +34,7 @@ Approve / Skip / Halt / Resume / Cancel from the UI; live quotes or charts from 
 - **Loading:** brief skeleton or single loading line; no fake numbers.
 - **Secondary:** positions & actions below the fold; FORMING / MOVERS / SHADOW counts may appear as compact summary only if space allows without cluttering the first viewport.
 - **Taps stay on Telegram** for v1.
+- **Browser login:** open `/dashboard`, enter `DASHBOARD_ACCESS_SECRET` once; HttpOnly cookie keeps the session.
 
 ## Data and interfaces
 
