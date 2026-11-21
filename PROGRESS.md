@@ -39,7 +39,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T9 Reconcile + event log | **done** (on main) | REVIEW | #26 | local mut ~91.65% | Merged after #16/#17 |
 | T10 Telegram + positions | **not started** | REVIEW | | | Blocks real nightly message + stored tickets |
 | T11 Journal + digest | **done** (on main) | AUTO | #16 / #27 | 2.87 / 98.09% / 94.37% local | #27: entry-close trail + mypy + mutmut gitleaks |
-| T12 Workflows | **not started** | REVIEW | | | No `nightly.yml` / `preopen.yml` / `weekly.yml` yet |
+| T12 Workflows | **in review** | REVIEW | (opening) | ratio 2.68 / line 95.85% / branch 90.80% / mut n/a (money unchanged) | nightly/preopen/weekly + guards; T10 stub |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
 
 **2026-11-20 · Status check:** `main` at `#26` holds T0–T9 + T11 + dry-run. CI on `main` was red on ruff (`.cursor/hooks` E501 + `tests/security` S603/S607); hotfix on `fix/ci-ruff-main-green`. Deploy workflow still a stub (`scripts/deploy.sh` exits 1). T10 and T12 remain before a full paper night.
@@ -183,6 +183,15 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Trail EMA / T2:** supplied on `AlertPlan` (`trail_ema`, `t2`). Simulation does not recompute EMAs (keeps core free of feature coupling).
 - **Full pipeline `replay.py`:** only the PIT universe helper in core. Nightly/weekly orchestration stays for T12.
 - **Local gates (2026-11-20):** 3110 passed, 2 skipped, 26 xfailed. ratio 2.87 overall / 3.30 money; line 98.13% / branch 94.44%; money 100/100. ruff, mypy, import-linter green. Mutation: money-module sources unchanged from T8; CI re-runs mutmut.
+
+**2026-11-21 · T12**
+- **Workflows:** `nightly.yml`, `preopen.yml`, `weekly.yml` with dual UTC crons (DST), `workflow_dispatch`, `state-writer` concurrency, state-branch checkout/commit.
+- **Guards:** `scanner/app/schedule_guard.py` — ET slot match via `schedule.cron_match_window_minutes` (30); session-day for nightly/preopen/reconcile; Saturday for weekly; holidays skip.
+- **Run keys / failure:** `run_keys.py` claims `state/run_keys/<job>/YYYY-MM-DD`; `failure_notice.py` formats `SCAN FAILED: <job> <reason>`.
+- **Preopen:** expires PENDING approvals with `BrokerClock` (Alpaca `/v2/clock`); renewals via `core.execution.renew_entry` when proposed levels are stored; notices `⌛ EXPIRED` / `♻️ RENEWED`.
+- **Nightly post:** calls `scanner.app.nightly_post` — stub until T10; manual dispatch defaults `force=true` and `use_test_chat=true` → `TELEGRAM_TEST_CHAT_ID`.
+- **Not done in this PR:** full scan/allocation pipeline inside nightly (needs T10 message + tickets); weekly digest reading real reports; trader must click Actions → nightly → Run workflow to prove test-chat delivery.
+- **Local gates (2026-11-21):** 3257 passed, 2 skipped, 26 xfailed before extra telegram_send tests. ratio 2.68 / money 3.39; line 95.85% / branch 90.80%; money 100/100. ruff, mypy, import-linter green. Mutation not re-run (money modules unchanged).
 
 ## Open questions for the trader
 
