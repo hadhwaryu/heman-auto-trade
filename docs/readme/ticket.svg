@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" role="img">
+  <title>Worked position size</title>
+  <desc>On a 100,000 dollar book at FULL with the brake off, a limit of 52.50 and a stop of 47.50 risks 5 dollars a share. The 0.50 percent risk budget buys 100 shares, 5,250 dollars of stock, 500 dollars at risk. The first target is 55.</desc>
+  <defs>
+    <linearGradient id="tickPlate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef4fb"/>
+      <stop offset="100%" stop-color="#e4edf7"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .plate { fill: url(#tickPlate); stroke: #c5d4e6; }
+    .card { fill: #ffffff; stroke: #c5d4e6; }
+    .rule { stroke: #d5e0ee; }
+    .ink { fill: #0f172a; }
+    .muted { fill: #5b6b7c; }
+    .accent { fill: #0f766e; }
+    .full { fill: #ccfbf1; stroke: #14b8a6; }
+    .half { fill: #ffedd5; stroke: #f59e0b; }
+    .def { fill: #ffe4e6; stroke: #fb7185; }
+    .halft { fill: #b45309; }
+    .deft { fill: #be123c; }
+    .sans { font-family: "IBM Plex Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif; }
+    .mono { font-family: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, monospace; }
+    @media (prefers-color-scheme: dark) {
+      .plate { fill: #0b1220; stroke: #243247; }
+      .card { fill: #111827; stroke: #243247; }
+      .rule { stroke: #2a3b52; }
+      .ink { fill: #e8eef8; }
+      .muted { fill: #9aa8b8; }
+      .accent { fill: #5eead4; }
+      .full { fill: #134e4a; stroke: #2dd4bf; }
+      .half { fill: #78350f; stroke: #fbbf24; }
+      .def { fill: #4c0519; stroke: #fb7185; }
+      .halft { fill: #fbbf24; }
+      .deft { fill: #fb7185; }
+    }
+  </style>
+  <rect class="plate" x="0.5" y="0.5" width="879" height="559" rx="20"/>
+  <text class="sans muted" x="28" y="36" font-size="12" letter-spacing="2.2" font-weight="600">ONE TICKET, THREE LEVELS</text>
+
+  <rect class="card" x="24" y="56" width="400" height="380" rx="14"/>
+  <rect class="card" x="440" y="56" width="416" height="380" rx="14"/>
+
+  <g class="mono" font-size="13">
+    <text class="sans muted" x="44" y="88" font-size="11" letter-spacing="1.6" font-weight="600">THE FLOORS</text>
+    <text class="ink" x="44" y="122">risk %   = max(0.125%,  0.50% × level × brake)</text>
+    <text class="ink" x="44" y="150">dollars  = equity × risk %</text>
+    <text class="ink" x="44" y="178">a share  = limit − stop</text>
+    <text class="muted" x="44" y="214">shares = smallest whole number of</text>
+    <text class="ink" x="44" y="242">  dollars / a share</text>
+    <text class="ink" x="44" y="266">  20% of equity / limit</text>
+    <text class="ink" x="44" y="290">  room left / limit</text>
+    <text class="ink" x="44" y="314">  buying power / limit</text>
+    <text class="ink" x="44" y="354">R   = buy stop − stop</text>
+    <text class="ink" x="44" y="382">T1  = buy stop + 2 × R</text>
+    <text class="ink" x="44" y="410">book = equity × 4% × level</text>
+  </g>
+
+  <g class="sans">
+    <text class="muted" x="460" y="88" font-size="11" letter-spacing="1.6" font-weight="600">SPECIMEN</text>
+    <text class="ink" x="460" y="114" font-size="15" font-weight="600">$100,000 book, brake off</text>
+    <text class="muted" x="460" y="134" font-size="12">Levels already on the cent. Not a live name.</text>
+  </g>
+  <g class="mono" font-size="13">
+    <text class="muted" x="460" y="170">Buy stop</text><text class="ink" x="820" y="170" text-anchor="end">50.00</text>
+    <text class="muted" x="460" y="194">Limit</text><text class="ink" x="820" y="194" text-anchor="end">52.50</text>
+    <text class="muted" x="460" y="218">Stop</text><text class="ink" x="820" y="218" text-anchor="end">47.50</text>
+    <line class="rule" x1="460" y1="234" x2="820" y2="234"/>
+    <text class="muted" x="460" y="260">Risk</text><text class="ink" x="820" y="260" text-anchor="end">0.50%</text>
+    <text class="muted" x="460" y="284">Dollars</text><text class="ink" x="820" y="284" text-anchor="end">500</text>
+    <text class="muted" x="460" y="308">A share</text><text class="ink" x="820" y="308" text-anchor="end">5.00</text>
+    <line class="rule" x1="460" y1="324" x2="820" y2="324"/>
+    <text class="accent" x="460" y="350" font-weight="600">Shares</text><text class="accent" x="820" y="350" text-anchor="end" font-weight="600">100</text>
+    <text class="muted" x="460" y="374">Position</text><text class="ink" x="820" y="374" text-anchor="end">5,250</text>
+    <text class="muted" x="460" y="398">At risk</text><text class="ink" x="820" y="398" text-anchor="end">500</text>
+  </g>
+
+  <rect class="full" x="24" y="452" width="270" height="80" rx="14"/>
+  <rect class="half" x="306" y="452" width="270" height="80" rx="14"/>
+  <rect class="def" x="588" y="452" width="268" height="80" rx="14"/>
+  <g class="sans" text-anchor="middle">
+    <text class="accent" x="159" y="482" font-size="12" letter-spacing="1.4" font-weight="600">FULL</text>
+    <text class="ink" x="159" y="508" font-size="18" font-weight="600">100 shares</text>
+    <text class="halft" x="441" y="482" font-size="12" letter-spacing="1.4" font-weight="600">HALF</text>
+    <text class="ink" x="441" y="508" font-size="18" font-weight="600">50 shares</text>
+    <text class="deft" x="722" y="482" font-size="12" letter-spacing="1.4" font-weight="600">DEFENSIVE</text>
+    <text class="ink" x="722" y="508" font-size="18" font-weight="600">25 shares</text>
+  </g>
+</svg>

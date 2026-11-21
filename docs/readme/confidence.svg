@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="320" viewBox="0 0 880 320" role="img">
+  <title>Confidence is a score out of 100</title>
+  <desc>Setup quality 40, catalyst 30, market 20, risk 10. High is 75 or more. Medium is 55 to 74. Low is under 55. The score ranks ideas. It is not a probability of profit.</desc>
+  <defs>
+    <linearGradient id="confPlate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef4fb"/>
+      <stop offset="100%" stop-color="#e4edf7"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .plate { fill: url(#confPlate); stroke: #c5d4e6; }
+    .ink { fill: #0f172a; }
+    .muted { fill: #5b6b7c; }
+    .s1 { fill: #14b8a6; }
+    .s2 { fill: #6366f1; }
+    .s3 { fill: #f59e0b; }
+    .s4 { fill: #db2777; }
+    .on { fill: #ffffff; }
+    .high { fill: #0f766e; }
+    .med { fill: #b45309; }
+    .low { fill: #5b6b7c; }
+    .sans { font-family: "IBM Plex Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif; }
+    .mono { font-family: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, monospace; }
+    @media (prefers-color-scheme: dark) {
+      .plate { fill: #0b1220; stroke: #243247; }
+      .ink { fill: #e8eef8; }
+      .muted { fill: #9aa8b8; }
+      .s1 { fill: #2dd4bf; }
+      .s2 { fill: #818cf8; }
+      .s3 { fill: #fbbf24; }
+      .s4 { fill: #f472b6; }
+      .on { fill: #0b1220; }
+      .high { fill: #5eead4; }
+      .med { fill: #fbbf24; }
+      .low { fill: #9aa8b8; }
+    }
+  </style>
+  <rect class="plate" x="0.5" y="0.5" width="879" height="319" rx="20"/>
+  <text class="sans muted" x="32" y="40" font-size="12" letter-spacing="2.2" font-weight="600">A RANK, NOT A PROBABILITY</text>
+
+  <g class="sans" font-size="13">
+    <text class="ink" x="192" y="78" text-anchor="middle" font-weight="600">Setup</text>
+    <text class="muted" x="192" y="98" text-anchor="middle">checklist</text>
+    <text class="ink" x="472" y="78" text-anchor="middle" font-weight="600">Catalyst</text>
+    <text class="muted" x="472" y="98" text-anchor="middle">news</text>
+    <text class="ink" x="664" y="78" text-anchor="middle" font-weight="600">Market</text>
+    <text class="muted" x="664" y="98" text-anchor="middle">index, sector</text>
+    <text class="ink" x="792" y="78" text-anchor="middle" font-weight="600">Risk</text>
+    <text class="muted" x="792" y="98" text-anchor="middle">the stop</text>
+  </g>
+
+  <clipPath id="bar">
+    <rect x="32" y="124" width="816" height="56" rx="10"/>
+  </clipPath>
+  <g clip-path="url(#bar)">
+    <rect class="s1" x="32" y="124" width="320" height="56"/>
+    <rect class="s2" x="352" y="124" width="240" height="56"/>
+    <rect class="s3" x="592" y="124" width="144" height="56"/>
+    <rect class="s4" x="736" y="124" width="112" height="56"/>
+  </g>
+
+  <g class="mono" font-size="17" font-weight="600" text-anchor="middle">
+    <text class="on" x="192" y="159">40</text>
+    <text class="on" x="472" y="159">30</text>
+    <text class="on" x="664" y="159">20</text>
+    <text class="on" x="792" y="159">10</text>
+  </g>
+
+  <g class="sans" font-size="14">
+    <text class="high" x="32" y="224" font-weight="600">High ≥ 75</text>
+    <text class="med" x="180" y="224" font-weight="600">Medium 55–74</text>
+    <text class="low" x="380" y="224" font-weight="600">Low under 55</text>
+    <text class="muted" x="32" y="256">Clean checks, positive breakout news, index up, sector in the top third, stop inside 5%.</text>
+    <text class="ink" x="32" y="280" font-weight="600">40 + 20 + 20 + 10 = 90. High.</text>
+  </g>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="430" viewBox="0 0 880 430" role="img">
+  <title>Four layers of the scanner</title>
+  <desc>App orchestrates. Adapters talk to the network. Ports are the contracts. Core holds the rules and cannot import an adapter.</desc>
+  <defs>
+    <linearGradient id="layPlate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef4fb"/>
+      <stop offset="100%" stop-color="#e4edf7"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .plate { fill: url(#layPlate); stroke: #c5d4e6; }
+    .l1 { fill: #dbeafe; stroke: #3b82f6; }
+    .l2 { fill: #ede9fe; stroke: #8b5cf6; }
+    .l3 { fill: #ffedd5; stroke: #f59e0b; }
+    .l4 { fill: #ccfbf1; stroke: #14b8a6; }
+    .ink { fill: #0f172a; }
+    .muted { fill: #5b6b7c; }
+    .n1 { fill: #1d4ed8; }
+    .n2 { fill: #6d28d9; }
+    .n3 { fill: #c2410c; }
+    .n4 { fill: #0f766e; }
+    .sans { font-family: "IBM Plex Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif; }
+    .mono { font-family: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, monospace; }
+    @media (prefers-color-scheme: dark) {
+      .plate { fill: #0b1220; stroke: #243247; }
+      .l1 { fill: #1e3a5f; stroke: #60a5fa; }
+      .l2 { fill: #2e1065; stroke: #a78bfa; }
+      .l3 { fill: #78350f; stroke: #fbbf24; }
+      .l4 { fill: #134e4a; stroke: #2dd4bf; }
+      .ink { fill: #e8eef8; }
+      .muted { fill: #9aa8b8; }
+      .n1 { fill: #93c5fd; }
+      .n2 { fill: #c4b5fd; }
+      .n3 { fill: #fdba74; }
+      .n4 { fill: #5eead4; }
+    }
+  </style>
+  <rect class="plate" x="0.5" y="0.5" width="879" height="429" rx="20"/>
+  <text class="sans muted" x="36" y="40" font-size="12" letter-spacing="2.2" font-weight="600">DEPENDENCIES POINT DOWN</text>
+
+  <rect class="l1" x="36" y="64" width="808" height="70" rx="14"/>
+  <rect class="l2" x="36" y="148" width="808" height="70" rx="14"/>
+  <rect class="l3" x="36" y="232" width="808" height="70" rx="14"/>
+  <rect class="l4" x="36" y="316" width="808" height="80" rx="14"/>
+
+  <g class="sans">
+    <text class="mono n1" x="56" y="94" font-size="13" font-weight="600">01</text>
+    <text class="ink" x="100" y="96" font-size="17" font-weight="600">app</text>
+    <text class="muted" x="100" y="118" font-size="13">Jobs only. Scan, approve, reconcile, setup.</text>
+
+    <text class="mono n2" x="56" y="178" font-size="13" font-weight="600">02</text>
+    <text class="ink" x="100" y="180" font-size="17" font-weight="600">adapters</text>
+    <text class="muted" x="100" y="202" font-size="13">Massive, Finnhub, the Alpaca paper account, the clock, the cache.</text>
+
+    <text class="mono n3" x="56" y="262" font-size="13" font-weight="600">03</text>
+    <text class="ink" x="100" y="264" font-size="17" font-weight="600">ports</text>
+    <text class="muted" x="100" y="286" font-size="13">The contracts. Core asks for bars and time through these, and never past them.</text>
+
+    <text class="mono n4" x="56" y="348" font-size="13" font-weight="600">04</text>
+    <text class="n4" x="100" y="350" font-size="17" font-weight="600">core</text>
+    <text class="muted" x="155" y="350" font-size="17">pure</text>
+    <text class="muted" x="100" y="374" font-size="13">Features, strategies, scoring, allocation, risk, execution. Decimal money. No socket, no clock, no disk.</text>
+  </g>
+</svg>
