@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "kind": "dry_run",
-  "state": "PENDING",
+  "state": "APPROVED",
   "approval_id": "dry-qbrk-1",
   "ticker": "QBRK",
   "strategy": "BRK",
