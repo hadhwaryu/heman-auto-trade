@@ -76,6 +76,7 @@ def test_setup_deploy_worker_yml_is_manual_and_uses_the_cloudflare_secret() -> N
     assert "workflow_dispatch" in _triggers(wf)
     assert "wrangler deploy" in text.lower()
     assert "secrets.CLOUDFLARE_API_TOKEN" in text
+    assert "TELEGRAM_TEST_CHAT_ID" in text
     assert "ALPACA" not in text
     _no_live_broker_url(text, "setup-deploy-worker.yml")
 
