@@ -306,6 +306,25 @@ it("notifies Telegram when repository_dispatch fails", async () => {
   assertNoBroker(calls);
 });
 
+it("notifies Telegram when a command repository_dispatch fails", async () => {
+  const { status, text, calls } = await post(
+    command("/halt"),
+    SECRET,
+    {},
+    { dispatchStatus: 401 },
+  );
+  expect(status).toBe(200);
+  expect(text).toBe("ok");
+  expect(github(calls)).toHaveLength(1);
+  const telegram = calls.filter((call) => call.url.includes("api.telegram.org"));
+  const notice = telegram.find((call) => call.url.includes("sendMessage"));
+  expect(notice).toBeDefined();
+  expect(notice?.body).toContain("command job");
+  expect(notice?.body).toContain("GH_DISPATCH_TOKEN");
+  expect(notice?.body.includes(DISPATCH)).toBe(false);
+  assertNoBroker(calls);
+});
+
 it("accepts a valid tap from the test chat and clears buttons", async () => {
   const { status, calls } = await post(
     tap("ap-100", sign("ap-100"), Number(TEST_CHAT)),
