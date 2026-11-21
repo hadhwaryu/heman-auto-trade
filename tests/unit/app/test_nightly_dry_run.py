@@ -18,6 +18,7 @@ written to stdout or stderr. No request URL contains ``alpaca``.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 
 import pytest
 import requests
@@ -58,10 +59,17 @@ def _body(call: object) -> dict[str, object]:
     return parsed
 
 
-@responses.activate
-def test_dry_run_posts_to_the_test_chat(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture
+def rsps() -> Iterator[responses.RequestsMock]:
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as mock:
+        yield mock
+
+
+def test_dry_run_posts_to_the_test_chat(
+    monkeypatch: pytest.MonkeyPatch, rsps: responses.RequestsMock
+) -> None:
     _env(monkeypatch)
-    responses.add(responses.POST, URL, json={"ok": True, "result": {"message_id": 7}})
+    rsps.add(responses.POST, URL, json={"ok": True, "result": {"message_id": 7}})
     markup = {"inline_keyboard": [[{"text": "✅ Approve", "callback_data": "approve:a:abcd"}]]}
     code = post_nightly(
         (_msg("<b>nightly</b>", markup),),
@@ -70,7 +78,7 @@ def test_dry_run_posts_to_the_test_chat(monkeypatch: pytest.MonkeyPatch) -> None
         session=requests.Session(),
     )
     assert code == 0
-    call = responses.calls[0]
+    call = rsps.calls[0]
     body = _body(call)
     timeout = float(load_config()["data"]["http_timeout_seconds"])
     assert body["chat_id"] == TEST_CHAT
@@ -81,13 +89,14 @@ def test_dry_run_posts_to_the_test_chat(monkeypatch: pytest.MonkeyPatch) -> None
     assert call.request.req_kwargs["timeout"] == timeout
     assert call.request.req_kwargs["allow_redirects"] is False
     assert TOKEN not in body["text"]
-    assert all("alpaca" not in (item.request.url or "") for item in responses.calls)
+    assert all("alpaca" not in (item.request.url or "") for item in rsps.calls)
 
 
-@responses.activate
-def test_live_mode_posts_to_the_main_chat(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_live_mode_posts_to_the_main_chat(
+    monkeypatch: pytest.MonkeyPatch, rsps: responses.RequestsMock
+) -> None:
     _env(monkeypatch)
-    responses.add(responses.POST, URL, json={"ok": True, "result": {"message_id": 8}})
+    rsps.add(responses.POST, URL, json={"ok": True, "result": {"message_id": 8}})
     assert (
         post_nightly(
             (_msg("live"),),
@@ -97,14 +106,15 @@ def test_live_mode_posts_to_the_main_chat(monkeypatch: pytest.MonkeyPatch) -> No
         )
         == 0
     )
-    assert _body(responses.calls[0])["chat_id"] == MAIN_CHAT
+    assert _body(rsps.calls[0])["chat_id"] == MAIN_CHAT
 
 
-@responses.activate
-def test_two_messages_post_in_order_to_the_test_chat(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_two_messages_post_in_order_to_the_test_chat(
+    monkeypatch: pytest.MonkeyPatch, rsps: responses.RequestsMock
+) -> None:
     _env(monkeypatch)
-    responses.add(responses.POST, URL, json={"ok": True, "result": {"message_id": 1}})
-    responses.add(responses.POST, URL, json={"ok": True, "result": {"message_id": 2}})
+    rsps.add(responses.POST, URL, json={"ok": True, "result": {"message_id": 1}})
+    rsps.add(responses.POST, URL, json={"ok": True, "result": {"message_id": 2}})
     code = post_nightly(
         (_msg("head"), _msg("More\nrest")),
         dry_run=True,
@@ -112,14 +122,15 @@ def test_two_messages_post_in_order_to_the_test_chat(monkeypatch: pytest.MonkeyP
         session=requests.Session(),
     )
     assert code == 0
-    assert len(responses.calls) == 2
-    assert _body(responses.calls[0])["text"] == "head"
-    assert _body(responses.calls[1])["text"] == "More\nrest"
-    assert _body(responses.calls[1])["chat_id"] == TEST_CHAT
+    assert len(rsps.calls) == 2
+    assert _body(rsps.calls[0])["text"] == "head"
+    assert _body(rsps.calls[1])["text"] == "More\nrest"
+    assert _body(rsps.calls[1])["chat_id"] == TEST_CHAT
 
 
-@responses.activate
-def test_holiday_posts_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_holiday_posts_nothing(
+    monkeypatch: pytest.MonkeyPatch, rsps: responses.RequestsMock
+) -> None:
     _env(monkeypatch)
     code = post_nightly(
         (_msg("nightly"),),
@@ -128,12 +139,13 @@ def test_holiday_posts_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
         session=requests.Session(),
     )
     assert code == 0
-    assert responses.calls == []
+    assert rsps.calls == []
 
 
-@responses.activate
 def test_dry_run_missing_test_chat_fails_closed(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    rsps: responses.RequestsMock,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     _env(monkeypatch, test="")
     code = post_nightly(
@@ -143,14 +155,15 @@ def test_dry_run_missing_test_chat_fails_closed(
         session=requests.Session(),
     )
     assert code == 1
-    assert responses.calls == []
+    assert rsps.calls == []
     captured = capsys.readouterr()
     assert TOKEN not in captured.out
     assert TOKEN not in captured.err
 
 
-@responses.activate
-def test_missing_token_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_missing_token_fails_closed(
+    monkeypatch: pytest.MonkeyPatch, rsps: responses.RequestsMock
+) -> None:
     _env(monkeypatch, token="")
     code = post_nightly(
         (_msg("nightly"),),
@@ -159,15 +172,16 @@ def test_missing_token_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
         session=requests.Session(),
     )
     assert code == 1
-    assert responses.calls == []
+    assert rsps.calls == []
 
 
-@responses.activate
 def test_telegram_error_returns_1_and_hides_the_token(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    rsps: responses.RequestsMock,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     _env(monkeypatch)
-    responses.add(
+    rsps.add(
         responses.POST,
         URL,
         json={"ok": False, "description": "Bad Request"},
