@@ -22,14 +22,27 @@ const READY: DashboardView = {
       strategy: "BRK",
       confidence: "72",
       buyStop: "101",
+      limit: "102",
       stopLoss: "95",
       t1: "110",
       t2: "120",
       rewardToRisk: "2.1",
+      pivot: "100",
+      catalyst: "earnings",
       headline: "<script>alert(1)</script>",
+      headlines: [{ text: "<script>alert(1)</script>", url: "https://example.com/a" }],
+      checklist: ["✓ volume"],
+      chartUrl: "https://www.tradingview.com/chart/?symbol=QBRK",
     },
   ],
-  positions: [{ ticker: "HOLD", qty: 10, stop: "90" }],
+  positions: [
+    {
+      ticker: "HOLD",
+      qty: 10,
+      stop: "90",
+      chartUrl: "https://www.tradingview.com/chart/?symbol=HOLD",
+    },
+  ],
   actions: [{ ticker: "HOLD", rule: "trail", approval: "none", level: "92" }],
 };
 
@@ -46,16 +59,18 @@ it("renders first-viewport market strip and status (R1)", () => {
   expect(html).toMatch(/Heman/i);
 });
 
-it("renders ticket levels as report strings (R2)", () => {
+it("renders expandable ticket detail and chart link (R2)", () => {
   const html = renderDashboardHtml(READY);
   expect(html).toContain("QBRK");
-  expect(html).toContain("BRK");
-  expect(html).toContain("72");
+  expect(html).toContain("<details");
   expect(html).toContain("101");
   expect(html).toContain("95");
   expect(html).toContain("110");
   expect(html).toContain("120");
   expect(html).toContain("2.1");
+  expect(html).toContain("earnings");
+  expect(html).toContain("TradingView");
+  expect(html).toContain("https://www.tradingview.com/chart/?symbol=QBRK");
 });
 
 it("renders positions and actions below the fold (R3)", () => {
