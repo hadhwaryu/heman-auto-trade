@@ -41,6 +41,8 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T12 Workflows | not started | REVIEW | | | |
 | T13 Claude digest tasks | trader | — | | | Done in the Claude app |
 
+**2026-11-20 · Parallel push:** main already holds T0–T8. Dry-run ticket finishing on `feat/telegram-dry-run-ticket`. T9 and T11 started in isolated worktrees (T10/T12 held to avoid REVIEW-path thrash).
+
 ## Decisions log
 Record any implementation decision not spelled out in SPEC.md (with date and task). Decisions here never override SPEC.md.
 
