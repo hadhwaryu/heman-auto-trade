@@ -32,3 +32,10 @@ mutants/
 node_modules/
 .wrangler/
 state/
+
+# --- dev-kit: secrets ---
+# --- dev-kit: local tooling ---
+.cursor/kit-updates/
+# --- dev-kit: test output ---
+playwright-report/
+test-results/
