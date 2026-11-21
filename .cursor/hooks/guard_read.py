@@ -26,7 +26,10 @@ def decide(path: str) -> dict:
     if any(re.search(p, name, re.IGNORECASE) for p in SECRET_PATTERNS):
         return {
             "permission": "deny",
-            "user_message": f"Blocked agent read of secret file: {name}. Use .env.example for variable names.",
+            "user_message": (
+                f"Blocked agent read of secret file: {name}. "
+                "Use .env.example for variable names."
+            ),
         }
     return {"permission": "allow"}
 

@@ -90,10 +90,12 @@ def test_env_example_not_ignored() -> None:
         pytest.skip("not a git repository")
     git = shutil.which("git")
     assert git is not None
+    # Keep trailing path characters; only drop the newline git prints.
+    repo_root = top.stdout.rstrip("\n\r")
     ignored = (
         subprocess.run(  # noqa: S603
             [git, "check-ignore", "-q", "--no-index", ".env.example"],
-            cwd=top.stdout.strip(),
+            cwd=repo_root,
             capture_output=True,
             text=True,
             check=False,
@@ -108,7 +110,8 @@ def test_gitleaks_config_allows_fake_test_keys_only() -> None:
     top = _git("rev-parse", "--show-toplevel")
     if top.returncode != 0:
         pytest.skip("not a git repository")
-    path = Path(top.stdout.strip()) / ".gitleaks.toml"
+    # Keep trailing path characters; only drop the newline git prints.
+    path = Path(top.stdout.rstrip("\n\r")) / ".gitleaks.toml"
     text = path.read_text(encoding="utf-8")
     assert "useDefault = true" in text
     assert "tests/" in text
