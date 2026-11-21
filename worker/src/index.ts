@@ -1,6 +1,9 @@
 /**
  * Telegram webhook: verify, answer, then dispatch. No broker calls (SPEC §12.2, §16.3, §22).
+ * Scheduled: dead-man's switch (SPEC §21).
  */
+
+import { scheduledDeadman } from "./deadman.ts";
 
 export interface Env {
   TELEGRAM_WEBHOOK_SECRET: string;
@@ -118,6 +121,14 @@ const worker = {
       await dispatch(env, "command", { text, chat_id: String(chatId) });
     }
     return new Response("ok", { status: 200 });
+  },
+
+  async scheduled(
+    event: { cron: string; scheduledTime: number },
+    env: Env,
+    ctx: { waitUntil: (p: Promise<unknown>) => void },
+  ): Promise<void> {
+    ctx.waitUntil(scheduledDeadman(env, event.scheduledTime));
   },
 };
 

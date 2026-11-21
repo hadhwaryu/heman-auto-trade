@@ -97,6 +97,24 @@ class Messenger(Protocol):
 class StateStore(Protocol):
     """The `state` branch: cache, approvals, positions, event log, reports."""
 
+    def append_event(self, path: str, line: str) -> None:
+        """Append one JSONL line to the event log path. Never edit prior lines."""
+        ...
+
+    def read_event_lines(self, path: str) -> list[str]:
+        """Return JSONL lines in append order for ``path``."""
+        ...
+
+    def get_mismatch_open(self) -> bool:
+        """True while a §14 reconcile mismatch blocks new entries."""
+        ...
+
+    def set_mismatch_open(self, open_: bool) -> None: ...
+
+    def report_exists(self, day: date) -> bool:
+        """True when ``reports/YYYY-MM-DD.json`` exists on the state branch."""
+        ...
+
 
 @runtime_checkable
 class Classifier(Protocol):
