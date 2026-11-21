@@ -3,6 +3,7 @@
 Category 2 in docs/security.md. Runs locally and in CI with no setup.
 """
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -12,7 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SELF = Path(__file__).resolve()
 
 ALLOWED_ENV = {".env.example", ".env.sample", ".env.template"}
-SECRET_FILE = re.compile(r"(^\.env(\..+)?$)|(\.(pem|key|p12|pfx)$)|(^id_(rsa|dsa|ecdsa|ed25519)$)")
+SECRET_FILE = re.compile(
+    r"(^\.env(\..+)?$)|(\.(pem|key|p12|pfx)$)|(^id_(rsa|dsa|ecdsa|ed25519)$)"
+)
 # High-confidence token formats only, to avoid false positives.
 SECRET_PATTERNS = {
     "private key block": re.compile(r"-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
@@ -24,11 +27,28 @@ SECRET_PATTERNS = {
     "Telegram bot token": re.compile(r"\b\d{8,10}:AA[A-Za-z0-9_-]{33}\b"),
     "Stripe live key": re.compile(r"\b(sk|rk)_live_[A-Za-z0-9]{20,}\b"),
 }
-SKIP_SUFFIXES = {".lock", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip", ".gz", ".woff", ".woff2"}
+SKIP_SUFFIXES = {
+    ".lock",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".ico",
+    ".pdf",
+    ".zip",
+    ".gz",
+    ".woff",
+    ".woff2",
+}
 
 
 def _git(*args):
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("git is not installed")
+    return subprocess.run(  # noqa: S603
+        [git, *args], cwd=ROOT, capture_output=True, text=True, check=False
+    )
 
 
 def _tracked_files():
@@ -47,12 +67,16 @@ def test_no_secret_files_tracked():
 @pytest.mark.parametrize("path", [".env", ".env.local", ".env.production", "server.pem", "id_rsa"])
 def test_gitignore_covers_secret_files(path):
     _tracked_files()  # skips outside git
-    assert _git("check-ignore", "-q", "--no-index", path).returncode == 0, f".gitignore does not cover {path}"
+    assert _git("check-ignore", "-q", "--no-index", path).returncode == 0, (
+        f".gitignore does not cover {path}"
+    )
 
 
 def test_env_example_not_ignored():
     _tracked_files()
-    assert _git("check-ignore", "-q", "--no-index", ".env.example").returncode != 0, ".env.example must stay committable"
+    assert _git("check-ignore", "-q", "--no-index", ".env.example").returncode != 0, (
+        ".env.example must stay committable"
+    )
 
 
 def test_no_secret_patterns_in_tracked_files():

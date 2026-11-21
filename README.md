@@ -146,7 +146,7 @@ Claude reads catalyst text and writes the digests. It does not pick levels, size
 
 ## What the repo holds today
 
-The scan, the sizing, the approval rules, the paper adapter, and the Worker are in the tree. The jobs that stitch a full night together are still ahead: reconciliation, the position rules, the journal, and `nightly.yml` / `preopen.yml` / `weekly.yml`. Until those land, a tap has nowhere to read a stored ticket from, and `approve.yml` answers that there is nothing pending.
+T0–T9 and T11 are on `main`: scan, sizing, approval rules, paper adapter, Worker (including dead-man), reconcile + event log, journal/digest/verdicts, and a Telegram dry-run ticket that never hits the broker. Still ahead: **T10** (nightly Telegram message, report JSON, position management) and **T12** (`nightly.yml` / `preopen.yml` / `weekly.yml` and the reliability guards). Until T10 stores a real ticket, `approve.yml` still answers that there is nothing pending for a live paper fill.
 
 | Piece | Where it lives |
 |---|---|
@@ -156,7 +156,10 @@ The scan, the sizing, the approval rules, the paper adapter, and the Worker are 
 | Score, budget, sleeves | `scanner/core/scoring`, `scanner/core/allocation` |
 | Tickets, approvals, intents | `scanner/core/risk`, `scanner/core/execution` |
 | Paper broker | `scanner/adapters/alpaca_paper.py` |
-| Tap verification | `worker/src` |
+| Reconcile + event log | `scanner/core/positions`, `scanner/core/events`, `scanner/app/reconcile.py` |
+| Journal, digest, verdicts | `scanner/core/journal` |
+| Tap verification + dead-man | `worker/src` |
+| Dry-run ticket (no broker) | `scanner/app/dry_run_ticket.py`, `.github/workflows/dry-run-ticket.yml` |
 | Thresholds | `scanner/config.yaml` |
 | Tests | `tests/` — unit, property, contract, scenario, regression |
 
