@@ -34,8 +34,9 @@ scanner.core.journal.simulate(plan, bars, *, config) -> SimResult
     Same-bar worst case: stop before T1; entry+stop same bar → stop out.
     Breakeven stop applies from the bar AFTER T1 fills.
     Day-3 / trail / exit-before-earnings: signal on the close, fill at the
-    NEXT session's open (market). Day-3 = positions.sell_half_close_number
-    closes after the entry session (entry excluded), close > entry, T1 not hit.
+    NEXT session's open (market). Trail also applies on the entry close when
+    T1 filled same bar. Day-3 = positions.sell_half_close_number closes after
+    the entry session (entry excluded), close > entry, T1 not hit.
     Slippage: slippage_bps per side on market and stop fills only (not T1 limit).
       buy haircut = price × (1 + bps/10000); sell = price × (1 − bps/10000).
 

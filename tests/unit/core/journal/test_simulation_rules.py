@@ -152,6 +152,25 @@ def test_entry_day_t1_when_high_reaches_target() -> None:
     assert got.fills[1].qty == 50
 
 
+def test_entry_day_t1_then_trail_on_same_close() -> None:
+    """§13 trail: after half sold, close < trail EMA queues next-open exit.
+
+    Entry+T1 same bar; close 48.50 < trail 49 → trail fills next open 48.40.
+    """
+    j = journal()
+    bars = [
+        _bar(date(2026, 10, 1), "50.00", "55.00", "49.50", "48.50"),
+        _bar(date(2026, 10, 2), "48.40", "48.80", "48.00", "48.20"),
+    ]
+    got = j.simulate(_plan(trail_ema=D("49.00")), bars, config=CFG)
+    assert got.reached_t1 is True
+    assert got.exit_reason == "t1_and_trail"
+    assert [f.kind for f in got.fills] == ["entry", "t1", "trail"]
+    trail = got.fills[-1]
+    assert trail.session == date(2026, 10, 2)
+    assert trail.price == D("48.40")
+
+
 def test_stop_on_gap_down_fills_at_open() -> None:
     j = journal()
     bars = [

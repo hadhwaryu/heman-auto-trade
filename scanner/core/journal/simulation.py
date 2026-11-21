@@ -211,10 +211,21 @@ def simulate(
                             break
                     if plan.t2 is not None and bar.high >= plan.t2:
                         reached_t2 = True
-                    # Earnings within window on entry night → exit next open.
-                    if earn_left is not None and earn_left <= earn_n and qty > 0:
-                        pending = ("exit_earnings", qty)
-                    # Entry session is not a "close after entry" for day-3.
+                    # Nightly management on the entry close (§13), but do not
+                    # count this session toward day-3 (closes after entry only).
+                    if pending is None and qty > 0:
+                        if (
+                            half_sold
+                            and plan.trail_ema is not None
+                            and bar.close < plan.trail_ema
+                        ):
+                            pending = ("trail", qty)
+                        elif (
+                            earn_left is not None
+                            and earn_left <= earn_n
+                            and (not half_sold or stop < entry_price)  # type: ignore[operator]
+                        ):
+                            pending = ("exit_earnings", qty)
                     continue
             if attempts >= window and not filled:
                 expired = True
