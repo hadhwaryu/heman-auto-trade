@@ -38,6 +38,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_TEST_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID }}
           APPROVAL_HMAC_SECRET: ${{ secrets.APPROVAL_HMAC_SECRET }}
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -49,6 +50,7 @@ jobs:
           names = [
               "TELEGRAM_WEBHOOK_SECRET",
               "TELEGRAM_CHAT_ID",
+              "TELEGRAM_TEST_CHAT_ID",
               "APPROVAL_HMAC_SECRET",
               "GH_DISPATCH_TOKEN",
               "TELEGRAM_BOT_TOKEN",

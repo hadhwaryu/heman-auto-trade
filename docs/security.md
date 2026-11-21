@@ -11,6 +11,8 @@ Paper trading book, nightly report JSON on `state`, Telegram bot, Alpaca paper k
 | DASHBOARD_ACCESS_SECRET | Cloudflare Worker (`GET /dashboard`, `GET /api/report`) | Cloudflare Worker secret | Bearer gate for read-only night desk; not used for orders | Rotate in CF; update local `.env` only if testing |
 | GH_DISPATCH_TOKEN | Worker (dispatch + Contents read for dead-man / dashboard) | Cloudflare Worker secret | Repo dispatch + read `state` contents | Rotate in GitHub + CF |
 | TELEGRAM_WEBHOOK_SECRET | Worker Telegram webhook | Cloudflare Worker secret | Webhook verification only | Rotate with bot webhook |
+| TELEGRAM_CHAT_ID | Worker (tap/command allowlist) + Actions | CF + GitHub Actions | Main Scanner group only | Update both places if chat moves |
+| TELEGRAM_TEST_CHAT_ID | Worker (tap allowlist) + dry-run / nightly test posts | CF + GitHub Actions | Scanner Test group; optional empty on Worker | Update both places if chat moves |
 | APPROVAL_HMAC_SECRET | Worker + Actions approve path | CF + GitHub Actions | Sign/verify approval ids | Rotate both places |
 | ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY | Actions approve / verify only | GitHub Actions | Paper account only | Rotate in Alpaca + GH |
 
