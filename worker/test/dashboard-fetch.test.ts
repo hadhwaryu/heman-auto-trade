@@ -131,8 +131,158 @@ it("returns auth fetch_error on 401 without looking further back", async () => {
     { GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO },
     "2026-09-25",
   );
-  expect(result).toEqual({ kind: "fetch_error", reason: "auth" });
+  expect(result).toEqual({
+    kind: "fetch_error",
+    reason: "auth",
+    detail: "HTTP 401 via dispatch",
+  });
   expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("strips Bearer/quotes and falls back from dedicated to dispatch", async () => {
+  const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const headers = init?.headers as Record<string, string>;
+    if (headers.authorization === "Bearer dedicated-read-token") {
+      return new Response("nope", { status: 401 });
+    }
+    if (headers.authorization === `Bearer ${DISPATCH}`) {
+      return new Response(JSON.stringify(reportDoc()), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response("unexpected", { status: 500 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const result = await fetchSessionReport(
+    {
+      GH_DISPATCH_TOKEN: DISPATCH,
+      GITHUB_REPOSITORY: REPO,
+      DASHBOARD_GITHUB_TOKEN: 'Bearer "dedicated-read-token"',
+    },
+    "2026-09-25",
+  );
+  expect(result.kind).toBe("ok");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it("reports missing token configuration", async () => {
+  const result = await fetchSessionReport(
+    { GH_DISPATCH_TOKEN: "   ", GITHUB_REPOSITORY: REPO, DASHBOARD_GITHUB_TOKEN: "''" },
+    "2026-09-25",
+  );
+  expect(result).toEqual({
+    kind: "fetch_error",
+    reason: "auth",
+    detail: "no GitHub token configured",
+  });
+});
+
+it("treats undefined dispatch token as empty", async () => {
+  const result = await fetchSessionReport(
+    {
+      GH_DISPATCH_TOKEN: undefined as unknown as string,
+      GITHUB_REPOSITORY: REPO,
+    },
+    "2026-09-25",
+  );
+  expect(result).toEqual({
+    kind: "fetch_error",
+    reason: "auth",
+    detail: "no GitHub token configured",
+  });
+});
+
+it("normalizes double-quoted tokens and treats identical dedicated/dispatch as one", async () => {
+  const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const headers = init?.headers as Record<string, string>;
+    expect(headers.authorization).toBe(`Bearer ${DISPATCH}`);
+    return new Response(JSON.stringify(reportDoc()), { status: 200 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const result = await fetchSessionReport(
+    {
+      GH_DISPATCH_TOKEN: DISPATCH,
+      GITHUB_REPOSITORY: REPO,
+      DASHBOARD_GITHUB_TOKEN: `"${DISPATCH}"`,
+    },
+    "2026-09-25",
+  );
+  expect(result.kind).toBe("ok");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("returns auth detail when dedicated fails and dispatch is unset", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 401 })));
+  const result = await fetchSessionReport(
+    {
+      GH_DISPATCH_TOKEN: "",
+      GITHUB_REPOSITORY: REPO,
+      DASHBOARD_GITHUB_TOKEN: "only-dedicated",
+    },
+    "2026-09-25",
+  );
+  expect(result).toEqual({
+    kind: "fetch_error",
+    reason: "auth",
+    detail: "HTTP 401 via dedicated",
+  });
+});
+
+it("returns last auth after lookback when every day is missing for dispatch", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const headers = init?.headers as Record<string, string>;
+      if (headers.authorization === "Bearer bad") {
+        return new Response("nope", { status: 401 });
+      }
+      return new Response("gone", { status: 404 });
+    }),
+  );
+  const result = await fetchSessionReport(
+    {
+      GH_DISPATCH_TOKEN: DISPATCH,
+      GITHUB_REPOSITORY: REPO,
+      DASHBOARD_GITHUB_TOKEN: "bad",
+    },
+    "2026-09-25",
+  );
+  expect(result).toEqual({
+    kind: "fetch_error",
+    reason: "auth",
+    detail: "HTTP 401 via dedicated",
+  });
+});
+
+it("keeps looking back when dedicated auth-fails but day is missing for dispatch", async () => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const headers = init?.headers as Record<string, string>;
+    if (url.includes("2026-09-25") && headers.authorization === "Bearer bad") {
+      return new Response("nope", { status: 401 });
+    }
+    if (url.includes("2026-09-25")) {
+      return new Response("gone", { status: 404 });
+    }
+    if (url.includes("2026-09-24") && headers.authorization === `Bearer ${DISPATCH}`) {
+      return new Response(JSON.stringify(reportDoc("2026-09-24")), { status: 200 });
+    }
+    if (headers.authorization === "Bearer bad") {
+      return new Response("nope", { status: 401 });
+    }
+    return new Response("gone", { status: 404 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const result = await fetchSessionReport(
+    {
+      GH_DISPATCH_TOKEN: DISPATCH,
+      GITHUB_REPOSITORY: REPO,
+      DASHBOARD_GITHUB_TOKEN: "bad",
+    },
+    "2026-09-25",
+  );
+  expect(result.kind).toBe("ok");
 });
 
 it("returns fetch_error on non-404 failures (R5/R7)", async () => {
@@ -144,7 +294,7 @@ it("returns fetch_error on non-404 failures (R5/R7)", async () => {
     { GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO },
     "2026-09-25",
   );
-  expect(result).toEqual({ kind: "fetch_error", reason: "http" });
+  expect(result).toEqual({ kind: "fetch_error", reason: "http", detail: "HTTP 500" });
 });
 
 it("returns fetch_error when Contents fetch throws (R5)", async () => {
@@ -237,5 +387,5 @@ it("returns auth fetch_error on 403", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 403 })));
   expect(
     await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25"),
-  ).toEqual({ kind: "fetch_error", reason: "auth" });
+  ).toEqual({ kind: "fetch_error", reason: "auth", detail: "HTTP 403 via dispatch" });
 });

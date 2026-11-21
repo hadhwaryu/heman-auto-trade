@@ -22,12 +22,32 @@ export type DashboardFetchEnv = {
   DASHBOARD_GITHUB_TOKEN?: string;
 };
 
-function githubToken(env: DashboardFetchEnv): string {
-  const dedicated = (env.DASHBOARD_GITHUB_TOKEN ?? "").trim();
-  if (dedicated.length > 0) {
-    return dedicated;
+/** Strip paste accidents: Bearer prefix, quotes, whitespace. Never log the value. */
+export function normalizeGithubToken(raw: string): string {
+  let token = raw.trim();
+  if (token.length >= 7 && token.slice(0, 7).toLowerCase() === "bearer ") {
+    token = token.slice(7).trim();
   }
-  return env.GH_DISPATCH_TOKEN;
+  if (
+    (token.startsWith('"') && token.endsWith('"')) ||
+    (token.startsWith("'") && token.endsWith("'"))
+  ) {
+    token = token.slice(1, -1).trim();
+  }
+  return token;
+}
+
+function candidateTokens(env: DashboardFetchEnv): { source: "dedicated" | "dispatch"; token: string }[] {
+  const out: { source: "dedicated" | "dispatch"; token: string }[] = [];
+  const dedicated = normalizeGithubToken(String(env.DASHBOARD_GITHUB_TOKEN ?? ""));
+  const dispatch = normalizeGithubToken(String(env.GH_DISPATCH_TOKEN ?? ""));
+  if (dedicated.length > 0) {
+    out.push({ source: "dedicated", token: dedicated });
+  }
+  if (dispatch.length > 0 && dispatch !== dedicated) {
+    out.push({ source: "dispatch", token: dispatch });
+  }
+  return out;
 }
 
 export function shiftEtDate(etDate: string, daysBack: number): string {
@@ -39,22 +59,20 @@ export function shiftEtDate(etDate: string, daysBack: number): string {
 async function fetchOneReport(
   env: DashboardFetchEnv,
   etDate: string,
+  token: string,
 ): Promise<DashboardInput> {
   const path = reportPathForEtDate(etDate);
   const url =
     `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/contents/${path}?ref=state`;
-  const token = githubToken(env);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DASHBOARD_FETCH_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(url, {
       headers: {
-        // Same shape as deadman Contents checks (proven on this Worker).
+        // Identical to deadman Contents checks.
         authorization: `Bearer ${token}`,
         accept: "application/vnd.github+json",
-        "user-agent": "heman-scan-worker",
-        "x-github-api-version": "2022-11-28",
       },
       signal: controller.signal,
     });
@@ -67,10 +85,14 @@ async function fetchOneReport(
     return { kind: "missing", sessionDate: etDate };
   }
   if (response.status === 401 || response.status === 403) {
-    return { kind: "fetch_error", reason: "auth" };
+    return {
+      kind: "fetch_error",
+      reason: "auth",
+      detail: `HTTP ${response.status}`,
+    };
   }
   if (response.status !== 200) {
-    return { kind: "fetch_error", reason: "http" };
+    return { kind: "fetch_error", reason: "http", detail: `HTTP ${response.status}` };
   }
 
   try {
@@ -114,15 +136,41 @@ export async function fetchSessionReport(
   env: DashboardFetchEnv,
   etDate: string,
 ): Promise<DashboardInput> {
+  const tokens = candidateTokens(env);
+  if (tokens.length === 0) {
+    return { kind: "fetch_error", reason: "auth", detail: "no GitHub token configured" };
+  }
+
+  let lastAuth: DashboardInput | null = null;
   for (let daysBack = 0; daysBack < DASHBOARD_REPORT_LOOKBACK_DAYS; daysBack += 1) {
     const day = shiftEtDate(etDate, daysBack);
-    const result = await fetchOneReport(env, day);
-    if (result.kind === "ok") {
+    let sawMissing = false;
+    for (const { source, token } of tokens) {
+      const result = await fetchOneReport(env, day, token);
+      if (result.kind === "ok") {
+        return result;
+      }
+      if (result.kind === "missing") {
+        sawMissing = true;
+        continue;
+      }
+      if (result.kind === "fetch_error" && result.reason === "auth") {
+        lastAuth = {
+          kind: "fetch_error",
+          reason: "auth",
+          detail: `${result.detail} via ${source}`,
+        };
+        continue;
+      }
       return result;
     }
-    if (result.kind === "fetch_error") {
-      return result;
+    if (!sawMissing && lastAuth !== null) {
+      // Auth for every token on this day — same tokens will fail older days too.
+      return lastAuth;
     }
+  }
+  if (lastAuth !== null) {
+    return lastAuth;
   }
   return { kind: "missing", sessionDate: etDate };
 }
