@@ -1,14 +1,18 @@
 # Security
 
-_Last reviewed: YYYY-MM-DD_
+_Last reviewed: 2026-11-21_
 
 ## Assets
-<!-- What's worth protecting: API keys, user accounts and data, admin access, the repo and CI itself. -->
+Paper trading book, nightly report JSON on `state`, Telegram bot, Alpaca paper keys, approval HMAC, GitHub dispatch token, dashboard access secret.
 
 ## Secrets inventory
 | Secret (env var name) | Used by | Where it's stored | Scope / least privilege | Rotation |
 |---|---|---|---|---|
-| | | local .env (gitignored) / GitHub secret | e.g. read-only | |
+| DASHBOARD_ACCESS_SECRET | Cloudflare Worker (`GET /dashboard`, `GET /api/report`) | Cloudflare Worker secret | Bearer gate for read-only night desk; not used for orders | Rotate in CF; update local `.env` only if testing |
+| GH_DISPATCH_TOKEN | Worker (dispatch + Contents read for dead-man / dashboard) | Cloudflare Worker secret | Repo dispatch + read `state` contents | Rotate in GitHub + CF |
+| TELEGRAM_WEBHOOK_SECRET | Worker Telegram webhook | Cloudflare Worker secret | Webhook verification only | Rotate with bot webhook |
+| APPROVAL_HMAC_SECRET | Worker + Actions approve path | CF + GitHub Actions | Sign/verify approval ids | Rotate both places |
+| ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY | Actions approve / verify only | GitHub Actions | Paper account only | Rotate in Alpaca + GH |
 
 Use separate keys for development, test, and production. Production keys never live on a dev machine or in an agent's environment.
 
@@ -20,8 +24,11 @@ Use separate keys for development, test, and production. Production keys never l
 ## Threats and mitigations
 | Threat | Where | Mitigation | Test |
 |---|---|---|---|
-| Secret leaked to logs, responses, messages, or commits | | redaction, gitleaks, hooks | tests/security/... |
-| | | | |
+| Secret leaked to logs, responses, messages, or commits | Worker HTML/JSON, Telegram | Never interpolate env secrets; gitleaks | `worker/test/dashboard-auth.test.ts` |
+| Unauthenticated dashboard read | `GET /dashboard`, `GET /api/report` | Bearer `DASHBOARD_ACCESS_SECRET`; Telegram secret does not unlock | `worker/test/dashboard-auth.test.ts` |
+| XSS via report headlines | Dashboard HTML | Escape all text; CSP `default-src 'none'` + inline styles only | `worker/test/dashboard-render.test.ts` |
+| Wide-open CORS / missing CSP | Dashboard responses | No `Access-Control-Allow-Origin: *`; CSP headers | `worker/test/dashboard-auth.test.ts` |
+| Broker keys in browser path | Dashboard fetch | Contents API to `state` only; no Alpaca/Massive/Finnhub | `worker/test/dashboard-fetch.test.ts` |
 
 ## Required security test categories
 Tests live in `tests/security/`. Each category applies if the repo has that surface; mark N/A with a reason otherwise.
@@ -37,4 +44,7 @@ Tests live in `tests/security/`. Each category applies if the repo has that surf
 9. **Web hardening** (if it serves web pages or APIs). Security headers and a content security policy, restrictive CORS, CSRF protection on state-changing requests, secure and httpOnly cookies, rate limiting on auth and expensive endpoints.
 
 ## Accepted risks
-<!-- Anything knowingly not fixed, why, and when to revisit. -->
+| Risk | Why accepted | Revisit |
+|---|---|---|
+| No rate limit on dashboard Bearer auth | Single-operator private Worker; constant-time compare only | Before sharing URL beyond one trader |
+| 503 vs 401 when dashboard secret unset | Fail-closed; small config oracle | If Worker is ever multi-tenant |
