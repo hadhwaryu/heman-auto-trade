@@ -184,6 +184,7 @@ Record any implementation decision not spelled out in SPEC.md (with date and tas
 - **Local gates (2026-11-20):** 3110 passed, 2 skipped, 26 xfailed. ratio 2.87 overall / 3.30 money; line 98.13% / branch 94.44%; money 100/100. ruff, mypy, import-linter green. Mutation: money-module sources unchanged from T8; CI re-runs mutmut.
 
 ## Open questions for the trader
+
 1. **Earnings EP with no usable EPS estimate** (missing, or zero so the surprise % is undefined): what surprise_score? `scoring.ep_surprise_score_no_estimate` holds a **placeholder 3** (same as NEWS EPs) until you answer. Needed by T5/T6.
 2. **`account.account_size`:** set it to your Alpaca paper starting equity if that isn't $100,000 (SPEC §26).
 3. **Rename the local folder** to drop the trailing space (`heman-auto-trade ` → `heman-auto-trade`). Python drops the space from the editable install, so gate scripts need `PYTHONPATH=.` locally. Close Claude Code first, rename in Finder, then reopen.
