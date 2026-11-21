@@ -1,0 +1,13 @@
+# Bugbot config. Read from the PR's base branch, so changes apply after merge.
+version: 1
+triggers:
+  drafts: false
+  frequency: oncePerPr   # keeps usage-based cost down; switch to everyPush if you want reviews on each push
+review:
+  effort: default        # low | default | high | smart (effort levels need a usage-based plan)
+  incremental: true
+prSummary:
+  mode: comment
+  riskScore: true        # use the score to pick your review tier
+autofix:
+  mode: newBranch        # can only lower the dashboard setting, never raise it; needs on-demand usage enabled
