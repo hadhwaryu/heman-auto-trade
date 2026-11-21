@@ -1,37 +1,62 @@
-"""Nightly Telegram post entrypoint (SPEC §16).
-
-T10 owns the real HTML message + report JSON. Until that lands on main, this
-stub posts a short placeholder so a manual ``workflow_dispatch`` of nightly.yml
-can prove delivery to the test chat (T12 Done-when).
-"""
+"""Post rendered nightly messages to Telegram (SPEC §16 dry-run path)."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from datetime import date
-from typing import Any, Protocol
+import os
+from typing import Any
+
+import requests
+
+from scanner.app.config import load_config
+from scanner.core.reporting.render import RenderedMessage
 
 
-class _Messenger(Protocol):
-    def send(self, chat_id: str, text: str) -> None: ...
-
-
-def post_nightly_message(
+def post_nightly(
+    messages: tuple[RenderedMessage, ...],
     *,
-    messenger: _Messenger,
-    chat_id: str,
-    session_day: date,
-    config: Mapping[str, Any],
-    render: Callable[..., str] | None = None,
-) -> str:
-    """Post the nightly message. ``render`` is the T10 hook when provided."""
-    del config  # thresholds live in config; stub does not read them yet
-    if render is not None:
-        text = render(session_day=session_day)
-    else:
-        text = (
-            f"⚠️ Nightly stub {session_day.isoformat()} "
-            "(T10 nightly message not merged yet)"
-        )
-    messenger.send(chat_id, text)
-    return text
+    dry_run: bool,
+    is_session: bool,
+    session: requests.Session,
+) -> int:
+    if not is_session:
+        return 0
+
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    if not token:
+        return 1
+
+    chat_var = "TELEGRAM_TEST_CHAT_ID" if dry_run else "TELEGRAM_CHAT_ID"
+    chat_id = os.environ.get(chat_var, "")
+    if not chat_id:
+        return 1
+
+    timeout = float(load_config()["data"]["http_timeout_seconds"])
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+
+    for message in messages:
+        body: dict[str, Any] = {
+            "chat_id": chat_id,
+            "text": message.text,
+            "parse_mode": message.parse_mode,
+        }
+        if message.reply_markup is not None:
+            body["reply_markup"] = message.reply_markup
+        try:
+            response = session.post(
+                url,
+                json=body,
+                timeout=timeout,
+                allow_redirects=False,
+            )
+        except (requests.ConnectionError, requests.Timeout):
+            return 1
+        if response.status_code >= 400:
+            return 1
+        try:
+            payload = response.json()
+        except ValueError:
+            return 1
+        if not payload.get("ok"):
+            return 1
+
+    return 0
