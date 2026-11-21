@@ -63,6 +63,8 @@ export type DashboardInput =
   | {
       kind: "fetch_error";
       reason?: "auth" | "network" | "http" | "parse" | "size";
+      /** Safe diagnostic (status / token source). Never a secret. */
+      detail?: string;
     };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -256,9 +258,13 @@ function validateReport(report: unknown): DashboardView | null {
   };
 }
 
-function errorMessage(reason: "auth" | "network" | "http" | "parse" | "size" | undefined): string {
+function errorMessage(
+  reason: "auth" | "network" | "http" | "parse" | "size" | undefined,
+  detail?: string,
+): string {
+  const suffix = detail && detail.length > 0 ? ` (${detail})` : "";
   if (reason === "auth") {
-    return "GitHub blocked reading reports. Give GH_DISPATCH_TOKEN (or DASHBOARD_GITHUB_TOKEN) Contents: Read on this repo, then redeploy the Worker.";
+    return `GitHub blocked reading reports. Paste the PAT that curls 200 into the Cloudflare Worker secret DASHBOARD_GITHUB_TOKEN (no quotes, no “Bearer”), then hard-refresh.${suffix}`;
   }
   if (reason === "network") {
     return "Could not reach GitHub for tonight’s report. Try again in a minute.";
@@ -268,6 +274,9 @@ function errorMessage(reason: "auth" | "network" | "http" | "parse" | "size" | u
   }
   if (reason === "parse") {
     return "Report file on the state branch is not valid JSON.";
+  }
+  if (reason === "http") {
+    return `GitHub returned an unexpected status for the report.${suffix}`;
   }
   return "Report unavailable";
 }
@@ -281,7 +290,7 @@ export function buildDashboardView(input: DashboardInput): DashboardView {
     };
   }
   if (input.kind === "fetch_error") {
-    return { state: "error", message: errorMessage(input.reason) };
+    return { state: "error", message: errorMessage(input.reason, input.detail) };
   }
   const ready = validateReport(input.report);
   if (ready === null) {
