@@ -360,6 +360,9 @@ schedule:
   weekly_et: "Sat 10:00"
   deadman_et: "19:00"
   bootstrap_sessions: 600
+  # Dual UTC crons differ by 1h across DST; only the cron whose local ET time
+  # falls within this window of the configured ET slot is allowed to run (§3).
+  cron_match_window_minutes: 30
 
 # ---------------------------------------------------------------- reliability (§21)
 reliability:

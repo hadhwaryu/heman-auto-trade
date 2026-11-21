@@ -1,0 +1,76 @@
+# SPEC §3 / §12.4–§12.5: renewals, expiries at 09:25 ET (broker clock), missed submissions.
+name: preopen
+
+on:
+  schedule:
+    # 08:30 / 09:00 ET ≈ 12:30+13:00 UTC (EDT) / 13:30+14:00 UTC (EST).
+    - cron: "30 12 * * 1-5"
+    - cron: "0 13 * * 1-5"
+    - cron: "30 13 * * 1-5"
+    - cron: "0 14 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Bypass DST/holiday window"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: state-writer
+  cancel-in-progress: false
+
+jobs:
+  preopen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Check out the state branch
+        run: |
+          set -euo pipefail
+          wt="$RUNNER_TEMP/state-wt"
+          if git ls-remote --exit-code --heads origin state >/dev/null; then
+            git fetch --depth 1 origin state
+            git worktree add -B state "$wt" FETCH_HEAD
+          else
+            git worktree add --detach "$wt"
+            git -C "$wt" checkout --orphan state
+            git -C "$wt" rm -rfq . || true
+            mkdir -p "$wt/state"
+          fi
+          echo "STATE_WT=$wt" >> "$GITHUB_ENV"
+
+      - name: Run preopen
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_TEST_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID }}
+          STATE_ROOT: ${{ env.STATE_WT }}/state
+          PREOPEN_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && 'true' || 'false' }}
+        run: uv run python -m scanner.app.preopen
+
+      - name: Commit approval updates
+        if: always()
+        run: |
+          set -euo pipefail
+          wt="${STATE_WT:?}"
+          cd "$wt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state || true
+          git commit -m "preopen: expiries / renewals" || echo "nothing new"
+          git push origin state

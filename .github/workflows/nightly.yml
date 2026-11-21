@@ -1,0 +1,82 @@
+# SPEC §3: nightly scan + Telegram message + report JSON.
+# Cron is UTC with both DST variants; scanner.app.schedule_guard picks the match.
+name: nightly
+
+on:
+  schedule:
+    # 18:00 ET ≈ 22:00 UTC (EDT) / 23:00 UTC (EST). Code guards the session day.
+    - cron: "0 22 * * 1-5"
+    - cron: "0 23 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Bypass DST/holiday window (still claims the run key)"
+        type: boolean
+        default: true
+      use_test_chat:
+        description: "Post to TELEGRAM_TEST_CHAT_ID instead of TELEGRAM_CHAT_ID"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: state-writer
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Check out the state branch
+        run: |
+          set -euo pipefail
+          wt="$RUNNER_TEMP/state-wt"
+          if git ls-remote --exit-code --heads origin state >/dev/null; then
+            git fetch --depth 1 origin state
+            git worktree add -B state "$wt" FETCH_HEAD
+          else
+            git worktree add --detach "$wt"
+            git -C "$wt" checkout --orphan state
+            git -C "$wt" rm -rfq . || true
+            mkdir -p "$wt/state"
+          fi
+          echo "STATE_WT=$wt" >> "$GITHUB_ENV"
+
+      - name: Run nightly
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_TEST_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID }}
+          STATE_ROOT: ${{ env.STATE_WT }}/state
+          NIGHTLY_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.use_test_chat }}" = "true" ]; then
+            export TELEGRAM_CHAT_ID="${TELEGRAM_TEST_CHAT_ID}"
+          fi
+          uv run python -m scanner.app.nightly
+
+      - name: Commit state updates
+        if: always()
+        run: |
+          set -euo pipefail
+          wt="${STATE_WT:?}"
+          cd "$wt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state || true
+          git commit -m "nightly: run keys / reports" || echo "nothing new"
+          git push origin state

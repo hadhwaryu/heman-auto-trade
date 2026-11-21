@@ -1,0 +1,69 @@
+# SPEC §3 / §18: weekly digest, promotion/kill verdicts, TradingView export.
+name: weekly
+
+on:
+  schedule:
+    # Sat 10:00 ET ≈ 14:00 UTC (EDT) / 15:00 UTC (EST).
+    - cron: "0 14 * * 6"
+    - cron: "0 15 * * 6"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Bypass Saturday/DST window"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: state-writer
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Check out the state branch
+        run: |
+          set -euo pipefail
+          wt="$RUNNER_TEMP/state-wt"
+          if git ls-remote --exit-code --heads origin state >/dev/null; then
+            git fetch --depth 1 origin state
+            git worktree add -B state "$wt" FETCH_HEAD
+          else
+            git worktree add --detach "$wt"
+            git -C "$wt" checkout --orphan state
+            git -C "$wt" rm -rfq . || true
+            mkdir -p "$wt/state"
+          fi
+          echo "STATE_WT=$wt" >> "$GITHUB_ENV"
+
+      - name: Run weekly
+        env:
+          STATE_ROOT: ${{ env.STATE_WT }}/state
+          WEEKLY_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && 'true' || 'false' }}
+        run: uv run python -m scanner.app.weekly
+
+      - name: Commit weekly artifacts
+        if: always()
+        run: |
+          set -euo pipefail
+          wt="${STATE_WT:?}"
+          cd "$wt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state || true
+          git commit -m "weekly: digest / export" || echo "nothing new"
+          git push origin state
