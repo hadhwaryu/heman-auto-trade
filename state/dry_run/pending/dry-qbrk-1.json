@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "kind": "dry_run",
+  "state": "PENDING",
+  "approval_id": "dry-qbrk-1",
+  "ticker": "QBRK",
+  "strategy": "BRK",
+  "buy": "52.50",
+  "stop": "47.50",
+  "target": "55.00",
+  "shares": 100
+}
