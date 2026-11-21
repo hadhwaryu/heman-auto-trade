@@ -35,7 +35,7 @@ Loop: `/next-task` (see `.claude/commands/next-task.md`).
 | T6 Scoring + allocation | **done** (merged 2026-10-12 into `t4-breakouts`) | REVIEW | #10 | 2.91 / 98.03% / 94.29% / 91.69% | Money ratio 4.28. Money coverage 100/100. |
 | T7 Execution core | on `t8-alpaca`; trader approved the move to T8 on 2026-10-12 | REVIEW | | | Included in the T8 branch. Rounding and approval intents. |
 | T8 Alpaca adapter + Worker | **done** (on main) | REVIEW | #11 | 2.99 / 98.20% / 94.76% / 92.19% | Merged with T0–T7 onto main before T9. |
-| T9 Reconcile + event log | PR ready (REVIEW) | REVIEW | (opening) | 2.84 / ~96% / ~93% / **91.65%** | Money 100/100. Worker Vitest 100/100. Stryker 94.22%. 3114 passed. Do not merge. |
+| T9 Reconcile + event log | PR ready (REVIEW) | REVIEW | #26 | 2.84 / ~96% / ~93% / **91.65%** | Money 100/100. Worker Vitest 100/100. Stryker 94.22%. 3114 passed. Do not merge. |
 | T10 Telegram + positions | not started | REVIEW | | | |
 | T11 Journal + digest | not started | AUTO | | | |
 | T12 Workflows | not started | REVIEW | | | |
