@@ -25,7 +25,7 @@ def test_stub_posts_placeholder() -> None:
         config=load_config(),
     )
     assert "2026-03-09" in text
-    assert "T10" in text
+    assert "placeholder" in text.lower() or "stub" in text.lower()
     assert messenger.sent == [("test", text)]
 
 
