@@ -371,29 +371,119 @@ it("renderDashboardHtml covers empty tables, headline branches, and JSON", () =>
         strategy: "BRK",
         confidence: "72",
         buyStop: "101",
+        limit: "102",
         stopLoss: "95",
         t1: "110",
         t2: "120",
         rewardToRisk: "2.1",
+        pivot: "100",
+        catalyst: "gap",
         headline: "gap up",
+        headlines: [{ text: "gap up", url: "" }],
+        checklist: [],
+        chartUrl: "https://www.tradingview.com/chart/?symbol=QBRK",
       },
       {
         ticker: "QQQ",
         strategy: "EP",
         confidence: "50",
         buyStop: "1",
+        limit: "1.1",
         stopLoss: "0.5",
         t1: "2",
         t2: "3",
         rewardToRisk: "1",
+        pivot: "1",
+        catalyst: "",
         headline: "",
+        headlines: [],
+        checklist: [],
+        chartUrl: "https://www.tradingview.com/chart/?symbol=QQQ",
       },
     ],
-    positions: [{ ticker: "HOLD", qty: 1, stop: "90" }],
+    positions: [
+      {
+        ticker: "HOLD",
+        qty: 1,
+        stop: "90",
+        chartUrl: "https://www.tradingview.com/chart/?symbol=HOLD",
+      },
+    ],
     actions: [{ ticker: "HOLD", rule: "trail", approval: "none", level: "91" }],
   });
   expect(withHeadline).toContain("gap up");
   expect(withHeadline).toContain("HOLD");
+  expect(withHeadline).toContain("<details");
+
+  const linked = renderDashboardHtml({
+    state: "ready",
+    date: "2026-09-25",
+    breadth50: "31",
+    level: "HALF",
+    uptrendRatio: "13",
+    indexTrend: "UP",
+    openRisk: "1",
+    riskBudget: "4",
+    statusLine: "Act now: 1 ticket · 0 actions",
+    tickets: [
+      {
+        ticker: "AAA",
+        strategy: "BRK",
+        confidence: "1",
+        buyStop: "1",
+        limit: "1",
+        stopLoss: "0.5",
+        t1: "2",
+        t2: "3",
+        rewardToRisk: "1",
+        pivot: "1",
+        catalyst: "x",
+        headline: "with link",
+        headlines: [{ text: "with link", url: "https://example.com/n" }],
+        checklist: ["✓ a"],
+        chartUrl: "https://www.tradingview.com/chart/?symbol=AAA",
+      },
+    ],
+    positions: [],
+    actions: [],
+  });
+  expect(linked).toContain("https://example.com/n");
+  expect(linked).not.toContain("No headlines");
+
+  const dashes = renderDashboardHtml({
+    state: "ready",
+    date: "2026-09-25",
+    breadth50: "31",
+    level: "HALF",
+    uptrendRatio: "13",
+    indexTrend: "UP",
+    openRisk: "1",
+    riskBudget: "4",
+    statusLine: "Act now: 1 ticket · 0 actions",
+    tickets: [
+      {
+        ticker: "ZZZ",
+        strategy: "EP",
+        confidence: "1",
+        buyStop: "1",
+        limit: "",
+        stopLoss: "0.5",
+        t1: "2",
+        t2: "3",
+        rewardToRisk: "1",
+        pivot: "",
+        catalyst: "",
+        headline: "",
+        headlines: [{ text: "plain", url: "" }],
+        checklist: [],
+        chartUrl: "https://www.tradingview.com/chart/?symbol=ZZZ",
+      },
+    ],
+    positions: [],
+    actions: [],
+  });
+  expect(dashes).toContain("—");
+  expect(dashes).toContain("plain");
 });
 
 it("fetchSessionReport covers malformed bodies, encoding, json errors, and size paths", async () => {
@@ -401,25 +491,28 @@ it("fetchSessionReport covers malformed bodies, encoding, json errors, and size 
     "fetch",
     vi.fn(async () => new Response("not-json", { status: 200 })),
   );
-  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toEqual(
+  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toMatchObject(
     { kind: "fetch_error" },
   );
 
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(JSON.stringify(null), { status: 200 })),
+    vi.fn(async () => new Response(JSON.stringify(null), { status: 200, headers: { "content-type": "application/json" } })),
   );
-  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toEqual(
+  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toMatchObject(
     { kind: "fetch_error" },
   );
 
   vi.stubGlobal(
     "fetch",
     vi.fn(async () =>
-      new Response(JSON.stringify({ content: 1, encoding: "base64" }), { status: 200 }),
+      new Response(JSON.stringify({ content: 1, encoding: "base64" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
     ),
   );
-  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toEqual(
+  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toMatchObject(
     { kind: "fetch_error" },
   );
 
@@ -427,7 +520,7 @@ it("fetchSessionReport covers malformed bodies, encoding, json errors, and size 
     "fetch",
     vi.fn(async () => contentsResponse(validReport(), "utf-8")),
   );
-  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toEqual(
+  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toMatchObject(
     { kind: "fetch_error" },
   );
 
@@ -438,7 +531,7 @@ it("fetchSessionReport covers malformed bodies, encoding, json errors, and size 
       new Response(JSON.stringify({ content: hugeB64, encoding: "base64" }), { status: 200 }),
     ),
   );
-  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toEqual(
+  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toMatchObject(
     { kind: "fetch_error" },
   );
 
@@ -463,7 +556,7 @@ it("fetchSessionReport covers malformed bodies, encoding, json errors, and size 
       ),
     ),
   );
-  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toEqual(
+  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toMatchObject(
     { kind: "fetch_error" },
   );
   vi.stubGlobal("atob", realAtob);
@@ -476,7 +569,7 @@ it("fetchSessionReport covers malformed bodies, encoding, json errors, and size 
       }),
     ),
   );
-  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toEqual(
+  expect(await fetchSessionReport({ GH_DISPATCH_TOKEN: DISPATCH, GITHUB_REPOSITORY: REPO }, "2026-09-25")).toMatchObject(
     { kind: "fetch_error" },
   );
 
