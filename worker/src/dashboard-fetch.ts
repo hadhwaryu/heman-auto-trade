@@ -141,7 +141,7 @@ export async function fetchSessionReport(
     return { kind: "fetch_error", reason: "auth", detail: "no GitHub token configured" };
   }
 
-  let lastAuth: DashboardInput | null = null;
+  let lastError: DashboardInput | null = null;
   for (let daysBack = 0; daysBack < DASHBOARD_REPORT_LOOKBACK_DAYS; daysBack += 1) {
     const day = shiftEtDate(etDate, daysBack);
     let sawMissing = false;
@@ -154,23 +154,24 @@ export async function fetchSessionReport(
         sawMissing = true;
         continue;
       }
+      // Token-scoped failure — try the next candidate before giving up on the day.
       if (result.kind === "fetch_error" && result.reason === "auth") {
-        lastAuth = {
+        lastError = {
           kind: "fetch_error",
           reason: "auth",
           detail: `${result.detail} via ${source}`,
         };
         continue;
       }
-      return result;
+      lastError = result;
     }
-    if (!sawMissing && lastAuth !== null) {
-      // Auth for every token on this day — same tokens will fail older days too.
-      return lastAuth;
+    if (!sawMissing && lastError !== null) {
+      // No missing report; every token failed for this day.
+      return lastError;
     }
   }
-  if (lastAuth !== null) {
-    return lastAuth;
+  if (lastError !== null) {
+    return lastError;
   }
   return { kind: "missing", sessionDate: etDate };
 }
