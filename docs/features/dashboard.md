@@ -72,7 +72,7 @@ None.
 
 1. Worker `fetch` routes `GET /dashboard` and `GET /api/report` before the Telegram webhook check.
 2. Bearer `DASHBOARD_ACCESS_SECRET` is required; missing secret → 503; wrong/missing Bearer → 401 with CSP headers and no report body. Telegram webhook secret does not unlock these routes.
-3. `fetchSessionReport` loads `reports/YYYY-MM-DD.json` from GitHub Contents API (`ref=state`), preferring `DASHBOARD_GITHUB_TOKEN` (Contents: Read) and falling back to `GH_DISPATCH_TOKEN`. Looks back up to 7 calendar days; auth failures surface a clear desk message.
+3. `fetchSessionReport` loads `reports/YYYY-MM-DD.json` from GitHub Contents API (`ref=state`), preferring `DASHBOARD_GITHUB_TOKEN` (Contents: Read) and falling back to `GH_DISPATCH_TOKEN` (also on non-auth token failures). Normalizes pasted PATs (strips `Bearer`/quotes). Auth failures include a safe `HTTP NNN via dedicated|dispatch` suffix — never the token value.
 4. `buildDashboardView` maps valid reports to a ready view, or empty/error; `renderDashboardHtml` / `renderDashboardJson` escape text and never recompute levels. FOCUS tickets render as `<details>` rows (pivot, limit, checklist, headlines, TradingView link) with no client JS.
 
 ## Tests
@@ -89,4 +89,4 @@ None.
 
 ## History
 
-- 2026-11-21 · `.cursor/plans/archive/dashboard.md` · PR #37 (Worker night desk); #41 browser login; report-detail fix (expandable tickets + Contents read token)
+- 2026-11-21 · `.cursor/plans/archive/dashboard.md` · PR #37 (Worker night desk); #41 browser login; #43 report-detail; #46 GitHub auth diagnostics (token normalize + status suffix)
