@@ -31,8 +31,9 @@ Then fix forward with a normal Plan → Build → /ship.
 - Secret name: `DASHBOARD_ACCESS_SECRET` — set in **GitHub Actions secrets** and pushed to Cloudflare by **setup-deploy-worker** (also listed in `.env.example`).
 - Routes: `GET /dashboard` (HTML), `GET /api/report` (JSON) on `WORKER_URL`. Telegram webhook routes are unchanged.
 - Auth: browser opens `WORKER_URL/dashboard`, enters `DASHBOARD_ACCESS_SECRET` on the login form (HttpOnly cookie). curl/API may still use `Authorization: Bearer <DASHBOARD_ACCESS_SECRET>`. No query-string token.
-- Data: Worker reads `reports/YYYY-MM-DD.json` from the GitHub `state` branch via Contents API. Prefer a dedicated `DASHBOARD_GITHUB_TOKEN` with **Contents: Read**; otherwise it reuses `GH_DISPATCH_TOKEN` (must be allowed to read `state`). Looks back up to 7 calendar days if today is missing. No Alpaca/Massive/Finnhub from this path.
-- If the desk says GitHub blocked reading reports: update the token permissions, set `DASHBOARD_GITHUB_TOKEN` in GitHub + Cloudflare, re-run **setup-deploy-worker**.
+- Data: Worker reads `reports/YYYY-MM-DD.json` from the GitHub `state` branch via Contents API. Prefer a dedicated `DASHBOARD_GITHUB_TOKEN` with **Contents: Read**; falls back to `GH_DISPATCH_TOKEN`. Looks back up to 7 calendar days if today is missing. No Alpaca/Massive/Finnhub from this path.
+- Paste the raw PAT only (no quotes, no `Bearer `). **setup-deploy-worker** overwrites the Cloudflare secret from the GitHub Actions secret — update both, or paste in Cloudflare after the last workflow run.
+- If the desk says GitHub blocked reading reports: the message includes a safe suffix like `(HTTP 401 via dedicated)`. Fix the named token, then hard-refresh (no need to re-run setup-deploy-worker for a Cloudflare-only secret edit).
 - Go-live today: (1) add `DASHBOARD_ACCESS_SECRET` in GitHub → Settings → Secrets, (2) merge coverage fix if CI is red on main, (3) run Actions → **setup-deploy-worker**, (4) open with curl below.
 - Manual check after deploy:
   `curl -sS -H "Authorization: Bearer $DASHBOARD_ACCESS_SECRET" "$WORKER_URL/dashboard" | head`

@@ -17,6 +17,7 @@ const DASHBOARD_SECRET = "test-dashboard-access-secret";
 const HMAC_SECRET = "test-hmac-secret-value";
 const BOT_TOKEN = "123456:test-bot-token-canary";
 const DISPATCH = "test-dispatch-token-canary";
+const DASHBOARD_GH = "test-dashboard-github-token-canary";
 const BROKER_KEY = "broker-key-canary";
 const BROKER_SECRET = "broker-secret-canary";
 
@@ -30,6 +31,7 @@ type Env = {
   ALPACA_API_KEY_ID: string;
   ALPACA_API_SECRET_KEY: string;
   DASHBOARD_ACCESS_SECRET: string;
+  DASHBOARD_GITHUB_TOKEN?: string;
 };
 
 const handler = worker as {
@@ -125,6 +127,22 @@ it("never echoes env secrets in dashboard responses (R8)", async () => {
   ]) {
     expect(body).not.toContain(secret);
   }
+});
+
+it("never echoes GitHub tokens on Contents auth failure (R8)", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 401 })));
+  const response = await handler.fetch(
+    dashboardRequest("/dashboard", {
+      Authorization: `Bearer ${DASHBOARD_SECRET}`,
+    }),
+    env({ DASHBOARD_GITHUB_TOKEN: DASHBOARD_GH }),
+  );
+  expect(response.status).toBe(200);
+  const body = await response.text();
+  expect(body).toMatch(/HTTP 401/i);
+  expect(body).not.toContain(DASHBOARD_GH);
+  expect(body).not.toContain(DISPATCH);
+  expect(body).not.toContain(DASHBOARD_SECRET);
 });
 
 it("sends CSP and does not allow wide-open CORS on /dashboard (R9)", async () => {
