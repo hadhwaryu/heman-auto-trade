@@ -297,6 +297,27 @@ it("returns fetch_error on non-404 failures (R5/R7)", async () => {
   expect(result).toEqual({ kind: "fetch_error", reason: "http", detail: "HTTP 500" });
 });
 
+it("falls back to dispatch when dedicated hits HTTP 500", async () => {
+  const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const headers = init?.headers as Record<string, string>;
+    if (headers.authorization === "Bearer dedicated-read-token") {
+      return new Response("boom", { status: 500 });
+    }
+    return new Response(JSON.stringify(reportDoc()), { status: 200 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const result = await fetchSessionReport(
+    {
+      GH_DISPATCH_TOKEN: DISPATCH,
+      GITHUB_REPOSITORY: REPO,
+      DASHBOARD_GITHUB_TOKEN: "dedicated-read-token",
+    },
+    "2026-09-25",
+  );
+  expect(result.kind).toBe("ok");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
 it("returns fetch_error when Contents fetch throws (R5)", async () => {
   vi.stubGlobal(
     "fetch",
