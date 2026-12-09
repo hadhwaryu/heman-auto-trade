@@ -6,6 +6,10 @@ You spend about fifteen minutes after the close. The arithmetic is in this repo.
 
 Rules live in [`SPEC.md`](SPEC.md) (v4.3). This page is the map. If the two disagree, the spec wins.
 
+## Safety and deployment boundary
+
+This is a private paper-trading research system. Do not publish operational state, brokerage or messaging configuration, cached vendor data, or personal strategy parameters. A separate public demonstration should use synthetic inputs and disabled execution integrations.
+
 ## The night
 
 <img alt="Eight steps from the close to your tap: data, universe, features, the breadth gate, allocation, one message, then approve or let it expire." src="docs/readme/night.svg" width="880">
