@@ -2,11 +2,9 @@
 
 ![Project banner](docs/portfolio-banner.svg)
 
-> **From market close to a human-approved paper order — one auditable workflow.**
->
-> Python · Market data · Telegram · Alpaca paper trading
+**A private US swing scanner that turns an end-of-day scan into one Telegram approval request. An approved ticket routes to Alpaca paper trading under the rules in the project spec.**
 
-Existing custom architecture graphics show the nightly pipeline, decision layers and approval flow.
+[The night](#the-night) · [The machine](#the-machine) · [The tap](#the-tap) · [CI](https://github.com/hadhwaryu/heman-auto-trade/actions/workflows/ci.yml)
 
 A low-touch swing scanner for US stocks, in the style of Kullamägi, Martin Luk, and Stockbee. Each night it reads the market, sizes a few long setups, and sends **one Telegram message**. You check the chart and tap **Approve**. The order goes to an **Alpaca paper** account, and that tap covers the whole plan: the buy, the stop, half off at the first target, and the rest to breakeven.
 
@@ -45,6 +43,12 @@ Two definitions sit under every later number. Average dollar volume is the prior
 turned into a 1–99 rank inside the universe. Under 63 sessions there is no rank, so the name can still be an episodic pivot and cannot be a breakout.
 
 ## The machine
+
+| Workflow | Role |
+| --- | --- |
+| [Nightly](.github/workflows/nightly.yml) | Runs the scan and prepares the approval ticket. |
+| [Approve](.github/workflows/approve.yml) | Revalidates the approved ticket and routes the paper order. |
+| [CI](.github/workflows/ci.yml) | Runs repository checks separately from the operational jobs. |
 
 The trading system runs in the cloud. The Mac is where the code is written.
 
