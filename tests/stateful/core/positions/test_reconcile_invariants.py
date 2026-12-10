@@ -101,7 +101,6 @@ class ReconcileBook(RuleBasedStateMachine):
         self.split_done = False
         self.half_sold = False
         self.avg = AVG
-        self.broken = False  # intentional mismatch injection
 
     def _position(self) -> tuple[PositionRecord, ...] | tuple[()]:
         if self.qty <= 0:
@@ -150,7 +149,6 @@ class ReconcileBook(RuleBasedStateMachine):
         self.stop_qty = qty
         self.split_done = False
         self.half_sold = False
-        self.broken = False
 
     @rule()
     def split_protection(self) -> None:
@@ -228,7 +226,6 @@ class ReconcileBook(RuleBasedStateMachine):
         if self.qty <= 0 or self.stop_qty <= 0:
             return
         self.stop_qty = max(0, self.stop_qty - 1)
-        self.broken = True
 
     @invariant()
     def sell_qty_matches_or_mismatch_raised(self) -> None:
@@ -241,7 +238,7 @@ class ReconcileBook(RuleBasedStateMachine):
             broker_positions=self._broker(),
             orders=orders,
         )
-        if sell == self.qty and not self.broken and self.qty > 0:
+        if sell == self.qty and self.qty > 0:
             # Healthy book: no mismatch from sell-qty, may still request split.
             assert outcome.mismatch_open is False or outcome.repairs
             if outcome.mismatch_open:
@@ -250,7 +247,7 @@ class ReconcileBook(RuleBasedStateMachine):
         if sell == self.qty and self.qty == 0:
             assert outcome.mismatch_open is False
             return
-        # Drift or broken book → RECONCILE MISMATCH (or missing-stop repair only).
+        # Current quantity drift must surface as a mismatch or missing-stop repair.
         if sell == 0 and self.qty > 0 and not any(
             o.order_type == "stop" and o.status == "open" for o in orders
         ):
@@ -317,3 +314,16 @@ def test_explicit_sequence_fill_split_t1_keeps_invariant() -> None:
     )
     assert outcome2.mismatch_open is False
     assert "QBRK" in outcome2.t1_hit_tickers
+
+
+def test_split_protection_repairs_prior_quantity_drift() -> None:
+    """A repaired book is judged by its current working quantity."""
+    state = ReconcileBook()
+    state.entry_fill(qty=2)
+    state.inject_sell_qty_drift()
+    assert working_sell_qty(state._orders(), "QBRK") == 1
+    state.sell_qty_matches_or_mismatch_raised()
+
+    state.split_protection()
+    assert working_sell_qty(state._orders(), "QBRK") == 2
+    state.sell_qty_matches_or_mismatch_raised()
