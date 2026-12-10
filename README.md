@@ -1,10 +1,22 @@
-# heman-auto-trade
+# Heman Auto Trade
+
+![Project banner](docs/portfolio-banner.svg)
+
+> **From market close to a human-approved paper order — one auditable workflow.**
+>
+> Python · Market data · Telegram · Alpaca paper trading
+
+Existing custom architecture graphics show the nightly pipeline, decision layers and approval flow.
 
 A low-touch swing scanner for US stocks, in the style of Kullamägi, Martin Luk, and Stockbee. Each night it reads the market, sizes a few long setups, and sends **one Telegram message**. You check the chart and tap **Approve**. The order goes to an **Alpaca paper** account, and that tap covers the whole plan: the buy, the stop, half off at the first target, and the rest to breakeven.
 
 You spend about fifteen minutes after the close. The arithmetic is in this repo. The discretion is the tap. It does not trade while you are away, and it does not trade live.
 
 Rules live in [`SPEC.md`](SPEC.md) (v4.3). This page is the map. If the two disagree, the spec wins.
+
+## Safety and deployment boundary
+
+This is a private paper-trading research system. Do not publish operational state, brokerage or messaging configuration, cached vendor data, or personal strategy parameters. A separate public demonstration should use synthetic inputs and disabled execution integrations.
 
 ## The night
 
