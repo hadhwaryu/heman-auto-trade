@@ -725,3 +725,107 @@ it("worker GET /api/report is authorized end-to-end", async () => {
   expect(body.state).toBe("ready");
   expect(body.tickets).toEqual([]);
 });
+
+it("maps all report fields and preserves optional values for the dashboard", () => {
+  const report = validReport({
+    tickets: [{
+      ticker: "ABC/A",
+      strategy: "BRK",
+      confidence: { total: "72" },
+      levels: { buy_stop: "11", limit: "12", stop_loss: "9", t1: "14", t2: "17", reward_to_risk: "2.5" },
+      pivot: "10",
+      catalyst: "Earnings",
+      headlines: [{ text: "First", url: "https://example.com/first" }, { text: "Second", url: null }],
+      checklist: [{ name: "Volume", ok: true }, { name: "Breadth", ok: 1 }],
+    }],
+    positions: [{ ticker: "DEF", qty: 3, stop: "19" }],
+    actions: [{ ticker: "DEF", rule: "trail", approval: "none", level: "20" }],
+  });
+  expect(buildDashboardView({ kind: "ok", report })).toEqual({
+    state: "ready", date: "2026-09-25", breadth50: "31", level: "HALF",
+    uptrendRatio: "13", indexTrend: "UP", openRisk: "1", riskBudget: "4",
+    statusLine: "Act now: 1 ticket · 1 action",
+    tickets: [{
+      ticker: "ABC/A", strategy: "BRK", confidence: "72", buyStop: "11", limit: "12",
+      stopLoss: "9", t1: "14", t2: "17", rewardToRisk: "2.5", pivot: "10",
+      catalyst: "Earnings", headline: "First",
+      headlines: [{ text: "First", url: "https://example.com/first" }, { text: "Second", url: "" }],
+      checklist: ["✓ Volume", "✗ Breadth"],
+      chartUrl: "https://www.tradingview.com/chart/?symbol=ABC%2FA",
+    }],
+    positions: [{ ticker: "DEF", qty: 3, stop: "19", chartUrl: "https://www.tradingview.com/chart/?symbol=DEF" }],
+    actions: [{ ticker: "DEF", rule: "trail", approval: "none", level: "20" }],
+  });
+});
+
+it.each([
+  ["date", false], ["breadth50", 31], ["level", 0], ["uptrend_ratio", 13],
+  ["index_trend", {}], ["open_risk", 1], ["risk_budget", 4],
+  ["tickets", {}], ["positions", {}], ["actions", {}], ["schema_version", "1"],
+])("rejects a report with invalid %s", (field, value) => {
+  expect(buildDashboardView({ kind: "ok", report: validReport({ [field]: value }) })).toEqual({
+    state: "error",
+    message: "Report on the state branch failed validation (schema or fields).",
+  });
+});
+
+it.each([
+  [undefined, "Report unavailable"],
+  ["network", "Could not reach GitHub for tonight’s report. Try again in a minute."],
+  ["http", "GitHub returned an unexpected status for the report. (HTTP 503)"],
+  ["parse", "Report file on the state branch is not valid JSON."],
+  ["size", "Report file is too large to display."],
+] as const)("explains a %s report failure without including arbitrary detail", (reason, message) => {
+  expect(buildDashboardView({ kind: "fetch_error", reason, detail: "HTTP 503" })).toEqual({
+    state: "error", message,
+  });
+});
+
+const completeTicket = {
+  ticker: "ABC",
+  strategy: "BRK",
+  confidence: { total: "72" },
+  levels: { buy_stop: "11", stop_loss: "9", t1: "14", t2: "17", reward_to_risk: "2.5" },
+};
+
+it.each([
+  null,
+  { ...completeTicket, levels: null },
+  { ...completeTicket, confidence: null },
+  { ...completeTicket, confidence: { total: 72 } },
+  ...["buy_stop", "stop_loss", "t1", "t2", "reward_to_risk"].map((field) => ({
+    ...completeTicket,
+    levels: { ...completeTicket.levels, [field]: 1 },
+  })),
+])("rejects malformed ticket %j instead of showing incomplete levels", (ticket) => {
+  expect(buildDashboardView({ kind: "ok", report: validReport({ tickets: [ticket] }) }).state).toBe("error");
+});
+
+it("ignores malformed optional headline and checklist entries", () => {
+  const view = buildDashboardView({
+    kind: "ok",
+    report: validReport({
+      tickets: [{
+        ...completeTicket,
+        headlines: [null, { text: 42 }, { text: "Valid headline" }],
+        checklist: [null, { name: 42 }, { name: "Volume", ok: true }],
+      }],
+    }),
+  });
+  expect(view).toMatchObject({
+    state: "ready",
+    tickets: [{
+      headline: "Valid headline",
+      headlines: [{ text: "Valid headline", url: "" }],
+      checklist: ["✓ Volume"],
+    }],
+  });
+});
+
+it.each([
+  { positions: [null] }, { actions: [null] },
+  { actions: [{ ticker: "ABC", rule: 1, approval: "none", level: "20" }] },
+  { actions: [{ ticker: "ABC", rule: "trail", approval: 1, level: "20" }] },
+])("rejects malformed position and action rows", (overrides) => {
+  expect(buildDashboardView({ kind: "ok", report: validReport(overrides) }).state).toBe("error");
+});
