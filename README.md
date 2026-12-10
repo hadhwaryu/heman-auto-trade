@@ -1,5 +1,7 @@
 # Heman Auto Trade
 
+![Project banner](docs/portfolio-banner.svg)
+
 > **From market close to a human-approved paper order — one auditable workflow.**
 >
 > Python · Market data · Telegram · Alpaca paper trading
