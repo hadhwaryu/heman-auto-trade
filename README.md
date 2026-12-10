@@ -1,4 +1,4 @@
-# Heman Auto Trade
+# He-Man Auto Trader
 
 ![Project banner](docs/portfolio-banner.svg)
 
@@ -14,7 +14,7 @@ Rules live in [`SPEC.md`](SPEC.md) (v4.3). This page is the map. If the two disa
 
 ## Safety and deployment boundary
 
-This is a private paper-trading research system. Do not publish operational state, brokerage or messaging configuration, cached vendor data, or personal strategy parameters. A separate public demonstration should use synthetic inputs and disabled execution integrations.
+This is a paper-trading research system with public source code. Do not publish operational state, brokerage or messaging configuration, cached vendor data, or personal strategy parameters. A separate public demonstration should use synthetic inputs and disabled execution integrations.
 
 ## The night
 
