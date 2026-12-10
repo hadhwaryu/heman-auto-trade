@@ -2,7 +2,7 @@
 
 ![Project banner](docs/portfolio-banner.svg)
 
-**A private US swing scanner that turns an end-of-day scan into one Telegram approval request. An approved ticket routes to Alpaca paper trading under the rules in the project spec.**
+**A human-approved paper-trading workflow for US stocks: scan market data, evaluate swing setups, size positions with deterministic risk rules, and route approved orders to Alpaca paper trading through Telegram.**
 
 [The night](#the-night) · [The machine](#the-machine) · [The tap](#the-tap) · [CI](https://github.com/hadhwaryu/heman-auto-trade/actions/workflows/ci.yml)
 
@@ -14,7 +14,7 @@ Rules live in [`SPEC.md`](SPEC.md) (v4.3). This page is the map. If the two disa
 
 ## Safety and deployment boundary
 
-This is a private paper-trading research system. Do not publish operational state, brokerage or messaging configuration, cached vendor data, or personal strategy parameters. A separate public demonstration should use synthetic inputs and disabled execution integrations.
+This is a paper-trading research system, not a live-money trading service. Repository visibility does not authorize sharing operational state, brokerage or messaging configuration, cached vendor data, or personal strategy parameters. Use synthetic inputs and disabled execution integrations when demonstrating the system publicly.
 
 ## The night
 
