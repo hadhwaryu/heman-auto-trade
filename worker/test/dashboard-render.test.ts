@@ -108,3 +108,40 @@ it("renders error state without stack traces (R5)", () => {
   expect(html).not.toMatch(/at Object|Traceback|stack/i);
   expect(html).not.toContain("QBRK");
 });
+
+it("preserves semantic labels, column order, and safe external links", () => {
+  const html = renderDashboardHtml(READY);
+  const fragments = [
+    '<div class="strip" data-date="2026-09-25">',
+    '<span>Breadth <strong>31</strong>%</span>',
+    '<span>Uptrend <strong>13</strong>%</span>',
+    '<span>Risk <strong>1.2</strong> / 4</span>',
+    '<p class="status">Act now: 1 ticket · 1 action</p>',
+    '<summary>',
+    '<span class="muted">BRK · conf 72</span>',
+    '<span>R:R 2.1</span>',
+    '<dt>Pivot</dt><dd>100</dd>',
+    '<dt>Limit</dt><dd>102</dd>',
+    '<dt>T1 / T2</dt><dd>110 / 120</dd>',
+    '<p>Checklist</p><ul><li>✓ volume</li></ul>',
+    '<a href="https://example.com/a" rel="noopener noreferrer" target="_blank">&lt;script&gt;alert(1)&lt;/script&gt;</a>',
+    '<a href="https://www.tradingview.com/chart/?symbol=HOLD" rel="noopener noreferrer" target="_blank">HOLD</a></td><td>10</td><td>90</td>',
+    '<tr><td>HOLD</td><td>trail</td><td>none</td><td>92</td></tr>',
+  ];
+  for (const fragment of fragments) {
+    expect(html).toContain(fragment);
+  }
+});
+
+it("labels empty tables and shows unavailable ticket values explicitly", () => {
+  if (READY.state !== "ready") throw new Error("Expected a ready dashboard fixture");
+  const ticket = { ...READY.tickets[0], pivot: "", limit: "", catalyst: "", headlines: [], checklist: [] };
+  const html = renderDashboardHtml({ ...READY, tickets: [ticket], positions: [], actions: [] });
+  for (const heading of ["Pivot", "Limit", "Catalyst"]) {
+    expect(html).toContain(`<dt>${heading}</dt><dd>—</dd>`);
+  }
+  expect(html).toContain('<p class="muted">No headlines</p>');
+  expect(html).not.toContain('<p>Checklist</p>');
+  expect(html).toContain('<td colspan="3" class="muted">None</td>');
+  expect(html).toContain('<td colspan="4" class="muted">None</td>');
+});
