@@ -25,8 +25,8 @@ from tests.fakes.clock import FrozenClock
 HMAC = "H" * 32 + "7" * 32
 WEBHOOK = "w1" * 32
 ENV: dict[str, str] = {
-    "MASSIVE_API_KEY": "msvSecretKey_9f8e7d6c5b",
-    "FINNHUB_API_KEY": "fhSecretKey_1a2b3c4d5e",
+    "MASSIVE_API_KEY": "m" * 23,
+    "FINNHUB_API_KEY": "f" * 22,
     "ANTHROPIC_API_KEY": "sk-ant-secret-0a1b2c3d4e",
     "ALPACA_API_KEY_ID": "PKSECRETKEYID12345678",
     "ALPACA_API_SECRET_KEY": "alpacaSecretValue_zyxwvutsrq",
