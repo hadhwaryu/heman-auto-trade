@@ -36,7 +36,7 @@ from tests.fakes.retry import CapRng, SleepRecorder
 
 FIX = Path(__file__).resolve().parents[2] / "fixtures" / "contract" / "massive"
 BASE = "https://api.massive.com"
-KEY = "msvContractKey_7f3a9c0d1e2b"
+KEY = "c" * 27  # Synthetic value; requests are mocked.
 POLICY = RetryPolicy(max_attempts=3, base_seconds=1.0, max_seconds=60.0)
 DAY = date(2026, 9, 25)
 GROUPED_COLUMNS = ["date", "ticker", "open", "high", "low", "close", "volume", "vwap"]

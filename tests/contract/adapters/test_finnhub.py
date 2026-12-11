@@ -25,7 +25,7 @@ from tests.fakes.retry import CapRng, SleepRecorder
 
 FIX = Path(__file__).resolve().parents[2] / "fixtures" / "contract" / "finnhub"
 BASE = "https://finnhub.io/api/v1"
-KEY = "fhContractKey_c4d5e6f7a8b9"
+KEY = "b" * 26  # Synthetic value; requests are mocked.
 POLICY = RetryPolicy(max_attempts=3, base_seconds=1.0, max_seconds=60.0)
 
 
