@@ -13,7 +13,7 @@ import responses
 from scanner.adapters.http import HttpError, RetryPolicy
 from scanner.adapters.massive import MASSIVE_BASE, MassiveClient
 
-KEY = "massive-secret-key-123"
+KEY = "a" * 22  # Synthetic value; requests are mocked.
 
 
 def client() -> MassiveClient:
